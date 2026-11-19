@@ -31,7 +31,7 @@ class LibraryEmptyStateTest {
     fun `offers to clear filters when a filter hides everything`() {
         var cleared = false
         compose.setContent {
-            KeepsakeTheme { LibraryEmptyState(LibraryEmptyReason.NO_MATCHES) { cleared = true } }
+            KeepsakeTheme { LibraryEmptyState(LibraryEmptyReason.NO_MATCHES, onClearFilters = { cleared = true }) }
         }
 
         compose.onNodeWithText("No documents match").assertExists()
