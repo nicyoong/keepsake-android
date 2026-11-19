@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.keepsake.core.ui.Dimens
+import com.keepsake.core.ui.components.KeepsakeSectionHeader
 
 /** The home destination. All content comes from immutable state. */
 @Composable
@@ -34,6 +35,10 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(Dimens.SectionGap),
         ) {
             HomeHeader(greeting = state.greeting)
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMd)) {
+                KeepsakeSectionHeader(title = "Quick actions")
+                HomeQuickActions(onSearch = onSearch)
+            }
             HomeActivitySection(state)
             HomeOverview(state)
         }

@@ -3,8 +3,10 @@ package com.keepsake.app.home
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.keepsake.core.ui.KeepsakeTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,9 +31,19 @@ class HomeScreenTest {
     fun showsAnHonestEmptyHomeInLight() {
         show(darkTheme = false)
 
-        compose.onNodeWithText("Welcome back").assertIsDisplayed()
+                compose.onNodeWithText("Welcome back").assertIsDisplayed()
+        compose.onNodeWithText("Quick actions").assertIsDisplayed()
         compose.onNodeWithText("No activity yet").assertExists()
         compose.onNodeWithText("Saved documents").assertExists()
     }
 
+    @Test
+    fun searchActionWorksInDarkTheme() {
+        var searched = false
+        show(darkTheme = true, onSearch = { searched = true })
+
+        compose.onNodeWithText("Search").performClick()
+
+        assertTrue(searched)
+    }
 }
