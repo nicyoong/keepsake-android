@@ -1,22 +1,18 @@
 package com.keepsake.core.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import com.keepsake.core.ui.components.KeepsakeEmptyState
+import com.keepsake.core.ui.components.KeepsakeErrorState
+import com.keepsake.core.ui.components.KeepsakeLoadingIndicator
 
 /**
- * A generic renderer for [UiState]. Each screen passes its [content] composable
- * for the Ready state and an optional [retry] callback for the Error state.
+ * A generic renderer for [UiState]. Screens pass their [content] composable for
+ * the Ready state and an optional retry callback for the Error state.
  */
 @Composable
 fun <T> StateRenderer(
@@ -24,36 +20,29 @@ fun <T> StateRenderer(
     retry: (() -> Unit)? = null,
     content: @Composable (T) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        when (state) {
-            UiState.Loading -> CircularProgressIndicator()
-            UiState.Empty -> EmptyPlaceholder()
-            is UiState.Ready -> content(state.data)
-            is UiState.Error -> {
-                Text(
-                    text = state.message,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                )
-                if (retry != null) {
-                    androidx.compose.material3.TextButton(onClick = retry) {
-                        Text(stringResource(R.string.retry))
-                    }
-                }
-            }
+    when (state) {
+        UiState.Loading -> Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            KeepsakeLoadingIndicator()
+        }
+        UiState.Empty -> Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            KeepsakeEmptyState(title = stringResource(R.string.empty))
+        }
+        is UiState.Ready -> content(state.data)
+        is UiState.Error -> Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            KeepsakeErrorState(
+                message = state.message,
+                retryLabel = if (retry != null) stringResource(R.string.retry) else null,
+                onRetry = retry,
+            )
         }
     }
-}
-
-@Composable
-private fun EmptyPlaceholder() {
-    Text(
-        text = stringResource(R.string.empty),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
 }
