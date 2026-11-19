@@ -34,4 +34,21 @@ interface TagDao {
 
     @Query("DELETE FROM document_tags WHERE documentId = :documentId AND tagId = :tagId")
     suspend fun unlink(documentId: String, tagId: String): Int
+
+    @Query(
+        "SELECT dt.documentId AS documentId, t.id AS tagId, t.name AS name, " +
+            "t.createdAt AS createdAt FROM tags t " +
+            "INNER JOIN document_tags dt ON dt.tagId = t.id " +
+            "WHERE dt.documentId IN (:documentIds) AND t.deletedAt IS NULL " +
+            "ORDER BY t.normalizedName",
+    )
+    fun observeRowsForDocuments(documentIds: List<String>): Flow<List<DocumentTagRow>>
 }
+
+/** One tag of one document, used to decorate a page of library rows. */
+data class DocumentTagRow(
+    val documentId: String,
+    val tagId: String,
+    val name: String,
+    val createdAt: Long,
+)

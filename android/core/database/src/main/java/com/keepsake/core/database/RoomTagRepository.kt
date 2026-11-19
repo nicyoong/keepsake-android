@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.keepsake.core.model.Tag
 import com.keepsake.domain.TagRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,6 +20,18 @@ class RoomTagRepository @Inject constructor(
 
     override fun observeTagsForDocument(documentId: String): Flow<List<Tag>> =
         dao.observeForDocument(documentId).map { tags -> tags.map { it.toModel() } }
+
+    override fun observeTagsForDocuments(documentIds: List<String>): Flow<Map<String, List<Tag>>> =
+        if (documentIds.isEmpty()) {
+            flowOf(emptyMap())
+        } else {
+            dao.observeRowsForDocuments(documentIds).map { rows ->
+                rows.groupBy { it.documentId }
+                    .mapValues { (_, group) ->
+                        group.map { Tag(id = it.tagId, name = it.name, createdAt = it.createdAt) }
+                    }
+            }
+        }
 
     override suspend fun createTag(name: String, id: String, at: Long): Tag =
         database.withTransaction {

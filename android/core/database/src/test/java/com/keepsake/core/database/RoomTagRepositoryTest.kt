@@ -49,4 +49,24 @@ internal class RoomTagRepositoryTest {
         assertTrue(repository.removeTag("d1", tag.id))
         assertEquals(0, repository.observeTagsForDocument("d1").first().size)
     }
+
+    @Test
+    fun `tags are grouped by document for a page`() = runTest {
+        db.documentDao().upsertAll(listOf(doc("d1"), doc("d2"), doc("d3")))
+        val lease = repository.createTag("Lease", "t1", 1_000L)
+        val receipt = repository.createTag("Receipt", "t2", 1_000L)
+        repository.applyTag("d1", lease.id, 1_000L)
+        repository.applyTag("d1", receipt.id, 1_000L)
+        repository.applyTag("d2", receipt.id, 1_000L)
+
+        val grouped = repository.observeTagsForDocuments(listOf("d1", "d2", "d3")).first()
+
+        assertEquals(listOf("t1", "t2"), grouped.getValue("d1").map { it.id })
+        assertEquals(listOf("t2"), grouped.getValue("d2").map { it.id })
+        assertEquals(null, grouped["d3"])
+        assertEquals(
+            emptyMap<String, List<com.keepsake.core.model.Tag>>(),
+            repository.observeTagsForDocuments(emptyList()).first(),
+        )
+    }
 }
