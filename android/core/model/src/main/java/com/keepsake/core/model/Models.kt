@@ -105,6 +105,14 @@ data class Entity(
     val createdAt: Long = 0L,
 )
 
+/** A user defined tag that can be applied to documents. */
+@Serializable
+data class Tag(
+    val id: String,
+    val name: String,
+    val createdAt: Long = 0L,
+)
+
 /** A precise location within a chunk that serves as evidence. */
 @Serializable
 data class Span(
