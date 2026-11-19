@@ -17,13 +17,15 @@ import androidx.compose.ui.Modifier
 import com.keepsake.core.ui.Dimens
 import com.keepsake.core.ui.components.KeepsakeLoadingIndicator
 import com.keepsake.feature.library.docTypeLabel
+import com.keepsake.feature.library.formatDate
 import com.keepsake.feature.library.formatFileSize
 
-/** One stored document with its metadata. */
+/** One stored document with its metadata and the file availability notice. */
 @Composable
 fun DocumentDetailScreen(
     state: DocumentDetailUiState,
     onBack: () -> Unit = {},
+    onDelete: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -50,6 +52,11 @@ fun DocumentDetailScreen(
                 Text(document.title, style = MaterialTheme.typography.headlineSmall)
                 DetailRow("Type", docTypeLabel(document.type))
                 DetailRow("Size", formatFileSize(document.fileSize))
+                DetailRow("Added", formatDate(document.createdAt))
+                if (state.isFileUnavailable) {
+                    Text("The file is not available on this device")
+                }
+                TextButton(onClick = onDelete) { Text("Delete document") }
             }
         }
     }

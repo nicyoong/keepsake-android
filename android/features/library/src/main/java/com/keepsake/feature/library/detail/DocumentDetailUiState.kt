@@ -8,4 +8,10 @@ data class DocumentDetailUiState(
     val tags: List<Tag> = emptyList(),
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
-)
+) {
+    val isMissing: Boolean
+        get() = !isLoading && errorMessage == null && document == null
+
+    val isFileUnavailable: Boolean
+        get() = document != null && document.storagePath.isBlank()
+}

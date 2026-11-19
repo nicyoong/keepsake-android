@@ -2,10 +2,12 @@ package com.keepsake.feature.library.detail
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.ui.KeepsakeTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,5 +31,24 @@ class DocumentDetailScreenTest {
 
         compose.onNodeWithText("lease.pdf").assertExists()
         compose.onNodeWithText("PDF").assertExists()
+        compose.onNodeWithText("The file is not available on this device").assertExists()
+    }
+
+    @Test
+    fun `the document can be deleted from its detail`() {
+        val document = Document("d1", "hash", "lease.pdf", DocType.PDF, 1_000L)
+        var deleted = false
+        compose.setContent {
+            KeepsakeTheme {
+                DocumentDetailScreen(
+                    state = DocumentDetailUiState(document, isLoading = false),
+                    onDelete = { deleted = true },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Delete document").performClick()
+
+        assertTrue(deleted)
     }
 }
