@@ -1,10 +1,13 @@
 package com.keepsake.feature.library
 
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
@@ -65,6 +68,29 @@ class LibraryDocumentListTest {
 
         assertEquals(DocType.IMG, type)
         assertEquals(LibrarySort.OLDEST, sort)
+    }
+
+    @Test
+    fun `the screen toggles grid mode and opens the search field`() {
+        var mode: LibraryViewMode? = null
+        var query = ""
+        val state = LibraryUiState(listOf(lease), totalCount = 1, isLoading = false)
+        compose.setContent {
+            KeepsakeTheme {
+                LibraryScreen(
+                    state,
+                    onSearchChange = { query = it },
+                    onViewModeChange = { mode = it },
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Show grid").performClick()
+        compose.onNodeWithContentDescription("Search library").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("lease")
+
+        assertEquals(LibraryViewMode.GRID, mode)
+        assertEquals("lease", query)
     }
 
     @Test

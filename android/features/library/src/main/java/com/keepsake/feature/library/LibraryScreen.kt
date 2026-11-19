@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.keepsake.core.model.DocType
@@ -18,6 +22,7 @@ import com.keepsake.core.ui.Dimens
 import com.keepsake.domain.library.LibrarySort
 import com.keepsake.core.ui.components.KeepsakeErrorState
 import com.keepsake.core.ui.components.KeepsakeLoadingIndicator
+import com.keepsake.core.ui.components.KeepsakeSearchBar
 
 /** The library destination. Every value comes from [LibraryUiState]. */
 @Composable
@@ -25,13 +30,17 @@ fun LibraryScreen(
     state: LibraryUiState,
     onOpenDocument: (String) -> Unit = {},
     onToggleSelection: (String) -> Unit = {},
+    onSearchChange: (String) -> Unit = {},
     onTypeChange: (DocType?) -> Unit = {},
+    onViewModeChange: (LibraryViewMode) -> Unit = {},
     onSortChange: (LibrarySort) -> Unit = {},
     onClearFilters: () -> Unit = {},
     onLoadMore: () -> Unit = {},
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    var searchOpen by rememberSaveable { mutableStateOf(state.query.trimmedSearch.isNotEmpty()) }
+
     Column(
         modifier = modifier.fillMaxSize().padding(Dimens.ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm),
@@ -39,11 +48,18 @@ fun LibraryScreen(
         LibraryHeader(
             totalCount = state.totalCount,
             viewMode = state.viewMode,
-            isSearchOpen = false,
-            onToggleSearch = {},
-            onToggleViewMode = {},
+            isSearchOpen = searchOpen,
+            onToggleSearch = { searchOpen = !searchOpen },
+            onToggleViewMode = { onViewModeChange(state.viewMode.toggled()) },
             onOpenFilters = {},
         )
+        if (searchOpen) {
+            KeepsakeSearchBar(
+                query = state.query.search,
+                onQueryChange = onSearchChange,
+                onClear = { onSearchChange("") },
+            )
+        }
         LibraryCategoryRow(state.query.filter.type, onTypeChange)
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -112,3 +128,6 @@ private fun LibraryDocuments(
         )
     }
 }
+
+private fun LibraryViewMode.toggled(): LibraryViewMode =
+    if (this == LibraryViewMode.LIST) LibraryViewMode.GRID else LibraryViewMode.LIST
