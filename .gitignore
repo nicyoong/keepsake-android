@@ -37,6 +37,9 @@ backend/.env
 infrastructure/data/
 infrastructure/pgdata/
 
+# Local toolchain (portable JDK / Gradle downloads, never committed)
+/tools/
+
 # Gradle
 .g9/
 .g814/

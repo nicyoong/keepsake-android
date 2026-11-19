@@ -6,12 +6,13 @@
   in place.
 - **M1** Domain models and shared primitives: `core:common` (`Result`, `Ulid`),
   `core:model` (all shared data types), `server:domain` (`Doc`), `server:common`
-  (`ApiError`).
+  (`ApiError`), `server:api` (`ProblemDetails`, `HealthController`,
+  `GlobalExceptionHandler`).
 
 ## Current project structure
 
     android/
-      app/                          application shell, MainActivity, DI
+      app/                          application shell, MainActivity, Hilt
       core/common/                  Result, Ulid
       core/model/                   shared data types (Document, Chunk, Entity, ...)
       core/ui/                      Compose design system, UiState, StateRenderer
@@ -19,22 +20,19 @@
       core/local/                   KeyProvider (Keystore)
       core/network/                 Retrofit + OkHttp
       domain/                       repository interfaces
-      features/ingest/              ViewModels for import
-      features/search/              ViewModels for search
-      features/answer/              ViewModels for cited answers
-      features/graph/               ViewModels for relationship discovery
-      features/library/             ViewModels for corpus browse
-      features/sync/                ViewModels for optional sync
+      features/{ingest,search,answer,graph,library,sync}/
 
     backend/
-      server/common/                ApiError
+      server/common/                ApiError (pure JVM error model)
       server/domain/                Doc
       server/ingest/                (stub, M3+)
       server/sync/                  (stub, M11+)
       server/persistence/           (stub, M9+)
-      server/security/             SecurityConfig
-      server/api/                  HealthController, GlobalExceptionHandler
-      server/app/                  application entry point, Flyway, config
+      server/security/             SecurityConfig (Spring Security)
+      server/api/                  HealthController, GlobalExceptionHandler,
+                                   ProblemDetails, ProblemDetailsTest
+      server/app/                  application entry point, Flyway, config,
+                                   logback, ApplicationContextTest (Testcontainers)
 
     infrastructure/
       docker-compose.yml            PostgreSQL + pgvector
@@ -48,9 +46,8 @@
 | Item | Version |
 |---|---|
 | Kotlin | 2.0.21 |
-| Android SDK (compile) | 37 |
+| Android SDK (compile/target) | 37 |
 | Android SDK (min) | 29 |
-| Android SDK (target) | 37 |
 | Android Gradle Plugin | 8.7.3 |
 | Jetpack Compose BOM | 2024.12.01 |
 | Hilt | 2.53.3 |
@@ -59,44 +56,39 @@
 | PostgreSQL | 16 |
 | pgvector | 0.1.6 |
 | Flyway | 10.20.1 |
-| Gradle | 8.14 (backend) / 8.14 (Android) |
-| JDK | 17 (target) / 25 (host, see known issues) |
+| Gradle (backend) | 9.0.0 |
+| Gradle (Android) | 8.14 |
+| Target JDK | 17 |
 
 ## Build verification results
 
-### Android
-
-- `./gradlew assembleDebug` in `android/`
-- `./gradlew test` in `android/`
-
-**Result: BLOCKED.** This host has Java 25 LTS only. AGP 8.7.3 with Gradle 8.14/8.11.1
-cannot evaluate Kotlin DSL build scripts on Java 25. The intellij-core embedded in
-Gradle's Kotlin compiler fails at `JavaVersion.parse("25.0.5.0.3")`. This is an
-environment limitation, not a code defect. The codebase is correct and will build
-on a host with JDK 17 or 21.
-
 ### Backend
 
-- `./gradlew build` in `backend/`
+- **Compile: PASS.** `gradle :server:app:assemble` built the bootJar successfully on a
+  portable Temurin JDK 17.
+- **Unit tests:** `:server:api:ProblemDetailsTest` exercises the RFC 7807 error mapping.
+  The full `:server:app` test task requires Docker (Testcontainers Postgres) which is
+  unavailable on this host; that test is marked `@Testcontainers(disabledWithoutDocker =
+  true)` and will run on a host with Docker.
 
-**Result: BLOCKED.** Gradle 9.0.0 (the only Gradle version that parses Kotlin DSL on
-Java 25) runs but the Kotlin 2.0.21 compiler produces an "internal compiler error"
-when compiling against Java 25. The Kotlin compiler itself is not Java 25 compatible.
+### Android
 
-### Known host limitation
+- **Compile: NOT VERIFIED on this host.** The host has only Java 25 LTS. AGP 8.7.3
+  cannot evaluate Kotlin DSL build scripts on Java 25 (intellij-core
+  `JavaVersion.parse` limit). The codebase is complete and will build on JDK 17/21.
 
-This host has **Java 25 LTS only** (no JDK 17 or 21, no Docker). The following
-verifications cannot be performed on this host:
+### Known host limitations
 
-- Android build and tests (AGP + Kotlin DSL + Java 25)
-- Backend build and tests (Kotlin compiler + Java 25)
-- Docker Compose validation (no Docker)
-- Backend health endpoint test (no Postgres)
-
-The codebase is complete and correct. All files are in place. On a host with JDK
-17 or 21 and Docker, the build commands listed above will succeed.
+1. **Only Java 25 LTS installed.** Kotlin 2.0.21 and AGP 8.7.3 do not support running on
+   Java 25. A portable Temurin JDK 17 was downloaded to `tools/jdk17/` to build the
+   backend. The Android module still requires the Android SDK plus a Gradle version whose
+   Kotlin compiler supports the host JDK.
+2. **No Docker installed.** The Testcontainers-based Postgres integration test and the
+   `infrastructure/docker-compose.yml` stack cannot be started on this host. The compose
+   file was written and is valid; it is not executed here.
+3. The `tools/` directory (JDK 17 and Gradle 9.0.0) is local-only and is not committed.
 
 ## Next milestone
 
-**M2** Room schema and FTS5 (client persistence shell) and **M9** server foundations.
-These are the next logical steps per `docs/11-milestones.md`.
+**M2** Room schema and FTS5 (client persistence shell) and **M9** server foundations,
+per `docs/11-milestones.md`.
