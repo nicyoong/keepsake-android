@@ -2,7 +2,9 @@ package com.keepsake.core.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 
+@TypeConverters(KeepsakeConverters::class)
 @Database(
     entities = [
         DocumentEntity::class,
@@ -10,6 +12,7 @@ import androidx.room.RoomDatabase
         TextChunkEntity::class,
         EntityRecord::class,
         DocumentEntityRelation::class,
+        EventEntity::class,
         TagEntity::class,
         TaggingEntity::class,
         RelationEntity::class,
