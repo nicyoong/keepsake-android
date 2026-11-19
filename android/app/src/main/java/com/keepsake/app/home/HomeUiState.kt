@@ -4,6 +4,7 @@ package com.keepsake.app.home
 data class HomeUiState(
     val greetingName: String? = null,
     val documentsSaved: Int = 0,
+    val recentlyProcessed: Int = 0,
     val recentActivity: List<HomeActivity> = emptyList(),
     val upcomingEvents: List<HomeEvent> = emptyList(),
 ) {

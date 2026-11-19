@@ -13,6 +13,7 @@ class HomeUiStateTest {
 
         assertEquals("Welcome back", state.greeting)
         assertEquals(0, state.documentsSaved)
+        assertEquals(0, state.recentlyProcessed)
         assertTrue(state.recentActivity.isEmpty())
         assertTrue(state.upcomingEvents.isEmpty())
         assertFalse(state.hasRecentActivity)
