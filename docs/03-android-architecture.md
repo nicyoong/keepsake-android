@@ -115,10 +115,31 @@ reports per-document
 
 ## 9. Local storage shape (links to `05-database-erd.md`)
 
-Room entities mirror the shared `core:model` types: `Document`, `Chunk`, `Entity`,
-`Tag`, `EntityTag`, `Relation`, `Citation`, plus FTS5 virtual table over `chunk.text`.
-The vector store is a **sidecar** file (SQLite-backed or a binary index) keyed by chunk
-id — see `05` and `07` for the exact choice (ADR-006).
+Room entities mirror the shared `core:model` types. `DATABASE.md` describes the
+database as built: tables, indexes, sync metadata and the migration policy.
+
+### 9.1 Data layer as built (Prompt 05)
+
+- `:core:database` owns `AppDatabase` at version 1 with 11 entities, 10 DAOs, the
+  `KeepsakeConverters` date converter and the migration registry.
+- Room backed repositories live in the same module and implement the `:domain`
+  interfaces: `LocalDocumentRepository`, `RoomTagRepository`,
+  `RoomProcessingJobRepository` and `RoomSyncOutboxRepository`.
+- `:domain` holds those interfaces, the `OutboxOperation` model and the use cases:
+  observe documents, observe recent documents, get by id, save metadata, delete a
+  document, and observe unfinished processing work for one document.
+- Hilt provides the database, its DAOs and each repository from `DatabaseModule` in
+  the singleton component. Nothing else constructs a database instance.
+- Observable reads return `Flow`. One time reads and writes are `suspend`, and
+  mutations report a boolean or `Result` so every layer can show an honest failure.
+- Timestamps are UTC epoch milliseconds. A date only value keeps its own column
+  instead of a truncated timestamp, so a timezone change cannot move it to another
+  day.
+- Soft delete is the only removal path for user data. `deletedAt` marks the tombstone,
+  active queries filter it out, and the queued `sync_operations` row carries the
+  delete for a future sync worker.
+- FTS5 and the vector sidecar are not part of version 1. Search arrives in its own
+  milestone, which adds a Room `@Fts5` entity next to `text_chunks`.
 
 ## 10. Offline-first boundary
 

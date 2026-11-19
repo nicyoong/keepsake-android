@@ -7,6 +7,7 @@ import org.junit.Test
 /** Guards the data layer documentation promised by the persistence milestone. */
 class DatabaseDocsTest {
     private val doc = File("../../../docs/DATABASE.md")
+    private val architecture = File("../../../docs/03-android-architecture.md")
     private val requiredSections = listOf(
         "## Schema version",
         "## Tables",
@@ -24,6 +25,13 @@ class DatabaseDocsTest {
             assertTrue("docs/DATABASE.md is missing $section", text.contains(section))
         }
         assertTrue(text.contains("Version 1"))
+    }
+
+    @Test
+    fun `the architecture document describes the data layer as built`() {
+        val text = architecture.readText()
+        assertTrue(text.contains("### 9.1 Data layer as built"))
+        assertTrue(text.contains("DATABASE.md"))
     }
 
     @Test
