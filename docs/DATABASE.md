@@ -65,6 +65,21 @@ current version and requires a forward path, so bumping the version without a
 migration fails the build. Migrations never drop user data: a column that disappears
 is copied into its replacement inside one transaction.
 
+## Library queries
+
+The library reads through `DocumentDao.observeLibraryPage`. Filters run in SQL: an
+optional type, an optional ingest state, a `createdAt` range and a search pattern read
+against the title and the file name. Sorting is a `CASE` expression per option, so the
+six orders (recent, oldest, name ascending, name descending, largest, smallest) all
+sort in the database. `LIMIT` and `OFFSET` slice the page, and
+`DocumentDao.observeLibraryCount` runs the same filters without the slice so the
+screen can show a total.
+
+`LibrarySearch.likePattern` escapes `%`, `_` and the escape character, so a literal
+underscore in a file name matches itself. Version 1 has no full text index, so a
+search reads the document table; FTS5 in the search milestone replaces that scan. No
+index changed in this milestone.
+
 ## Limitations
 
 1. Room 2.6.1 has no partial indexes, so a content hash lookup filters tombstones in

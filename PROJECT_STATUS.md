@@ -21,6 +21,10 @@
   document, tag, processing job and sync outbox repositories over `:domain`
   interfaces, document and processing use cases, Hilt wiring, and a tested
   `docs/DATABASE.md`.
+- **Prompt 06** Document library: a database backed library screen with search,
+  the six sort orders, composable type, status and date filters, list and grid
+  views, selection with confirmed bulk delete, a typed document detail destination
+  and the tests that cover each layer.
 
 ## Persistence decisions (Prompt 05)
 
@@ -49,6 +53,34 @@
 - **DI and seams.** `DatabaseModule` owns the database instance and every repository.
   Domain code depends only on `:domain` interfaces, so domain tests use fakes and
   Room tests use in-memory databases.
+
+## Library decisions (Prompt 06)
+
+- **Categories are the type filter.** `DocType` is the only category the schema
+  stores, so the category chips and the type filter are one dimension. File format
+  and type mean the same thing here, which is stated in the filter dialog.
+- **Pagination is a growing query, not Paging 3.** The project has no Paging 3
+  dependency, so the view model keeps a visible row count and asks the database for
+  one more page at a time. Sorting and filtering therefore stay in SQL.
+- **Sorting is SQL.** Each order is a `CASE` expression inside the page query, so
+  the screen never sorts what it received and a large library costs one page.
+- **Search is `LIKE` for now.** The escaped pattern is honest about version 1 having
+  no FTS index. The search milestone replaces the scan, not the query object.
+- **Tags stay off the rows.** A row shows type, size, date, name and processing
+  state; tags appear on the document detail, which is where the tag repository is
+  already observed.
+- **One state object per screen.** `LibraryUiState` holds documents, total, query,
+  view mode and selection, and `LibraryUiEvent` carries outcomes that must be shown
+  once. Compose reads a single immutable value.
+
+## Prompt 06 limitations
+
+1. The library shows a page at a time; there is no windowed list that keeps scroll
+   position across a query change.
+2. Search is a substring match on the title and file name. Extracted text is not
+   searched until the FTS index lands.
+3. Importing, OCR, text extraction and cloud sync are out of scope for this
+   milestone and are not simulated in the interface.
 
 ## Design system decisions (M2)
 
