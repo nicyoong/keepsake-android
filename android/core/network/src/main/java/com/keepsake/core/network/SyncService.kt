@@ -1,6 +1,5 @@
 package com.keepsake.core.network
 
-import com.jakewharton.retrofit.RetryableConverterFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
