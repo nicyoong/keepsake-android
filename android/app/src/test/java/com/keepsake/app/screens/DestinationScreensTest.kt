@@ -23,13 +23,6 @@ class DestinationScreensTest {
     }
 
     @Test
-    fun libraryShowsPurposeAndEmptyState() {
-        show { LibraryScreen() }
-        compose.onNodeWithText("Saved knowledge lives here.").assertIsDisplayed()
-        compose.onNodeWithText("Your library is empty").assertIsDisplayed()
-    }
-
-    @Test
     fun searchShowsPurposeAndEmptyState() {
         show { SearchScreen() }
         compose.onNodeWithText("Find anything you kept.").assertIsDisplayed()

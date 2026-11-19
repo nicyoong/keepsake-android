@@ -6,18 +6,6 @@ import com.keepsake.core.ui.KeepsakeIcons
 
 /** Destination screens exist as honest structure until their milestone lands. */
 @Composable
-fun LibraryScreen(modifier: Modifier = Modifier) {
-    PlaceholderScreen(
-        icon = KeepsakeIcons.Library,
-        summary = "Saved knowledge lives here.",
-        detail = "Documents you import or capture become a searchable library.",
-        emptyTitle = "Your library is empty",
-        emptyHint = "Imported and captured documents will appear here.",
-        modifier = modifier,
-    )
-}
-
-@Composable
 fun SearchScreen(modifier: Modifier = Modifier) {
     PlaceholderScreen(
         icon = KeepsakeIcons.Search,
