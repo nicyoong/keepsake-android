@@ -1,0 +1,36 @@
+package com.keepsake.core.ui
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Timeline
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/**
+ * The single icon source. Keepsake uses Material Icons with outlined glyphs for
+ * rest and filled glyphs for selected navigation destinations. No other icon
+ * families are mixed in.
+ */
+object KeepsakeIcons {
+    val Home = Icons.Outlined.Home
+    val HomeSelected = Icons.Filled.Home
+    val Library = Icons.AutoMirrored.Outlined.MenuBook
+    val LibrarySelected = Icons.AutoMirrored.Filled.MenuBook
+    val Search = Icons.Outlined.Search
+    val SearchSelected = Icons.Filled.Search
+    val Timeline = Icons.Outlined.Timeline
+    val TimelineSelected = Icons.Filled.Timeline
+    val Assistant = Icons.Outlined.ChatBubbleOutline
+    val AssistantSelected = Icons.Filled.ChatBubble
+    val Document = Icons.Outlined.Description
+    val DocumentSelected = Icons.Filled.Description
+}
