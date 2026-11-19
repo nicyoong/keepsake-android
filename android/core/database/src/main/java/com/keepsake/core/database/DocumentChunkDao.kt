@@ -46,6 +46,13 @@ interface DocumentDao {
 
     @Query(
         "SELECT * FROM documents WHERE deletedAt IS NULL " +
+            "AND (:type IS NULL OR type = :type) " +
+            "AND (:state IS NULL OR state = :state) " +
+            "AND (:search IS NULL OR title LIKE :search ESCAPE '\\' " +
+            "OR name LIKE :search ESCAPE '\\') " +
+            "AND (:createdFrom IS NULL OR createdAt >= :createdFrom) " +
+            "AND (:tagId IS NULL OR id IN " +
+            "(SELECT documentId FROM document_tags WHERE tagId = :tagId)) " +
             "ORDER BY " +
             "CASE WHEN :sort = 'RECENT' THEN createdAt END DESC, " +
             "CASE WHEN :sort = 'OLDEST' THEN createdAt END ASC, " +
@@ -56,6 +63,11 @@ interface DocumentDao {
             "id ASC LIMIT :limit OFFSET :offset",
     )
     fun observeLibraryPage(
+        search: String?,
+        type: String?,
+        state: String?,
+        createdFrom: Long?,
+        tagId: String?,
         sort: String,
         limit: Int,
         offset: Int,
