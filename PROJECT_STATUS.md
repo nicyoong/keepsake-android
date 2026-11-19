@@ -141,6 +141,9 @@
    cleanly; the compose file in `infrastructure/` is valid but not executed here.
 5. The `tools/` directory (portable JDK 17, Gradle 9.0.0, and `run-tests.ps1`) is
    local-only and is not committed.
+6. **Unsupported compile SDK warning suppressed.** AGP 8.7.3 only understands SDK
+   levels below 37. `android.suppressUnsupportedCompileSdk=37` keeps the warning out
+   of builds while the host SDK platform is normalized. Remove it after upgrading AGP.
 
 ## Next milestone
 
