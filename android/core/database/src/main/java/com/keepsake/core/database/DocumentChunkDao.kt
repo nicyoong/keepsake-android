@@ -4,20 +4,57 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DocumentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: DocumentEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<DocumentEntity>)
+
     @Query("SELECT * FROM documents WHERE id = :id")
     suspend fun byId(id: String): DocumentEntity?
+
+    @Query("SELECT * FROM documents WHERE id = :id")
+    fun observeById(id: String): Flow<DocumentEntity?>
+
+    @Query("SELECT * FROM documents WHERE deletedAt IS NULL ORDER BY createdAt DESC")
+    fun observeActive(): Flow<List<DocumentEntity>>
+
+    @Query("SELECT * FROM documents WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
+    suspend fun activePage(limit: Int, offset: Int): List<DocumentEntity>
 
     @Query("SELECT * FROM documents ORDER BY createdAt DESC")
     suspend fun all(): List<DocumentEntity>
 
-    @Query("SELECT * FROM documents WHERE contentHash = :hash")
-    suspend fun byContentHash(hash: String): DocumentEntity?
+    @Query("SELECT * FROM documents WHERE deletedAt IS NULL AND state = :state ORDER BY createdAt DESC")
+    fun observeByState(state: String): Flow<List<DocumentEntity>>
+
+    @Query("SELECT * FROM documents WHERE contentHash = :hash AND deletedAt IS NULL LIMIT 1")
+    suspend fun activeByContentHash(hash: String): DocumentEntity?
+
+    @Query("SELECT COUNT(*) FROM documents WHERE deletedAt IS NULL")
+    fun observeActiveCount(): Flow<Int>
+
+    @Query(
+        "UPDATE documents SET deletedAt = :deletedAt, updatedAt = :deletedAt, " +
+            "syncStatus = :syncStatus, version = version + 1 WHERE id = :id",
+    )
+    suspend fun softDelete(id: String, deletedAt: Long, syncStatus: String): Int
+
+    @Query(
+        "UPDATE documents SET title = :title, summary = :summary, updatedAt = :updatedAt, " +
+            "syncStatus = :syncStatus, version = version + 1 WHERE id = :id",
+    )
+    suspend fun updateMetadata(
+        id: String,
+        title: String,
+        summary: String?,
+        updatedAt: Long,
+        syncStatus: String,
+    ): Int
 }
 
 @Dao
