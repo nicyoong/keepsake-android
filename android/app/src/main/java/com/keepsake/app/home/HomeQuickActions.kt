@@ -13,7 +13,7 @@ import com.keepsake.core.ui.KeepsakeIcons
  * disabled and labelled instead of silently doing nothing.
  */
 @Composable
-fun HomeQuickActions(modifier: Modifier = Modifier) {
+fun HomeQuickActions(onSearch: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMd),
@@ -30,6 +30,13 @@ fun HomeQuickActions(modifier: Modifier = Modifier) {
             title = "Capture",
             enabled = false,
             onClick = {},
+            modifier = Modifier.weight(1f),
+        )
+        QuickActionTile(
+            icon = KeepsakeIcons.Search,
+            title = "Search",
+            enabled = true,
+            onClick = onSearch,
             modifier = Modifier.weight(1f),
         )
     }
