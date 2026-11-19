@@ -1,6 +1,8 @@
 package com.keepsake.feature.ingest
 
+import androidx.lifecycle.ViewModel
 import com.keepsake.core.common.Result
+import com.keepsake.core.model.Document
 import com.keepsake.core.ui.UiState
 import com.keepsake.domain.DocumentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,17 +13,13 @@ import javax.inject.Inject
 @HiltViewModel
 class IngestViewModel @Inject constructor(
     private val repository: DocumentRepository,
-) {
-    private val _state = MutableStateFlow<UiState<List<com.keepsake.core.model.Document>>>(
+) : ViewModel() {
+    private val _state = MutableStateFlow<UiState<List<Document>>>(
         UiState.Loading
     )
-    val state: StateFlow<UiState<List<com.keepsake.core.model.Document>>> = _state
+    val state: StateFlow<UiState<List<Document>>> = _state
 
     fun load() {
-        kotlinx.coroutines.coroutineScope {
-            launch {
-                _state.value = UiState.Ready(emptyList())
-            }
-        }
+        _state.value = UiState.Ready(emptyList())
     }
 }

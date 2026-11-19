@@ -81,7 +81,7 @@ data class Span(
     val id: String,
     val chunkId: String,
     val start: Int,
-    val val end: Int,
+    val end: Int,
     val kind: SpanKind,
     val entityRef: String? = null,
 )

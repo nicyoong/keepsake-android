@@ -15,7 +15,7 @@ interface AnswerRepository {
 
 interface GraphRepository {
     suspend fun related(documentId: String): List<Entity>
-    suspend fun related(entityId: String): List<Relation>
+    suspend fun relatedFrom(entityId: String): List<Relation>
 }
 
 interface SyncRepository {
