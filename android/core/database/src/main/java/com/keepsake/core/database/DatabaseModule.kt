@@ -3,6 +3,8 @@ package com.keepsake.core.database
 import android.content.Context
 import androidx.room.Room
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.ProcessingJobRepository
+import com.keepsake.domain.SyncOutboxRepository
 import com.keepsake.domain.TagRepository
 import dagger.Module
 import dagger.Provides
@@ -36,4 +38,23 @@ object DatabaseModule {
     fun provideTagRepository(db: AppDatabase): TagRepository =
         RoomTagRepository(db, db.tagDao())
 
+    @Provides
+    @Singleton
+    fun provideProcessingJobDao(db: AppDatabase): ProcessingJobDao =
+        db.processingJobDao()
+
+    @Provides
+    @Singleton
+    fun provideProcessingJobRepository(dao: ProcessingJobDao): ProcessingJobRepository =
+        RoomProcessingJobRepository(dao)
+
+    @Provides
+    @Singleton
+    fun provideSyncOperationDao(db: AppDatabase): SyncOperationDao =
+        db.syncOperationDao()
+
+    @Provides
+    @Singleton
+    fun provideSyncOutboxRepository(dao: SyncOperationDao): SyncOutboxRepository =
+        RoomSyncOutboxRepository(dao)
 }
