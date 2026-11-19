@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.keepsake.core.model.Document
 import com.keepsake.domain.library.LibraryQuery
+import com.keepsake.domain.usecase.ObserveLibraryCount
 import com.keepsake.domain.usecase.ObserveLibraryPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /**
  * Owns the library screen. Sorting, filtering and paging are query state, so the
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val pages: ObserveLibraryPage,
+    private val counts: ObserveLibraryCount,
 ) : ViewModel() {
 
     private data class Request(
@@ -39,6 +42,8 @@ class LibraryViewModel @Inject constructor(
     }
 
     private val request = MutableStateFlow(Request())
+    private val viewMode = MutableStateFlow(LibraryViewMode.LIST)
+    private val selected = MutableStateFlow<Set<String>>(emptySet())
 
     private val page: Flow<Page> = request.flatMapLatest { current ->
         pages(current.query, current.visible)
@@ -47,14 +52,33 @@ class LibraryViewModel @Inject constructor(
             .catch { emit(Page.Failed(it.message ?: LOAD_ERROR)) }
     }
 
-    val uiState: StateFlow<LibraryUiState> = combine(page, request) { page, current ->
+    private val total: Flow<Int> = request.flatMapLatest { counts(it.query) }
+
+    val uiState: StateFlow<LibraryUiState> = combine(
+        page, total, request, viewMode, selected,
+    ) { page, total, current, mode, selection ->
         LibraryUiState(
             documents = (page as? Page.Ready)?.documents.orEmpty(),
+            totalCount = total,
             query = current.query,
+            viewMode = mode,
+            selectedIds = selection,
             isLoading = page is Page.Loading,
             errorMessage = (page as? Page.Failed)?.message,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryUiState())
+
+    fun setViewMode(mode: LibraryViewMode) {
+        viewMode.value = mode
+    }
+
+    fun toggleSelection(id: String) = selected.update { ids ->
+        if (id in ids) ids - id else ids + id
+    }
+
+    fun clearSelection() {
+        selected.value = emptySet()
+    }
 
     companion object {
         const val PAGE_SIZE = 30

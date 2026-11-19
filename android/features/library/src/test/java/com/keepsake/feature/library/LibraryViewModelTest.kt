@@ -2,6 +2,7 @@ package com.keepsake.feature.library
 
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.domain.usecase.ObserveLibraryCount
 import com.keepsake.domain.usecase.ObserveLibraryPage
 import io.mockk.every
 import io.mockk.mockk
@@ -15,11 +16,13 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 class LibraryViewModelTest {
     private val pages = mockk<ObserveLibraryPage>()
+    private val counts = mockk<ObserveLibraryCount>()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -30,12 +33,34 @@ class LibraryViewModelTest {
     @Test
     fun `publishes the first page of documents`() = runTest {
         every { pages(any(), any(), any()) } returns flowOf(listOf(document("d1")))
+        every { counts(any()) } returns flowOf(1)
 
-        val viewModel = LibraryViewModel(pages)
+        val viewModel = LibraryViewModel(pages, counts)
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isLoading)
         assertEquals(listOf("d1"), viewModel.uiState.value.documents.map { it.id })
+        assertEquals(1, viewModel.uiState.value.totalCount)
+    }
+
+    @Test
+    fun `switches view mode and toggles selection`() = runTest {
+        every { pages(any(), any(), any()) } returns flowOf(listOf(document("d1")))
+        every { counts(any()) } returns flowOf(1)
+        val viewModel = LibraryViewModel(pages, counts)
+        advanceUntilIdle()
+
+        viewModel.setViewMode(LibraryViewMode.GRID)
+        viewModel.toggleSelection("d1")
+        advanceUntilIdle()
+
+        assertEquals(LibraryViewMode.GRID, viewModel.uiState.value.viewMode)
+        assertEquals(setOf("d1"), viewModel.uiState.value.selectedIds)
+        assertTrue(viewModel.uiState.value.isSelectionMode)
+
+        viewModel.clearSelection()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.selectedIds.isEmpty())
     }
 
     private fun document(id: String) = Document(
