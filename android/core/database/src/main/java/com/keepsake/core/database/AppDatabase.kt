@@ -20,7 +20,6 @@ import androidx.room.TypeConverters
 abstract class AppDatabase : RoomDatabase() {
     abstract fun documentDao(): DocumentDao
     abstract fun chunkDao(): ChunkDao
-    abstract fun chunkFtsDao(): ChunkFtsDao
 
     companion object {
         const val NAME = "keepsake.db"

@@ -2,6 +2,7 @@ package com.keepsake.core.database
 
 import android.content.Context
 import androidx.room.Room
+import com.keepsake.domain.DocumentRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,4 +19,14 @@ object DatabaseModule {
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
             .fallbackToDestructiveMigration()
             .build()
+
+    @Provides
+    @Singleton
+    fun provideDocumentDao(db: AppDatabase): DocumentDao =
+        db.documentDao()
+
+    @Provides
+    @Singleton
+    fun provideDocumentRepository(documentDao: DocumentDao): DocumentRepository =
+        LocalDocumentRepository(documentDao)
 }
