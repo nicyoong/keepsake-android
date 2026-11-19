@@ -35,4 +35,18 @@ class KeepsakeNavHostTest {
         compose.onNodeWithText("Assistant").performClick()
         compose.onNodeWithText("Ask your archive.").assertIsDisplayed()
     }
+
+    @Test
+    fun backReturnsToThePreviousDestination() {
+        compose.setContent {
+            KeepsakeTheme(darkTheme = true) { KeepsakeNavHost(startDestination = LibraryRoute) }
+        }
+        compose.onNodeWithText("Search").performClick()
+        compose.waitForIdle()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Saved knowledge lives here.").assertIsDisplayed()
+    }
 }

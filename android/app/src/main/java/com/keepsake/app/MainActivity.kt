@@ -6,8 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import com.keepsake.app.navigation.KeepsakeNavHost
 import com.keepsake.core.ui.KeepsakeTheme
-import com.keepsake.core.ui.showcase.DesignSystemShowcase
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KeepsakeTheme {
-                DesignSystemShowcase(modifier = Modifier.fillMaxSize())
+                KeepsakeNavHost(modifier = Modifier.fillMaxSize())
             }
         }
     }
