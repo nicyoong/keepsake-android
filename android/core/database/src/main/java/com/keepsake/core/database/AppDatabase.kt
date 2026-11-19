@@ -17,6 +17,7 @@ import androidx.room.TypeConverters
         TagEntity::class,
         DocumentTagCrossRef::class,
         ProcessingJobEntity::class,
+        SyncOperationEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun relationshipDao(): RelationshipDao
     abstract fun tagDao(): TagDao
     abstract fun processingJobDao(): ProcessingJobDao
+    abstract fun syncOperationDao(): SyncOperationDao
     abstract fun chunkDao(): ChunkDao
 
     companion object {
