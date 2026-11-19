@@ -9,10 +9,12 @@ import com.keepsake.domain.library.LibraryDateRange
 import com.keepsake.domain.library.LibraryFilter
 import com.keepsake.domain.library.LibraryQuery
 import com.keepsake.domain.library.LibrarySort
+import com.keepsake.domain.usecase.DeleteDocuments
 import com.keepsake.domain.usecase.ObserveLibraryCount
 import com.keepsake.domain.usecase.ObserveLibraryPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,8 +24,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Owns the library screen. Sorting, filtering and paging are query state, so the
@@ -33,11 +37,13 @@ import kotlinx.coroutines.flow.update
 class LibraryViewModel @Inject constructor(
     private val pages: ObserveLibraryPage,
     private val counts: ObserveLibraryCount,
+    private val deleteDocuments: DeleteDocuments,
 ) : ViewModel() {
 
     private data class Request(
         val query: LibraryQuery = LibraryQuery(),
         val visible: Int = PAGE_SIZE,
+        val attempt: Int = 0,
     )
 
     private sealed interface Page {
@@ -49,6 +55,10 @@ class LibraryViewModel @Inject constructor(
     private val request = MutableStateFlow(Request())
     private val viewMode = MutableStateFlow(LibraryViewMode.LIST)
     private val selected = MutableStateFlow<Set<String>>(emptySet())
+    private val _events = Channel<LibraryUiEvent>(Channel.BUFFERED)
+
+    /** One-shot outcomes such as a completed deletion. */
+    val events: Flow<LibraryUiEvent> = _events.receiveAsFlow()
 
     private val page: Flow<Page> = request.flatMapLatest { current ->
         pages(current.query, current.visible)
@@ -97,6 +107,26 @@ class LibraryViewModel @Inject constructor(
         selected.value = emptySet()
     }
 
+    fun loadMore() = request.update {
+        if (it.visible < MAX_VISIBLE) it.copy(visible = it.visible + PAGE_SIZE) else it
+    }
+
+    fun retry() = request.update { it.copy(attempt = it.attempt + 1) }
+
+    fun deleteSelected() {
+        val ids = selected.value
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val result = deleteDocuments(ids, System.currentTimeMillis())
+            if (result.isSuccess) {
+                selected.value = emptySet()
+                _events.send(LibraryUiEvent.Deleted(result.getOrDefault(0)))
+            } else {
+                _events.send(LibraryUiEvent.DeleteFailed(ids.size))
+            }
+        }
+    }
+
     private fun updateQuery(transform: (LibraryQuery) -> LibraryQuery) = request.update {
         it.copy(query = transform(it.query), visible = PAGE_SIZE)
     }
@@ -106,6 +136,7 @@ class LibraryViewModel @Inject constructor(
 
     companion object {
         const val PAGE_SIZE = 30
+        const val MAX_VISIBLE = 300
         const val LOAD_ERROR = "Could not load the library"
     }
 }
