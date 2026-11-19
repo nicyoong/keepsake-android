@@ -38,6 +38,15 @@ class LibraryDocumentListTest {
     }
 
     @Test
+    fun `the screen shows content and its count`() {
+        val state = LibraryUiState(listOf(lease), totalCount = 1, isLoading = false)
+        compose.setContent { KeepsakeTheme { LibraryScreen(state) } }
+
+        compose.onNodeWithText("Lease 2024").assertExists()
+        compose.onNodeWithText("1 document").assertExists()
+    }
+
+    @Test
     fun `a selected document is marked in the grid`() {
         compose.setContent {
             KeepsakeTheme {
