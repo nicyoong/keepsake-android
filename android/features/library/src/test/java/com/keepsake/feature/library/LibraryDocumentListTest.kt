@@ -4,10 +4,12 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.ui.KeepsakeTheme
+import com.keepsake.domain.library.LibrarySort
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +46,25 @@ class LibraryDocumentListTest {
 
         compose.onNodeWithText("Lease 2024").assertExists()
         compose.onNodeWithText("1 document").assertExists()
+    }
+
+    @Test
+    fun `the screen reports a chosen category and sort`() {
+        var type: DocType? = null
+        var sort: LibrarySort? = null
+        val state = LibraryUiState(listOf(lease), totalCount = 1, isLoading = false)
+        compose.setContent {
+            KeepsakeTheme {
+                LibraryScreen(state, onTypeChange = { type = it }, onSortChange = { sort = it })
+            }
+        }
+
+        compose.onNodeWithText("Image").performScrollTo().performClick()
+        compose.onNodeWithText("Sort: Recently added").performClick()
+        compose.onNodeWithText("Oldest first").performClick()
+
+        assertEquals(DocType.IMG, type)
+        assertEquals(LibrarySort.OLDEST, sort)
     }
 
     @Test

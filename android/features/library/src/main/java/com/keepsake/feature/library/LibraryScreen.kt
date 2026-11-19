@@ -3,13 +3,19 @@ package com.keepsake.feature.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.ui.Dimens
+import com.keepsake.domain.library.LibrarySort
 import com.keepsake.core.ui.components.KeepsakeErrorState
 import com.keepsake.core.ui.components.KeepsakeLoadingIndicator
 
@@ -19,7 +25,10 @@ fun LibraryScreen(
     state: LibraryUiState,
     onOpenDocument: (String) -> Unit = {},
     onToggleSelection: (String) -> Unit = {},
+    onTypeChange: (DocType?) -> Unit = {},
+    onSortChange: (LibrarySort) -> Unit = {},
     onClearFilters: () -> Unit = {},
+    onLoadMore: () -> Unit = {},
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -35,6 +44,17 @@ fun LibraryScreen(
             onToggleViewMode = {},
             onOpenFilters = {},
         )
+        LibraryCategoryRow(state.query.filter.type, onTypeChange)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LibrarySortMenu(state.query.sort, onSortChange)
+            if (state.hasFilters) {
+                TextButton(onClick = onClearFilters) { Text("Clear filters") }
+            }
+        }
         Box(Modifier.weight(1f)) {
             when {
                 state.isLoading -> KeepsakeLoadingIndicator(Modifier.align(Alignment.Center))
@@ -50,6 +70,14 @@ fun LibraryScreen(
                     onOpenDocument = onOpenDocument,
                     onToggleSelection = onToggleSelection,
                 )
+            }
+        }
+        if (state.canLoadMore) {
+            TextButton(
+                onClick = onLoadMore,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Text("Load more")
             }
         }
     }
