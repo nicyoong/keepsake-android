@@ -29,4 +29,5 @@ object DatabaseModule {
     @Singleton
     fun provideDocumentRepository(documentDao: DocumentDao): DocumentRepository =
         LocalDocumentRepository(documentDao)
+
 }

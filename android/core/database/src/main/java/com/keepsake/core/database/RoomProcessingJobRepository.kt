@@ -1,0 +1,41 @@
+package com.keepsake.core.database
+
+import com.keepsake.core.model.ProcessingJob
+import com.keepsake.core.model.ProcessingJobStatus
+import com.keepsake.core.model.ProcessingJobType
+import com.keepsake.domain.ProcessingJobRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class RoomProcessingJobRepository @Inject constructor(
+    private val dao: ProcessingJobDao,
+) : ProcessingJobRepository {
+
+    override fun observeJobs(documentId: String): Flow<List<ProcessingJob>> =
+        dao.observeForDocument(documentId).map { jobs -> jobs.map { it.toModel() } }
+
+    override fun observeByStatus(status: ProcessingJobStatus): Flow<List<ProcessingJob>> =
+        dao.observeByStatus(status.name).map { jobs -> jobs.map { it.toModel() } }
+
+    override suspend fun recordAttempt(
+        id: String,
+        status: ProcessingJobStatus,
+        error: String?,
+        at: Long,
+    ): Boolean = dao.recordAttempt(id, status.name, 1, error, at) > 0
+}
+
+private fun ProcessingJobEntity.toModel(): ProcessingJob = ProcessingJob(
+    id = id,
+    documentId = documentId,
+    type = ProcessingJobType.valueOf(jobType),
+    status = ProcessingJobStatus.valueOf(status),
+    attemptCount = attemptCount,
+    maxAttempts = maxAttempts,
+    lastError = lastError,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+)
