@@ -3,6 +3,7 @@ package com.keepsake.core.database
 import com.keepsake.core.common.Ulid
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.core.model.IngestState
 import com.keepsake.domain.DocumentRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,7 +38,14 @@ private fun DocumentEntity.toModel(): Document = Document(
     id = id,
     contentHash = contentHash,
     name = name,
+    title = title,
+    mimeType = mimeType,
+    fileSize = fileSize,
+    storagePath = storagePath,
     type = DocType.valueOf(type),
+    state = IngestState.valueOf(state),
+    summary = summary,
+    checksum = checksum,
     createdAt = createdAt,
 )
 
@@ -45,6 +53,13 @@ private fun Document.toEntity(): DocumentEntity = DocumentEntity(
     id = id,
     contentHash = contentHash,
     name = name,
+    title = title,
+    mimeType = mimeType,
+    fileSize = fileSize,
+    storagePath = storagePath,
     type = type.name,
+    state = state.name,
+    summary = summary,
+    checksum = checksum,
     createdAt = createdAt,
 )

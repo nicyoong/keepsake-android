@@ -28,9 +28,13 @@ internal class DocumentDaoTest {
 
     @Test
     fun `document keeps identity and naming`() = runTest {
-        dao.upsert(DocumentEntity("d1", "hash-1", "lease.pdf", "PDF", 1_000L))
+        dao.upsert(DocumentEntity("d1", "hash-1", "lease.pdf", "Lease agreement", "application/pdf", 2_048L, "/files/d1.pdf", "PDF", "QUEUED", null, "sha256", 1_000L))
         val stored = dao.byId("d1")!!
         assertEquals("lease.pdf", stored.name)
+        assertEquals("Lease agreement", stored.title)
+        assertEquals("application/pdf", stored.mimeType)
+        assertEquals(2_048L, stored.fileSize)
         assertEquals("PDF", stored.type)
+        assertEquals("QUEUED", stored.state)
     }
 }
