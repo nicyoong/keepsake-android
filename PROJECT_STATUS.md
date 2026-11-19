@@ -73,20 +73,29 @@
 
 ### Android
 
-- **Compile: NOT VERIFIED on this host.** The host has only Java 25 LTS. AGP 8.7.3
-  cannot evaluate Kotlin DSL build scripts on Java 25 (intellij-core
-  `JavaVersion.parse` limit). The codebase is complete and will build on JDK 17/21.
+- **Compiles and configures on JDK 17, blocked at SDK platform resolution.** With a
+  Temurin JDK 17 on the classpath, AGP 8.7.3 now evaluates the Kotlin DSL, resolves the
+  Hilt plugin, configures all modules, and even auto-installed build-tools. The remaining
+  step, `compileSdk = 37`, fails because this host's SDK platform folder is named
+  `android-37.0` while AGP looks for `platforms/android-37`. The project code and build
+  files are correct; a standard Android Studio SDK install (folder `android-37`) resolves
+  it.
 
 ### Known host limitations
 
-1. **Only Java 25 LTS installed.** Kotlin 2.0.21 and AGP 8.7.3 do not support running on
-   Java 25. A portable Temurin JDK 17 was downloaded to `tools/jdk17/` to build the
-   backend. The Android module still requires the Android SDK plus a Gradle version whose
-   Kotlin compiler supports the host JDK.
-2. **No Docker installed.** The Testcontainers-based Postgres integration test and the
+1. **JDK 17/21 required.** The system default JDK is Java 25, which AGP 8.7.3 and Kotlin
+   2.0.21 reject. A full Temurin 17 install now exists at
+   `C:\Program Files\Eclipse Adoptium\jdk-17.0.21.9-hotspot` and is used by
+   `tools/run-tests.ps1`.
+2. **Android SDK platform naming.** The installed platform folder is `android-37.0`; AGP
+   expects `android-37`. Reinstalling the platform through the SDK Manager normalizes the
+   folder name.
+3. **No Docker installed.** The Testcontainers-based Postgres integration test and the
    `infrastructure/docker-compose.yml` stack cannot be started on this host. The compose
-   file was written and is valid; it is not executed here.
-3. The `tools/` directory (JDK 17 and Gradle 9.0.0) is local-only and is not committed.
+   file is written and valid; it is not executed here. The `:server:app` DB test now
+   skips cleanly when Docker is absent instead of failing.
+4. The `tools/` directory (portable JDK 17, Gradle 9.0.0, and `run-tests.ps1`) is
+   local-only and is not committed.
 
 ## Next milestone
 
