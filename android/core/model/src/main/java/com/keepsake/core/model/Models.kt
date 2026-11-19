@@ -71,6 +71,7 @@ data class Chunk(
     val charStart: Int = 0,
     val charEnd: Int = 0,
     val embeddingModel: String? = null,
+    val createdAt: Long = 0L,
 )
 
 /** Normalized entity kinds. */

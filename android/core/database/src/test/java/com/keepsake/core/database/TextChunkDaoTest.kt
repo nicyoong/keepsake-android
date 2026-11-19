@@ -3,6 +3,7 @@ package com.keepsake.core.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,9 +28,9 @@ internal class TextChunkDaoTest {
     fun tearDown() = db.close()
 
     @Test
-    fun `a chunk keeps its text and offsets`() = runTest {
+    fun `a chunk keeps its text, offsets and document`() = runTest {
         documents.upsert(doc("d1"))
-        chunks.upsert(TextChunkEntity("c1", "d1", 1, 1, null, "text-1", 10, 20, null))
+        chunks.upsert(chunk("c1", 1))
 
         val stored = chunks.byId("c1")!!
 
@@ -37,5 +38,37 @@ internal class TextChunkDaoTest {
         assertEquals(10, stored.charStart)
         assertEquals(20, stored.charEnd)
         assertEquals(1, stored.page)
+        assertEquals(1_000L, stored.createdAt)
+    }
+
+    @Test
+    fun `chunks are observed in sequence order`() = runTest {
+        documents.upsert(doc("d1"))
+        chunks.upsertAll(listOf(chunk("c2", 2), chunk("c1", 1)))
+
+        assertEquals(listOf("c1", "c2"), chunks.observeByDocument("d1").first().map { it.id })
+    }
+
+    @Test
+    fun `deleting a document removes its chunks`() = runTest {
+        documents.upsert(doc("d1"))
+        chunks.upsert(chunk("c1", 1))
+
+        documents.delete("d1")
+
+        assertEquals(0, chunks.count("d1"))
     }
 }
+
+private fun chunk(id: String, seq: Int) = TextChunkEntity(
+    id = id,
+    documentId = "d1",
+    seq = seq,
+    page = 1,
+    section = null,
+    text = "text-$seq",
+    charStart = 10,
+    charEnd = 20,
+    embeddingModel = null,
+    createdAt = 1_000L,
+)

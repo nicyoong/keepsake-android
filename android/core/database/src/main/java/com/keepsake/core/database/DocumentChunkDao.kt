@@ -65,9 +65,18 @@ interface ChunkDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: TextChunkEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<TextChunkEntity>)
+
     @Query("SELECT * FROM text_chunks WHERE documentId = :documentId ORDER BY seq")
     suspend fun byDocument(documentId: String): List<TextChunkEntity>
 
+    @Query("SELECT * FROM text_chunks WHERE documentId = :documentId ORDER BY seq")
+    fun observeByDocument(documentId: String): Flow<List<TextChunkEntity>>
+
     @Query("SELECT * FROM text_chunks WHERE id = :id")
     suspend fun byId(id: String): TextChunkEntity?
+
+    @Query("SELECT COUNT(*) FROM text_chunks WHERE documentId = :documentId")
+    suspend fun count(documentId: String): Int
 }
