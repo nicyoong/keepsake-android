@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [
         DocumentEntity::class,
+        DocumentVersionEntity::class,
         ChunkEntity::class,
         EntityRecord::class,
         TagEntity::class,
@@ -17,6 +18,7 @@ import androidx.room.RoomDatabase
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun documentDao(): DocumentDao
+    abstract fun documentVersionDao(): DocumentVersionDao
     abstract fun chunkDao(): ChunkDao
 
     companion object {
