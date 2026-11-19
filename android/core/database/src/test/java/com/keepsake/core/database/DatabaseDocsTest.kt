@@ -42,6 +42,13 @@ class DatabaseDocsTest {
     }
 
     @Test
+    fun `the project status records the next milestone and the limitations`() {
+        val text = File("../../../PROJECT_STATUS.md").readText()
+        assertTrue(text.contains("**M4** Extraction"))
+        assertTrue(text.contains("## Prompt 05 limitations"))
+    }
+
+    @Test
     fun `the database document uses no en or em dashes`() {
         val text = doc.readText()
         assertTrue(text.none { it == '\u2013' || it == '\u2014' })

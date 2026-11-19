@@ -190,6 +190,14 @@
   screen, and system back were checked in light theme, and the home screen was
   checked in dark theme. No overflow, clipping, or system bar overlap appeared.
   The Prompt 03 showcase pass was not re-run.
+- **Persistence tests: PASS on JDK 17.** `:core:database` runs 55 tests, `:domain` 8,
+  `:core:model` 9 and `:app` 31, all with 0 failures. They cover DAO queries, cascade
+  deletes, unique constraints, repository mapping, use cases and the docs guard.
+- **Debug build: PASS on JDK 17.** `gradlew :app:assembleDebug` succeeds with the AAR
+  metadata excludes recorded above.
+- **Install and launch: PASS for Prompt 05.** The app was uninstalled, because the
+  version 1 schema changed, then installed on `Medium_Phone_API_37.0`. `MainActivity`
+  resumed with no crash in logcat.
 
 ### Known host limitations
 
@@ -214,7 +222,21 @@
 
 ## Next milestone
 
-**M3** Ingestion pipeline v1 per `docs/11-milestones.md`, delivered as Prompt 05.
+**M4** Extraction and entity normalization per `docs/11-milestones.md`, delivered as
+Prompt 06. The tables it writes into already exist in the version 1 schema.
+
+## Prompt 05 limitations
+
+1. **No migration from the scaffold schema.** Version 1 was replaced in place, so a
+   development database file from an earlier build cannot be opened and the app is
+   uninstalled instead. This is safe only because no build shipped user data.
+2. **Exported schema JSON is local.** `android/core/database/schemas` is git ignored,
+   so the version number and the migration registry carry the review burden. A
+   published build should commit the JSON for migration tests.
+3. **No full-text search and no embeddings yet.** `text_chunks` stores text and the
+   model name only, and FTS5 arrives with the search milestone.
+4. **Device coverage.** Persistence was checked with Robolectric tests and one phone
+   AVD launch. Large corpus performance and a real device database were not measured.
 
 ## Prompt 04 limitations
 
