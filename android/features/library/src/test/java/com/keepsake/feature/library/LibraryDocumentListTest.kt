@@ -1,5 +1,6 @@
 package com.keepsake.feature.library
 
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,5 +35,16 @@ class LibraryDocumentListTest {
         compose.onNodeWithText("Lease 2024").performClick()
 
         assertEquals("d1", opened)
+    }
+
+    @Test
+    fun `a selected document is marked in the grid`() {
+        compose.setContent {
+            KeepsakeTheme {
+                LibraryDocumentGrid(listOf(lease), setOf("d1"), {}, {})
+            }
+        }
+
+        compose.onNodeWithText("Lease 2024").assertIsSelected()
     }
 }
