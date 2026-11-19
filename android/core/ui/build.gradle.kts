@@ -26,6 +26,10 @@ android {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
 dependencies {
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
@@ -39,4 +43,5 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
