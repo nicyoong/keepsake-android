@@ -6,78 +6,53 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/**
- * Keepsake semantic typography. A modern sans-serif (system default on Android)
- * with a tight, editorial hierarchy. Sizes in sp, scaling with system font size.
- */
-val KeepsakeTypography = Typography(
-    displaySmall = TextStyle(
-        fontSize = 28.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = (-0.5).sp,
-        lineHeight = 34.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontSize = 22.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.2).sp,
-        lineHeight = 28.sp,
-    ),
-    titleLarge = TextStyle(
-        fontSize = 18.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.sp,
-        lineHeight = 24.sp,
-    ),
-    titleMedium = TextStyle(
-        fontSize = 16.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.1.sp,
-        lineHeight = 22.sp,
-    ),
-    titleSmall = TextStyle(
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 0.1.sp,
-        lineHeight = 20.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontSize = 16.sp,
-        fontWeight = FontWeight.Normal,
-        letterSpacing = 0.1.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Normal,
-        letterSpacing = 0.25.sp,
-        lineHeight = 20.sp,
-    ),
-    bodySmall = TextStyle(
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Normal,
-        letterSpacing = 0.4.sp,
-        lineHeight = 16.sp,
-    ),
-    labelLarge = TextStyle(
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 0.4.sp,
-        lineHeight = 20.sp,
-    ),
-    labelMedium = TextStyle(
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 0.7.sp,
-        lineHeight = 16.sp,
-    ),
-    labelSmall = TextStyle(
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 0.8.sp,
-        lineHeight = 16.sp,
-    ),
+/** The single typeface family used by Keepsake. */
+val KeepsakeFontFamily: FontFamily = FontFamily.SansSerif
+
+private fun keepsakeStyle(
+    size: Int,
+    lineHeight: Int,
+    weight: FontWeight,
+    letterSpacing: Double,
+) = TextStyle(
+    fontFamily = KeepsakeFontFamily,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    fontWeight = weight,
+    letterSpacing = letterSpacing.sp,
 )
 
-/** The typeface used across the system. */
-val KeepsakeFontFamily: FontFamily = FontFamily.SansSerif
+/**
+ * A tight editorial scale. Sizes stay close together so screens feel dense
+ * without feeling cramped. All values are in sp and follow system font scaling.
+ */
+val KeepsakeTypography = Typography(
+    displayLarge = keepsakeStyle(34, 40, FontWeight.Medium, -0.6),
+    displayMedium = keepsakeStyle(32, 38, FontWeight.Medium, -0.6),
+    displaySmall = keepsakeStyle(28, 34, FontWeight.Medium, -0.5),
+    headlineLarge = keepsakeStyle(26, 32, FontWeight.SemiBold, -0.4),
+    headlineMedium = keepsakeStyle(24, 30, FontWeight.SemiBold, -0.3),
+    headlineSmall = keepsakeStyle(22, 28, FontWeight.SemiBold, -0.2),
+    titleLarge = keepsakeStyle(18, 24, FontWeight.SemiBold, 0.0),
+    titleMedium = keepsakeStyle(16, 22, FontWeight.SemiBold, 0.1),
+    titleSmall = keepsakeStyle(14, 20, FontWeight.Medium, 0.1),
+    bodyLarge = keepsakeStyle(16, 24, FontWeight.Normal, 0.1),
+    bodyMedium = keepsakeStyle(14, 20, FontWeight.Normal, 0.2),
+    bodySmall = keepsakeStyle(12, 16, FontWeight.Normal, 0.3),
+    labelLarge = keepsakeStyle(14, 20, FontWeight.Medium, 0.3),
+    labelMedium = keepsakeStyle(12, 16, FontWeight.Medium, 0.5),
+    labelSmall = keepsakeStyle(11, 16, FontWeight.Medium, 0.6),
+)
+
+/**
+ * Semantic names for the six levels used in product designs. They map onto the
+ * Material roles above so there is one source of truth.
+ */
+object KeepsakeTextStyles {
+    val Display = KeepsakeTypography.displaySmall
+    val Headline = KeepsakeTypography.headlineSmall
+    val Title = KeepsakeTypography.titleLarge
+    val Body = KeepsakeTypography.bodyMedium
+    val Label = KeepsakeTypography.labelMedium
+    val Caption = KeepsakeTypography.bodySmall
+}
