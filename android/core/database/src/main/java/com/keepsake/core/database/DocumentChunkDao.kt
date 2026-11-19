@@ -45,6 +45,23 @@ interface DocumentDao {
     fun observeActiveCount(): Flow<Int>
 
     @Query(
+        "SELECT * FROM documents WHERE deletedAt IS NULL " +
+            "ORDER BY " +
+            "CASE WHEN :sort = 'RECENT' THEN createdAt END DESC, " +
+            "CASE WHEN :sort = 'OLDEST' THEN createdAt END ASC, " +
+            "CASE WHEN :sort = 'NAME_ASC' THEN title END COLLATE NOCASE ASC, " +
+            "CASE WHEN :sort = 'NAME_DESC' THEN title END COLLATE NOCASE DESC, " +
+            "CASE WHEN :sort = 'LARGEST' THEN fileSize END DESC, " +
+            "CASE WHEN :sort = 'SMALLEST' THEN fileSize END ASC, " +
+            "id ASC LIMIT :limit OFFSET :offset",
+    )
+    fun observeLibraryPage(
+        sort: String,
+        limit: Int,
+        offset: Int,
+    ): Flow<List<DocumentEntity>>
+
+    @Query(
         "UPDATE documents SET deletedAt = :deletedAt, updatedAt = :deletedAt, " +
             "syncStatus = :syncStatus, version = version + 1 WHERE id = :id",
     )
