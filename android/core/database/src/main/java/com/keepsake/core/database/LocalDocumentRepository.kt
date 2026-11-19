@@ -4,6 +4,7 @@ import com.keepsake.core.common.Ulid
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
+import com.keepsake.core.model.SyncStatus
 import com.keepsake.domain.DocumentRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -47,6 +48,10 @@ private fun DocumentEntity.toModel(): Document = Document(
     summary = summary,
     checksum = checksum,
     createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt,
+    syncStatus = SyncStatus.valueOf(syncStatus),
+    version = version,
 )
 
 private fun Document.toEntity(): DocumentEntity = DocumentEntity(
@@ -62,4 +67,8 @@ private fun Document.toEntity(): DocumentEntity = DocumentEntity(
     summary = summary,
     checksum = checksum,
     createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt,
+    syncStatus = syncStatus.name,
+    version = version,
 )

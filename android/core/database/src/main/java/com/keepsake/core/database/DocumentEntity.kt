@@ -6,12 +6,18 @@ import androidx.room.PrimaryKey
 
 /**
  * One stored source document. [name] is the original file name, [title] starts as that
- * name, [type] is the ERD document type and [state] the ingestion state. File size is in
- * bytes and ids are client generated ULIDs so records stay stable across sync.
+ * name, [type] is the ERD document type and [state] the ingestion state. Timestamps are
+ * UTC epoch milliseconds, [deletedAt] is the tombstone marker and [version] increments on
+ * every local change so sync can detect divergence.
  */
 @Entity(
     tableName = "documents",
-    indices = [Index(value = ["contentHash"]), Index(value = ["createdAt"]), Index(value = ["state"])],
+    indices = [
+        Index(value = ["contentHash"]),
+        Index(value = ["createdAt"]),
+        Index(value = ["state"]),
+        Index(value = ["syncStatus"]),
+    ],
 )
 data class DocumentEntity(
     @PrimaryKey val id: String,
@@ -26,4 +32,8 @@ data class DocumentEntity(
     val summary: String?,
     val checksum: String?,
     val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
+    val syncStatus: String,
+    val version: Long,
 )
