@@ -17,3 +17,7 @@ data object TimelineRoute
 
 @Serializable
 data object AssistantRoute
+
+/** One stored document, opened from the library. */
+@Serializable
+data class DocumentDetailRoute(val documentId: String)
