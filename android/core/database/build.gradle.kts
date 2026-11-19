@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     id("com.google.dagger.hilt.android")
     alias(libs.plugins.kotlin.kapt)
@@ -29,7 +30,7 @@ dependencies {
     kapt(libs.room.compiler)
     api(libs.hilt.android)
     kapt(libs.hilt.compiler)
-    api(libs.kotlinx.serialization.json)
+    api(libs.serialization.json)
     api(project(":core:common"))
     api(project(":core:model"))
     testImplementation(libs.junit.jupiter.api)

@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.kapt)
@@ -30,7 +31,7 @@ dependencies {
     api(libs.retrofit.kotlinx.serialization)
     api(libs.okhttp)
     api(libs.okhttp.logging)
-    api(libs.kotlinx.serialization.json)
+    api(libs.serialization.json)
     api(project(":core:common"))
     api(project(":core:model"))
     testImplementation(libs.junit.jupiter.api)

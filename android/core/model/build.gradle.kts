@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -22,7 +23,7 @@ android {
 }
 
 dependencies {
-    api(libs.kotlinx.serialization.json)
+    api(libs.serialization.json)
     api(project(":core:common"))
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
