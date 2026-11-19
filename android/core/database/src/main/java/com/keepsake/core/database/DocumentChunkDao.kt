@@ -17,6 +17,9 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE id = :id")
     suspend fun byId(id: String): DocumentEntity?
 
+    @Query("DELETE FROM documents WHERE id = :id")
+    suspend fun delete(id: String): Int
+
     @Query("SELECT * FROM documents WHERE id = :id")
     fun observeById(id: String): Flow<DocumentEntity?>
 

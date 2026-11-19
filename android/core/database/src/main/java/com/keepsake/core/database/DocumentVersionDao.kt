@@ -13,4 +13,10 @@ interface DocumentVersionDao {
 
     @Query("SELECT * FROM document_versions WHERE documentId = :documentId ORDER BY versionNumber DESC")
     fun observeVersions(documentId: String): Flow<List<DocumentVersionEntity>>
+
+    @Query("SELECT * FROM document_versions WHERE documentId = :documentId ORDER BY versionNumber DESC LIMIT 1")
+    suspend fun latest(documentId: String): DocumentVersionEntity?
+
+    @Query("SELECT COUNT(*) FROM document_versions WHERE documentId = :documentId")
+    suspend fun count(documentId: String): Int
 }
