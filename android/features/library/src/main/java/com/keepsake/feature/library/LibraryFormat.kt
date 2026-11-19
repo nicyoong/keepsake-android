@@ -1,6 +1,7 @@
 package com.keepsake.feature.library
 
 import com.keepsake.core.model.DocType
+import com.keepsake.core.model.IngestState
 import com.keepsake.domain.library.LibrarySort
 import java.time.Instant
 import java.time.ZoneId
@@ -45,4 +46,14 @@ internal fun sortLabel(sort: LibrarySort): String = when (sort) {
     LibrarySort.NAME_DESC -> "Name Z to A"
     LibrarySort.LARGEST -> "Largest first"
     LibrarySort.SMALLEST -> "Smallest first"
+}
+
+/** Display name for a processing state. */
+internal fun ingestStateLabel(state: IngestState): String = when (state) {
+    IngestState.QUEUED -> "Queued"
+    IngestState.PARSING -> "Parsing"
+    IngestState.EXTRACTED -> "Extracted"
+    IngestState.EMBEDDED -> "Embedded"
+    IngestState.READY -> "Ready"
+    IngestState.FAILED -> "Failed"
 }

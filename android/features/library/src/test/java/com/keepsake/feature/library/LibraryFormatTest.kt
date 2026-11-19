@@ -1,6 +1,7 @@
 package com.keepsake.feature.library
 
 import com.keepsake.core.model.DocType
+import com.keepsake.core.model.IngestState
 import com.keepsake.domain.library.LibrarySort
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
