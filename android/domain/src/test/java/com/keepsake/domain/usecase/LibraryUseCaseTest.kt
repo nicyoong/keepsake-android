@@ -1,5 +1,6 @@
 package com.keepsake.domain.usecase
 
+import com.keepsake.core.common.Result
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.domain.FakeDocumentRepository
@@ -7,6 +8,7 @@ import com.keepsake.domain.library.LibraryQuery
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryUseCaseTest {
@@ -26,6 +28,19 @@ class LibraryUseCaseTest {
 
         assertEquals(listOf("c", "b", "a"), page.map { it.id })
         assertEquals(3, count)
+    }
+
+    @Test
+    fun `bulk delete reports affected rows and rejects an empty selection`() = runTest {
+        val delete = DeleteDocuments(documents)
+
+        val deleted = delete(listOf("a", "b", "missing"), at = 9_000L)
+        assertEquals(2, deleted.getOrNull())
+        assertEquals(1, ObserveLibraryCount(documents)(LibraryQuery()).first())
+
+        val empty = delete(emptyList(), at = 9_100L)
+        assertTrue(empty is Result.Failure)
+        assertEquals(1, ObserveLibraryCount(documents)(LibraryQuery()).first())
     }
 
     private fun document(id: String, createdAt: Long) = Document(
