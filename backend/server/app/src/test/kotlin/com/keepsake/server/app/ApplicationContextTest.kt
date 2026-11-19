@@ -3,11 +3,11 @@ package com.keepsake.server.app
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.EnabledIf
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.client.TestRestTemplate
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment
-import org.springframework.http.HttpStatus
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
@@ -20,9 +20,10 @@ import org.testcontainers.utility.DockerImageName
  * and verifies the health endpoint. This is the database connectivity test.
  *
  * The pgvector image is used so the Flyway migration that creates the vector
- * extension is exercised. Requires Docker to be available.
+ * extension is exercised. These tests are skipped cleanly when Docker is
+ * not available (disabledWithoutDocker plus an enabledIf guard).
  */
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(
     classes = [KeepsakeServerApplication::class],
     webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -30,7 +31,6 @@ import org.testcontainers.utility.DockerImageName
 )
 class ApplicationContextTest {
 
-    @Testcontainers(disabledWithoutDocker = true)
     companion object {
         @Container
         @JvmStatic
@@ -47,17 +47,32 @@ class ApplicationContextTest {
             registry.add("spring.datasource.password") { pgvector.password }
             registry.add("spring.datasource.driver-class-name") { "org.postgresql.Driver" }
         }
+
+        @JvmStatic
+        fun dockerAvailable(): Boolean {
+            // Detect a docker CLI on PATH. Portable, no extra testcontainers dep.
+            try {
+                val pb = ProcessBuilder("docker", "version").redirectErrorStream(true)
+                val p = pb.start()
+                p.inputStream.readBytes()
+                return p.waitFor() == 0
+            } catch (_: Exception) {
+                return false
+            }
+        }
     }
 
     @Autowired
     lateinit var rest: TestRestTemplate
 
     @Test
+    @EnabledIf("dockerAvailable")
     fun contextLoads() {
         // If the context fails to load, this test fails.
     }
 
     @Test
+    @EnabledIf("dockerAvailable")
     fun healthEndpointReturnsOk() {
         val body = rest.getForEntity(
             "/api/v1/health",
