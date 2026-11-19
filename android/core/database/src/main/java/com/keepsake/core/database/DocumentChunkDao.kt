@@ -18,9 +18,6 @@ interface DocumentDao {
 
     @Query("SELECT * FROM documents WHERE contentHash = :hash")
     suspend fun byContentHash(hash: String): DocumentEntity?
-
-    @Query("SELECT * FROM documents WHERE state = :state")
-    suspend fun byState(state: String): List<DocumentEntity>
 }
 
 @Dao

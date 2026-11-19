@@ -4,12 +4,10 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/** One stored source document. [name] is the file name; ids are client generated ULIDs. */
 @Entity(
     tableName = "documents",
-    indices = [
-        Index(value = ["contentHash"], unique = true),
-        Index(value = ["state"]),
-    ]
+    indices = [Index(value = ["contentHash"]), Index(value = ["createdAt"])],
 )
 data class DocumentEntity(
     @PrimaryKey val id: String,
@@ -17,7 +15,4 @@ data class DocumentEntity(
     val name: String,
     val type: String,
     val createdAt: Long,
-    val state: String,
-    val summary: String?,
-    val checksum: String?,
 )

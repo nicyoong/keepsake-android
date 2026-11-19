@@ -1,29 +1,26 @@
 package com.keepsake.core.database
 
+import com.keepsake.core.common.Ulid
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
-import com.keepsake.core.model.IngestState
 import com.keepsake.domain.DocumentRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Local-first [DocumentRepository] backed by Room. import() persists a row in the
- * queued state; extraction and embedding are separate pipelines (M3).
- */
+/** Local-first [DocumentRepository]. import() stores a queued row; extraction is M3. */
 @Singleton
 class LocalDocumentRepository @Inject constructor(
     private val documentDao: DocumentDao,
 ) : DocumentRepository {
 
     override suspend fun import(path: String): Document {
+        val fileName = path.substringAfterLast('/')
         val document = Document(
-            id = path,
+            id = Ulid.new(),
             contentHash = "",
-            name = path.substringAfterLast('/'),
+            name = fileName,
             type = DocType.TXT,
             createdAt = System.currentTimeMillis(),
-            state = IngestState.QUEUED,
         )
         documentDao.upsert(document.toEntity())
         return document
@@ -36,26 +33,18 @@ class LocalDocumentRepository @Inject constructor(
         documentDao.byId(id)?.toModel()
 }
 
-private fun DocumentEntity.toModel(): Document =
-    Document(
-        id = id,
-        contentHash = contentHash,
-        name = name,
-        type = runCatching { DocType.valueOf(type) }.getOrDefault(DocType.TXT),
-        createdAt = createdAt,
-        state = runCatching { IngestState.valueOf(state) }.getOrDefault(IngestState.QUEUED),
-        summary = summary,
-        checksum = checksum,
-    )
+private fun DocumentEntity.toModel(): Document = Document(
+    id = id,
+    contentHash = contentHash,
+    name = name,
+    type = DocType.valueOf(type),
+    createdAt = createdAt,
+)
 
-private fun Document.toEntity(): DocumentEntity =
-    DocumentEntity(
-        id = id,
-        contentHash = contentHash,
-        name = name,
-        type = type.name,
-        createdAt = createdAt,
-        state = state.name,
-        summary = summary,
-        checksum = checksum,
-    )
+private fun Document.toEntity(): DocumentEntity = DocumentEntity(
+    id = id,
+    contentHash = contentHash,
+    name = name,
+    type = type.name,
+    createdAt = createdAt,
+)
