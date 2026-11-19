@@ -33,7 +33,20 @@ class DestinationScreensTest {
     fun searchShowsPurposeAndEmptyState() {
         show { SearchScreen() }
         compose.onNodeWithText("Find anything you kept.").assertIsDisplayed()
-        compose.onNodeWithText("Nothing to search yet").assertIsDisplayed()
+                compose.onNodeWithText("Nothing to search yet").assertIsDisplayed()
     }
 
+    @Test
+    fun timelineShowsPurposeAndEmptyState() {
+        show { TimelineScreen() }
+        compose.onNodeWithText("See your documents in time.").assertIsDisplayed()
+        compose.onNodeWithText("No dates yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun assistantShowsPurposeAndEmptyState() {
+        show { AssistantScreen() }
+        compose.onNodeWithText("Ask your archive.").assertIsDisplayed()
+        compose.onNodeWithText("The assistant is not ready").assertIsDisplayed()
+    }
 }

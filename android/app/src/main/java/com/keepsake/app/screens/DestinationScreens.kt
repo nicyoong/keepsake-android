@@ -29,3 +29,27 @@ fun SearchScreen(modifier: Modifier = Modifier) {
     )
 }
 
+@Composable
+fun TimelineScreen(modifier: Modifier = Modifier) {
+    PlaceholderScreen(
+        icon = KeepsakeIcons.Timeline,
+        summary = "See your documents in time.",
+        detail = "Renewals, appointments, and milestones line up here.",
+        emptyTitle = "No dates yet",
+        emptyHint = "Dates found in your documents will build this timeline.",
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun AssistantScreen(modifier: Modifier = Modifier) {
+    PlaceholderScreen(
+        icon = KeepsakeIcons.Assistant,
+        summary = "Ask your archive.",
+        detail = "Questions are answered from your own documents, with citations.",
+        emptyTitle = "The assistant is not ready",
+        emptyHint = "Grounded answers arrive in a later milestone.",
+        modifier = modifier,
+    )
+}
+
