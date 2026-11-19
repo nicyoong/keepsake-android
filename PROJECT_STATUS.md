@@ -13,6 +13,10 @@
   `KeepsakeTheme`, and the full reusable component set (foundation, input,
   content, and feedback) with Compose previews and a developer showcase screen.
   Token, contrast, and Compose UI unit tests pass.
+- **Prompt 04** Application shell and navigation: type safe Navigation Compose
+  routes, a reusable `KeepsakeShell`, the five primary destinations, a home
+  screen with honest empty states, and placeholder screens for the remaining
+  four destinations.
 
 ## Design system decisions (M2)
 
@@ -42,6 +46,31 @@
   Assistant. `KeepsakeDestinations.primary` holds the labels and icon pairs.
 - **Showcase.** `DesignSystemShowcase` is an internal developer screen, currently
   wired into `MainActivity` for review. It is not a product screen.
+
+## Application shell decisions (Prompt 04)
+
+- **Navigation.** Navigation Compose 2.8.5 with `@Serializable` route objects in
+  `Routes.kt` and a `TopDestination` catalog that pairs each route with a label
+  and its outlined and filled icons. `KeepsakeNavHost` maps the current
+  back stack entry to a tab and owns the `NavHost`; screen composables stay out
+  of the catalog.
+- **Tab switching.** Selecting a tab pops back to the graph start destination with
+  `saveState = true`, uses `launchSingleTop`, and restores state on return, so
+  revisits keep their scroll position and duplicate entries are avoided. System
+  back returns to the start destination (Home) and then leaves the app.
+- **Shell.** `KeepsakeShell` composes `KeepsakeScaffold`, a brand top bar, the
+  bottom navigation, and a padded content container. It takes the selected
+  destination and a callback, so it holds no navigation state or feature logic.
+- **Edge to edge.** `MainActivity` calls `enableEdgeToEdge()` and the Material 3
+  scaffold applies system bar insets to the top and bottom bars and content.
+- **Home.** `HomeScreen` is stateless and reads an immutable `HomeUiState` from
+  `HomeEntry`, which collects `HomeViewModel.uiState` with
+  `collectAsStateWithLifecycle`. Quick actions: Search is live, while Import and
+  Capture are disabled and labelled "Coming soon" because capture does not exist
+  yet. Recent activity and the overview render empty states and neutral zeros;
+  no documents or analytics are fabricated.
+- **Destinations.** Library, Search, Timeline, and Assistant share
+  `PlaceholderScreen`, which states each purpose and renders an empty state.
 
 ## Current project structure
 
@@ -111,6 +140,11 @@
   `android-37.0` was normalized to `android-37` (folder copy plus patched
   `package.xml`) so AGP can resolve it. The AAR metadata check task is excluded from
   test runs via `-x checkDebugAarMetadata -x checkReleaseAarMetadata`.
+- **App shell tests: PASS on JDK 17.** `gradlew :app:testDebugUnitTest` runs 31
+  tests with 0 failures: navigation catalog, shell selected state and tab taps,
+  navigation host tab switching and back handling, home header, quick action
+  states, activity empty state and rows, overview zeros, screen rendering in
+  light and dark, and the shared placeholder.
 - **Design system tests: PASS on JDK 17.** `gradlew :core:ui:testDebugUnitTest`
   runs 16 tests with 0 failures: token consistency, light and dark contrast, and
   Robolectric Compose tests for selection, click, dialog, search, text field,
@@ -119,10 +153,11 @@
 - **Debug build: PASS on JDK 17.** `gradlew :app:assembleDebug` succeeds with
   `-x checkDebugAarMetadata -x checkReleaseAarMetadata` because of the host SDK
   folder naming issue above.
-- **Visual verification: NOT RUN.** No emulator or connected device is available in
-  this environment, so the showcase was compiled and previewed but the app was not
-  launched. Light and dark appearance is enforced by tests and Compose previews,
-  not by a screenshot pass.
+- **Visual verification: PASS for Prompt 04.** The app was installed on the
+  `Medium_Phone_API_37.0` AVD. All five destinations, tab switching, the home
+  screen, and system back were checked in light theme, and the home screen was
+  checked in dark theme. No overflow, clipping, or system bar overlap appeared.
+  The Prompt 03 showcase pass was not re-run.
 
 ### Known host limitations
 
@@ -147,4 +182,14 @@
 
 ## Next milestone
 
-**M3** Room schema and FTS5 persistence (client shell) per `docs/11-milestones.md`.
+**M3** Ingestion pipeline v1 per `docs/11-milestones.md`, delivered as Prompt 05.
+
+## Prompt 04 limitations
+
+1. **Device coverage.** Visual checks ran on one phone AVD only. Small screens,
+   tablets, landscape, and maximum font scaling were not exercised on a device.
+2. **Home navigation in tests.** `HomeEntry` resolves its ViewModel through Hilt.
+   The navigation host tests start on Library so they can run under Robolectric
+   without a Hilt test application; home rendering is tested stateless instead.
+3. **Quick actions.** Import and Capture are intentionally disabled until the
+   capture milestone; the settings action is likewise marked coming soon.
