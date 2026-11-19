@@ -21,16 +21,3 @@ data class TaggingEntity(
     val targetType: String,
     val targetId: String,
 )
-
-@Entity(
-    tableName = "relations",
-    indices = [Index(value = ["headEntityId"]), Index(value = ["tailEntityId"])]
-)
-data class RelationEntity(
-    @PrimaryKey val id: String,
-    val headEntityId: String,
-    val tailEntityId: String,
-    val type: String,
-    val confidence: Float,
-    val sourceChunkIds: String,
-)

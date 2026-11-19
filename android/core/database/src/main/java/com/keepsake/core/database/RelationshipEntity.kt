@@ -15,8 +15,24 @@ import androidx.room.PrimaryKey
             childColumns = ["documentId"],
             onDelete = ForeignKey.CASCADE,
         ),
+        ForeignKey(
+            entity = EntityRecord::class,
+            parentColumns = ["id"],
+            childColumns = ["sourceEntityId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = EntityRecord::class,
+            parentColumns = ["id"],
+            childColumns = ["targetEntityId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
-    indices = [Index(value = ["documentId"])],
+    indices = [
+        Index(value = ["documentId"]),
+        Index(value = ["sourceEntityId"]),
+        Index(value = ["targetEntityId"]),
+    ],
 )
 data class RelationshipEntity(
     @PrimaryKey val id: String,

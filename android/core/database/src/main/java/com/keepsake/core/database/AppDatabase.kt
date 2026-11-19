@@ -16,7 +16,6 @@ import androidx.room.TypeConverters
         RelationshipEntity::class,
         TagEntity::class,
         TaggingEntity::class,
-        RelationEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
