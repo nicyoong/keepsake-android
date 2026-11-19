@@ -1,42 +1,63 @@
 package com.keepsake.core.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import com.keepsake.core.ui.Dimens
 import com.keepsake.core.ui.KeepsakeShapes
+import com.keepsake.core.ui.KeepsakeTheme
 
-/**
- * A compact tag pill. Neutral variant by default; callers may tint it for
- * semantic states.
- */
+/** Semantic tones for tags and status labels. */
+enum class KeepsakeTagTone {
+    Neutral,
+    Accent,
+    Success,
+    Warning,
+    Danger,
+}
+
+/** A compact tag pill. Neutral by default; semantic tones use paired containers. */
 @Composable
 fun KeepsakeTag(
     label: String,
     modifier: Modifier = Modifier,
-    semantic: Boolean = false,
+    tone: KeepsakeTagTone = KeepsakeTagTone.Neutral,
 ) {
-    val bg = if (semantic) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val colors = KeepsakeTheme.colors
+    val background = when (tone) {
+        KeepsakeTagTone.Neutral -> MaterialTheme.colorScheme.surfaceVariant
+        KeepsakeTagTone.Accent -> MaterialTheme.colorScheme.primaryContainer
+        KeepsakeTagTone.Success -> colors.successContainer
+        KeepsakeTagTone.Warning -> colors.warningContainer
+        KeepsakeTagTone.Danger -> MaterialTheme.colorScheme.errorContainer
     }
-    val fg = if (semantic) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+    val content = when (tone) {
+        KeepsakeTagTone.Neutral -> MaterialTheme.colorScheme.onSurfaceVariant
+        KeepsakeTagTone.Accent -> MaterialTheme.colorScheme.onPrimaryContainer
+        KeepsakeTagTone.Success -> colors.onSuccessContainer
+        KeepsakeTagTone.Warning -> colors.onWarningContainer
+        KeepsakeTagTone.Danger -> MaterialTheme.colorScheme.onErrorContainer
     }
-    Text(
-        text = label,
-        modifier = modifier
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .background(bg, RoundedCornerShape(8.dp)),
-        style = MaterialTheme.typography.labelSmall,
-        color = fg,
-    )
+
+    Surface(
+        color = background,
+        contentColor = content,
+        shape = KeepsakeShapes.small,
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(
+                horizontal = Dimens.SpacingSm,
+                vertical = Dimens.SpacingXs,
+            ),
+        )
+    }
 }
