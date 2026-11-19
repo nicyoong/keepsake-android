@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: keepsake-server
+
+server:
+  port: 8080
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:postgresql://localhost:5432/keepsake
+    username: keepsake
+    password: keepsake
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: "classpath:db/migration"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:postgresql://localhost:5432/keepsake_test
+    username: keepsake
+    password: keepsake
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: \${DATABASE_URL}
+    username: \${DATABASE_USER}
+    password: \${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    locations: "classpath:db/migration"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+logging:
+  level:
+    com.keepsake: INFO
