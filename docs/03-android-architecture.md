@@ -1,0 +1,137 @@
+# Keepsake — Android Architecture (Kotlin, Jetpack Compose, Clean Architecture)
+
+## 1. Goals & principles
+
+- **Clean Architecture + MVVM + Hilt**, exactly as required.
+- Android and backend responsibilities stay separate (the app has a **local-first** data
+  layer; the network/data source is optional and isolated behind a repository interface).
+- Business rules (extraction orchestration, ranking, grounding, sync state machine) live in
+  **domain**, with **no Android/Jetpack imports** so they are JVM-testable (JUnit 5).
+- Dependency rule enforced by module boundaries: `presentation → domain ← data`.
+
+## 2. Module layout (Gradle multi-module)
+
+```
+keepsake-android/
+  settings.gradle.kts            # includes all modules
+  build-logic/                   # convention plugins (android, kotlin, hilt, compose, ktlint)
+  :app                           # application shell: application class, nav graph, manifest, theme
+  :core:ui                       # Compose design system (Material 3), shared composables, theme, state helpers
+  :core:database                 # Room entities/DAOs, FTS5, AppDatabase
+  :core:network                  # Retrofit + OkHttp + Ktor clients, E2E crypto, DTOs (server variant)
+  :core:local                    # on-device storage repos (document store, vector store, keychain/keystore)
+  :core:common                   # result types, ids, hashing, time, logging, error model (pure JVM)
+  :core:model                    # shared Kotlin data models (Document, Chunk, Entity, Span, Citation, Answer)
+  :domain                        # use-cases + repository interfaces + rules (pure JVM, no Android)
+  :features:ingest              # presentation + viewmodels for import
+  :features:search             # presentation + viewmodels for search
+  :features:answer             # presentation + viewmodels for cited answers
+  :features:graph              # presentation + viewmodels for relationship discovery
+  :features:library            # presentation + viewmodels for corpus browse
+  :features:sync               # presentation + viewmodels for optional sync
+```
+
+> A single-developer note: the module count is intentional but **modest** — each `core:*`
+> is a small leaf module; `domain` has zero Android deps. This keeps dependency cycles
+> impossible and lets business logic be unit-tested on plain JUnit 5 without Robolectric.
+
+## 3. Layer responsibilities
+
+| Layer | Module(s) | Responsibility | Depends on |
+|---|---|---|---|
+| Presentation | `:features:*`, `:core:ui`, `:app` | Compose UI, navigation, state rendering, user intents | domain, core:ui |
+| ViewModel | `:features:*` | Hold a `StateFlow` of UI state; map use-case results to UI states; **no** Android/DB logic | domain |
+| Use-cases | `:domain` | Orchestrate one capability (`ImportDocument`, `SearchCorpus`, `GroundedAnswer`, `FindRelated`) | repository interfaces |
+| Repository | `:domain` (interfaces), `:core:*` (impls) | Data access + sync state machine | core:data sources |
+| Data sources | `:core:database`, `:core:local`, `:core:network` | Room/FTS, vector store, keychain, HTTP | — |
+| Models | `:core:model`, `:core:common` | Plain data types + shared primitives | — |
+
+## 4. Package & naming conventions (source of truth)
+
+```
+com.keepsake.app                     # :app
+com.keepsake.core.ui                 # design system
+com.keepsake.core.database           # Room
+com.keepsake.core.network            # server data source
+com.keepsake.core.local              # on-device storage data sources
+com.keepsake.core.common             # pure primitives
+com.keepsake.core.model              # shared models
+com.keepsake.domain                  # use-cases + repository interfaces
+com.keepsake.domain.model           # (re-exported) shared types
+com.keepsake.feature.<name>         # :features:<name>
+```
+
+- **Naming**: `PascalCase` types; `camelCase` members; use-case classes are **imperative
+  verbs** (`SearchCorpus`, not `SearchCorpusUseCase`); repository interfaces are
+  `DocumentRepository`, `SearchRepository`, `AnswerRepository`, `SyncRepository`,
+  `GraphRepository`.
+- **State types**: UI state is a `sealed interface` (`SearchUiState { Loading | Ready(list) | Empty | Error }`).
+- **Result type**: `core:common` defines `Result<T>` (JVM-safe; no `java`-only). Use it in
+  use-cases; do **not** use `android.util.Result`.
+
+## 5. State handling (NFR-USR-1)
+
+Every screen renders exactly one of four states; ViewModels expose a single
+`StateFlow<UiState<T>>`:
+
+```kotlin
+sealed interface UiState<out T> {
+  data object Loading : UiState<Nothing>
+  data object Empty : UiState<Nothing>
+  data class Ready<T>(val data: T) : UiState<T>
+  data class Error(val message: UiMessage) : UiState<Nothing>
+}
+```
+
+`core:ui` provides a generic `Composable` `StateRenderer` that switches over this, so no
+screen hand-rolls the four states. Error states include a **retry intent** back to the VM.
+
+## 6. Dependency injection (Hilt)
+
+- `@HiltAndroidApp` on the `KeepsakeApplication`; feature `@HiltViewModel`s.
+- **`:domain`** defines `@Binding` interfaces via a `domain-dagger` module in `:app`
+  (a single composition root) that binds repository interfaces to their `core:*`
+  implementations. This keeps `:domain` free of Hilt/Android.
+- Per-process keys (for on-device vector store + E2E) are bound to a
+  `KeyProvider` in `:core:local`, backed by **Android Keystore**; wrapped with a
+  platform envelope so they are not plaintext.
+
+## 7. Concurrency & data flow
+
+- UI is `StateFlow` (single, immutable, `collectAsStateWithLifecycle`).
+- Long-running ingestion is a **WorkManager** job (`IngestWorker`) that calls domain
+  use-cases; it is **idempotent** (FR-ING-4) and resumable (FR-ING-5 / NFR-REL-1) and
+reports per-document
+  progress through a `Flow<IngestProgress>` in the DB, not via the worker.
+- Embedding runs on-device via a **small local model** (`:core:local`); the model is
+  versioned and cached; a failed embed leaves the chunk `extracted` (not `embedded`) and is
+  retried by the worker.
+
+## 8. Navigation
+
+- Type-safe navigation: a `@Serializable` route per destination; `nav-graph` defined in
+  `:app`. No string-based navigation.
+- Deep links resolve to the same destinations (for cited-source opens).
+
+## 9. Local storage shape (links to `05-database-erd.md`)
+
+Room entities mirror the shared `core:model` types: `Document`, `Chunk`, `Entity`,
+`Tag`, `EntityTag`, `Relation`, `Citation`, plus FTS5 virtual table over `chunk.text`.
+The vector store is a **sidecar** file (SQLite-backed or a binary index) keyed by chunk
+id — see `05` and `07` for the exact choice (ADR-006).
+
+## 10. Offline-first boundary
+
+- The **default** data path is local: `DocumentRepository` → Room/FTS/vector store.
+- The **optional** server data source (`:core:network`) sits **behind** the same
+  repository interfaces and is only active when the user opts into sync (`08-sync.md`).
+- No feature is blocked on the network; `SyncRepository` is the only place the app
+  touches the wire.
+
+## 11. Testing seams
+
+- `:domain` is pure JVM → JUnit 5 + MockK for repository interfaces.
+- ViewModels: `:features:*` with `MockK` on use-cases; `runTest` for `StateFlow`.
+- Compose UI tests: key screens with `createAndroidComposeRule` (Robolectric), asserting
+  the four states render.
+- See `10-testing-strategy.md` for the full matrix.
