@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
         DocumentVersionEntity::class,
         TextChunkEntity::class,
         EntityRecord::class,
+        DocumentEntityRelation::class,
         TagEntity::class,
         TaggingEntity::class,
         RelationEntity::class,
@@ -20,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun documentDao(): DocumentDao
     abstract fun documentVersionDao(): DocumentVersionDao
     abstract fun entityDao(): EntityDao
+    abstract fun documentEntityDao(): DocumentEntityDao
     abstract fun chunkDao(): ChunkDao
 
     companion object {
