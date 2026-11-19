@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.dagger.hilt.android")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -66,7 +67,7 @@ dependencies {
     implementation(libs.hilt.android)
     kapt(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
-    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.serialization.json)
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
 
@@ -87,8 +88,8 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.test:core:1.6.1")
-    testImplementation("com.google.dagger:hilt-android-testing:2.53.3")
-    kaptTest("com.google.dagger:hilt-android-compiler:2.53.3")
+    testImplementation("com.google.dagger:hilt-android-testing:2.53.1")
+    kaptTest("com.google.dagger:hilt-android-compiler:2.53.1")
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
