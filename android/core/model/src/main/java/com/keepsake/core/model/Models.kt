@@ -74,6 +74,20 @@ data class Chunk(
     val createdAt: Long = 0L,
 )
 
+/** One background processing job for a document. */
+@Serializable
+data class ProcessingJob(
+    val id: String,
+    val documentId: String,
+    val type: ProcessingJobType,
+    val status: ProcessingJobStatus,
+    val attemptCount: Int = 0,
+    val maxAttempts: Int = 3,
+    val lastError: String? = null,
+    val createdAt: Long = 0L,
+    val updatedAt: Long = 0L,
+)
+
 /** Normalized entity kinds. */
 @Serializable
 enum class EntityKind {
