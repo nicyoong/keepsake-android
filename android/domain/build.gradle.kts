@@ -27,6 +27,7 @@ dependencies {
     api(project(":core:model"))
     api(libs.serialization.json)
     api(libs.coroutines.core)
+    testImplementation(libs.junit)
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.mockk)
