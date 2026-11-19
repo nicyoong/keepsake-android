@@ -1,6 +1,9 @@
 package com.keepsake.app.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,10 +23,17 @@ class KeepsakeNavHostTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @Composable
+    private fun LibrarySlot(onOpenDocument: (String) -> Unit = {}) {
+        TextButton(onClick = { onOpenDocument("doc-1") }) { Text("Saved knowledge lives here.") }
+    }
+
     @Test
     fun switchesBetweenPrimaryDestinations() {
         compose.setContent {
-            KeepsakeTheme(darkTheme = false) { KeepsakeNavHost(startDestination = LibraryRoute) }
+            KeepsakeTheme(darkTheme = false) {
+                KeepsakeNavHost(startDestination = LibraryRoute, library = { LibrarySlot(it) })
+            }
         }
 
         compose.onNodeWithText("Saved knowledge lives here.").assertIsDisplayed()
@@ -37,9 +47,31 @@ class KeepsakeNavHostTest {
     }
 
     @Test
+    fun opensADocumentAndReturnsToTheLibrary() {
+        compose.setContent {
+            KeepsakeTheme(darkTheme = false) {
+                KeepsakeNavHost(
+                    startDestination = LibraryRoute,
+                    library = { LibrarySlot(it) },
+                    documentDetail = { back ->
+                        TextButton(onClick = back) { Text("Back to library") }
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Saved knowledge lives here.").performClick()
+        compose.onNodeWithText("Back to library").assertIsDisplayed()
+        compose.onNodeWithText("Back to library").performClick()
+        compose.onNodeWithText("Saved knowledge lives here.").assertIsDisplayed()
+    }
+
+    @Test
     fun backReturnsToThePreviousDestination() {
         compose.setContent {
-            KeepsakeTheme(darkTheme = true) { KeepsakeNavHost(startDestination = LibraryRoute) }
+            KeepsakeTheme(darkTheme = true) {
+                KeepsakeNavHost(startDestination = LibraryRoute, library = { LibrarySlot(it) })
+            }
         }
         compose.onNodeWithText("Search").performClick()
         compose.waitForIdle()

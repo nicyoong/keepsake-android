@@ -12,8 +12,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.keepsake.app.home.HomeEntry
+import com.keepsake.feature.library.LibraryEntry
+import com.keepsake.feature.library.detail.DocumentDetailEntry
 import com.keepsake.app.screens.AssistantScreen
-import com.keepsake.app.screens.LibraryScreen
 import com.keepsake.app.screens.SearchScreen
 import com.keepsake.app.screens.TimelineScreen
 
@@ -23,6 +24,12 @@ fun KeepsakeNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     startDestination: Any = TopDestination.start.route,
+    library: @Composable (onOpenDocument: (String) -> Unit) -> Unit = { open ->
+        LibraryEntry(onOpenDocument = open)
+    },
+    documentDetail: @Composable (onBack: () -> Unit) -> Unit = { back ->
+        DocumentDetailEntry(onBack = back)
+    },
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     KeepsakeShell(
@@ -38,7 +45,12 @@ fun KeepsakeNavHost(
             composable<HomeRoute> {
                 HomeEntry(onSearch = { navController.navigateToTopLevel(TopDestination.Search) })
             }
-            composable<LibraryRoute> { LibraryScreen() }
+            composable<LibraryRoute> {
+                library { id -> navController.navigate(DocumentDetailRoute(id)) }
+            }
+            composable<DocumentDetailRoute> {
+                documentDetail { navController.popBackStack() }
+            }
             composable<SearchRoute> { SearchScreen() }
             composable<TimelineRoute> { TimelineScreen() }
             composable<AssistantRoute> { AssistantScreen() }
