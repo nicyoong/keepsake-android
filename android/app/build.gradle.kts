@@ -1,10 +1,10 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.kapt")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.dagger.hilt.android")
-    id("org.jetbrains.kotlin.plugin.serialization")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -65,7 +65,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.navigation)
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.serialization.json)
     implementation(libs.coroutines.core)
@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:common"))
     implementation(project(":core:model"))
+    implementation(project(":core:database"))
     implementation(project(":domain"))
     implementation(project(":features:ingest"))
     implementation(project(":features:search"))
@@ -89,13 +90,9 @@ dependencies {
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("com.google.dagger:hilt-android-testing:2.53.1")
-    kaptTest("com.google.dagger:hilt-android-compiler:2.53.1")
+    kspTest("com.google.dagger:hilt-android-compiler:2.53.1")
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation(libs.junit)
-}
-
-kapt {
-    correctErrorTypes = true
 }

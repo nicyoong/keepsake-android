@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     id("com.google.dagger.hilt.android")
-    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -26,13 +26,13 @@ android {
 dependencies {
     api(libs.room.runtime)
     api(libs.room.ktx)
-    api(libs.room.fts)
-    kapt(libs.room.compiler)
+    ksp(libs.room.compiler)
     api(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
     api(libs.serialization.json)
     api(project(":core:common"))
     api(project(":core:model"))
+    implementation(project(":domain"))
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.robolectric)
