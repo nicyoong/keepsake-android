@@ -14,6 +14,9 @@ interface EntityDao {
     @Query("SELECT * FROM entities WHERE id = :id")
     suspend fun byId(id: String): EntityRecord?
 
+    @Query("DELETE FROM entities WHERE id = :id")
+    suspend fun delete(id: String): Int
+
     @Query("SELECT * FROM entities WHERE entityType = :type AND deletedAt IS NULL ORDER BY canonicalName")
     fun observeByType(type: String): Flow<List<EntityRecord>>
 

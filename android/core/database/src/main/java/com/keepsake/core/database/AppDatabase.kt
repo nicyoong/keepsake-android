@@ -13,6 +13,7 @@ import androidx.room.TypeConverters
         EntityRecord::class,
         DocumentEntityRelation::class,
         EventEntity::class,
+        RelationshipEntity::class,
         TagEntity::class,
         TaggingEntity::class,
         RelationEntity::class,
@@ -26,6 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun entityDao(): EntityDao
     abstract fun documentEntityDao(): DocumentEntityDao
     abstract fun eventDao(): EventDao
+    abstract fun relationshipDao(): RelationshipDao
     abstract fun chunkDao(): ChunkDao
 
     companion object {
