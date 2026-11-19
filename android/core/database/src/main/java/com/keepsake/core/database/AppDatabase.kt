@@ -15,7 +15,7 @@ import androidx.room.TypeConverters
         EventEntity::class,
         RelationshipEntity::class,
         TagEntity::class,
-        TaggingEntity::class,
+        DocumentTagCrossRef::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,

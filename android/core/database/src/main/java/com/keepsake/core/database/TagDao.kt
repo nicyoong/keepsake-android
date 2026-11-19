@@ -19,4 +19,10 @@ interface TagDao {
 
     @Query("SELECT * FROM tags WHERE normalizedName = :normalizedName AND deletedAt IS NULL LIMIT 1")
     suspend fun findByNormalizedName(normalizedName: String): TagEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun link(link: DocumentTagCrossRef)
+
+    @Query("SELECT COUNT(*) FROM document_tags WHERE documentId = :documentId")
+    suspend fun countForDocument(documentId: String): Int
 }
