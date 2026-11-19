@@ -1,12 +1,37 @@
 package com.keepsake.domain.usecase
 
+import com.keepsake.core.common.Result
 import com.keepsake.core.model.Document
 import com.keepsake.domain.DocumentRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Observes every active document, newest first. */
 class ObserveDocuments(private val documents: DocumentRepository) {
     operator fun invoke(): Flow<List<Document>> = documents.observeActive()
+}
+
+/** Observes the most recent documents for the home screen. */
+class ObserveRecentDocuments(
+    private val documents: DocumentRepository,
+    private val limit: Int = DEFAULT_LIMIT,
+) {
+    operator fun invoke(): Flow<List<Document>> =
+        documents.observeRecent(limit).map { recent -> recent.take(limit) }
+
+    companion object {
+        const val DEFAULT_LIMIT = 5
+    }
+}
+
+/** Loads one document, failing with a clear error when it is not stored. */
+class GetDocumentById(private val documents: DocumentRepository) {
+    @Suppress("UNCHECKED_CAST")
+    suspend operator fun invoke(id: String): Result<Document> {
+        val document = documents.byId(id)
+        return if (document != null) Result.Success(document)
+        else Result.Failure(NoSuchElementException("Document $id is not stored")) as Result<Document>
+    }
 }
 
 
