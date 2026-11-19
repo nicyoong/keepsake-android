@@ -1,0 +1,30 @@
+package com.keepsake.core.database
+
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Guards the data layer documentation promised by the persistence milestone. */
+class DatabaseDocsTest {
+    private val doc = File("../../../docs/DATABASE.md")
+    private val requiredSections = listOf(
+        "## Schema version",
+        "## Tables",
+    )
+
+    @Test
+    fun `the database document has every required section`() {
+        assertTrue("docs/DATABASE.md is missing", doc.exists())
+        val text = doc.readText()
+        requiredSections.forEach { section ->
+            assertTrue("docs/DATABASE.md is missing $section", text.contains(section))
+        }
+        assertTrue(text.contains("Version 1"))
+    }
+
+    @Test
+    fun `the database document uses no en or em dashes`() {
+        val text = doc.readText()
+        assertTrue(text.none { it == '\u2013' || it == '\u2014' })
+    }
+}
