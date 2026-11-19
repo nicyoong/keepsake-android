@@ -69,6 +69,15 @@ class LocalDocumentRepository @Inject constructor(
     override suspend fun softDelete(id: String, at: Long): Boolean =
         documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
 
+    override suspend fun softDeleteMany(ids: List<String>, at: Long): Int =
+        if (ids.isEmpty()) {
+            0
+        } else {
+            database.withTransaction {
+                documentDao.softDeleteMany(ids, at, SyncStatus.PENDING.name)
+            }
+        }
+
     override suspend fun updateMetadata(
         id: String,
         title: String,

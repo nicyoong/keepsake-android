@@ -21,6 +21,9 @@ interface DocumentRepository {
     /** Number of active documents matching [query]. */
     fun observeLibraryCount(query: LibraryQuery): Flow<Int>
 
+    /** Tombstones every listed document in one transaction. Returns affected rows. */
+    suspend fun softDeleteMany(ids: List<String>, at: Long): Int
+
     /** Tombstones a document so it disappears locally and can replicate as a delete. */
     suspend fun softDelete(id: String, at: Long): Boolean
 

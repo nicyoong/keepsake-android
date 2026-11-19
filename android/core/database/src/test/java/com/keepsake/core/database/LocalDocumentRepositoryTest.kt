@@ -92,7 +92,7 @@ internal class LocalDocumentRepositoryTest {
     }
 
     @Test
-    fun `library pages sort, filter and count`() = runTest {
+    fun `library pages sort, filter, count and delete in bulk`() = runTest {
         db.documentDao().upsertAll(
             listOf(
                 doc("d1", 1L).copy(title = "Lease"),
@@ -113,5 +113,12 @@ internal class LocalDocumentRepositoryTest {
                 .first(),
         )
 
+        assertEquals(2, repository.softDeleteMany(listOf("d1", "d2", "gone"), 9_000L))
+        assertEquals(
+            listOf("d3"),
+            repository.observeLibraryPage(LibraryQuery(), limit = 10, offset = 0)
+                .first().map { it.id },
+        )
+        assertEquals(0, repository.softDeleteMany(emptyList(), 9_000L))
     }
 }

@@ -49,6 +49,11 @@ internal class FakeDocumentRepository : DocumentRepository {
 
     override suspend fun softDelete(id: String, at: Long): Boolean = update(id) { it.copy(deletedAt = at) }
 
+    override suspend fun softDeleteMany(ids: List<String>, at: Long): Int =
+        ids.count { id ->
+            documents.value.any { it.id == id && it.deletedAt == null } && softDelete(id, at)
+        }
+
     override suspend fun updateMetadata(id: String, title: String, summary: String?, at: Long): Boolean =
         update(id) { it.copy(title = title, summary = summary, updatedAt = at) }
 
