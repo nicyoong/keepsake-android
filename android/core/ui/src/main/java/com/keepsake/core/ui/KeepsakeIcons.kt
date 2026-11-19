@@ -9,11 +9,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -35,6 +37,8 @@ object KeepsakeIcons {
     val AssistantSelected = Icons.Filled.ChatBubble
     val Document = Icons.Outlined.Description
     val DocumentSelected = Icons.Filled.Description
+    val Settings = Icons.Outlined.Settings
+    val SettingsSelected = Icons.Filled.Settings
     val Close = Icons.Filled.Close
     val Dropdown = Icons.Filled.ArrowDropDown
 }
