@@ -18,8 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.core.model.IngestState
 import com.keepsake.core.ui.Dimens
+import com.keepsake.domain.library.LibraryDateRange
 import com.keepsake.domain.library.LibrarySort
+import com.keepsake.core.ui.components.KeepsakeConfirmationDialog
 import com.keepsake.core.ui.components.KeepsakeErrorState
 import com.keepsake.core.ui.components.KeepsakeLoadingIndicator
 import com.keepsake.core.ui.components.KeepsakeSearchBar
@@ -32,7 +35,11 @@ fun LibraryScreen(
     onToggleSelection: (String) -> Unit = {},
     onSearchChange: (String) -> Unit = {},
     onTypeChange: (DocType?) -> Unit = {},
+    onStatusChange: (IngestState?) -> Unit = {},
+    onDateChange: (LibraryDateRange) -> Unit = {},
     onViewModeChange: (LibraryViewMode) -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onDeleteSelected: () -> Unit = {},
     onSortChange: (LibrarySort) -> Unit = {},
     onClearFilters: () -> Unit = {},
     onLoadMore: () -> Unit = {},
@@ -40,6 +47,8 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     var searchOpen by rememberSaveable { mutableStateOf(state.query.trimmedSearch.isNotEmpty()) }
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize().padding(Dimens.ScreenPadding),
@@ -51,7 +60,7 @@ fun LibraryScreen(
             isSearchOpen = searchOpen,
             onToggleSearch = { searchOpen = !searchOpen },
             onToggleViewMode = { onViewModeChange(state.viewMode.toggled()) },
-            onOpenFilters = {},
+            onOpenFilters = { filtersOpen = true },
         )
         if (searchOpen) {
             KeepsakeSearchBar(
@@ -70,6 +79,13 @@ fun LibraryScreen(
             if (state.hasFilters) {
                 TextButton(onClick = onClearFilters) { Text("Clear filters") }
             }
+        }
+        if (state.isSelectionMode) {
+            LibrarySelectionBar(
+                count = state.selectedIds.size,
+                onClear = onClearSelection,
+                onDelete = { confirmDelete = true },
+            )
         }
         Box(Modifier.weight(1f)) {
             when {
@@ -96,6 +112,31 @@ fun LibraryScreen(
                 Text("Load more")
             }
         }
+    }
+
+    if (filtersOpen) {
+        LibraryFilterDialog(
+            filter = state.query.filter,
+            onTypeChange = onTypeChange,
+            onStatusChange = onStatusChange,
+            onDateChange = onDateChange,
+            onClearAll = onClearFilters,
+            onDismiss = { filtersOpen = false },
+        )
+    }
+    if (confirmDelete) {
+        KeepsakeConfirmationDialog(
+            title = "Delete documents",
+            message = "Remove ${state.selectedIds.size} selected documents from the library?",
+            confirmLabel = "Delete",
+            dismissLabel = "Cancel",
+            destructive = true,
+            onConfirm = {
+                confirmDelete = false
+                onDeleteSelected()
+            },
+            onDismiss = { confirmDelete = false },
+        )
     }
 }
 

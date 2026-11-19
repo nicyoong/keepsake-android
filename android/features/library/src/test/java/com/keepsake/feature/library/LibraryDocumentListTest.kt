@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -91,6 +92,36 @@ class LibraryDocumentListTest {
 
         assertEquals(LibraryViewMode.GRID, mode)
         assertEquals("lease", query)
+    }
+
+    @Test
+    fun `the screen confirms before deleting a selection`() {
+        var deleted = false
+        val state = LibraryUiState(
+            documents = listOf(lease),
+            totalCount = 1,
+            isLoading = false,
+            selectedIds = setOf("d1"),
+        )
+        compose.setContent {
+            KeepsakeTheme { LibraryScreen(state, onDeleteSelected = { deleted = true }) }
+        }
+
+        compose.onNodeWithText("1 selected").assertExists()
+        compose.onAllNodesWithText("Delete")[0].performClick()
+        compose.onAllNodesWithText("Delete")[1].performClick()
+
+        assertEquals(true, deleted)
+    }
+
+    @Test
+    fun `the screen opens the filter dialog`() {
+        val state = LibraryUiState(listOf(lease), totalCount = 1, isLoading = false)
+        compose.setContent { KeepsakeTheme { LibraryScreen(state) } }
+
+        compose.onNodeWithContentDescription("Filters").performClick()
+
+        compose.onNodeWithText("Document type").assertExists()
     }
 
     @Test
