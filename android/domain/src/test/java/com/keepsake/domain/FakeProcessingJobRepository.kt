@@ -1,0 +1,41 @@
+package com.keepsake.domain
+
+import com.keepsake.core.model.ProcessingJob
+import com.keepsake.core.model.ProcessingJobStatus
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+/** In-memory processing job store for domain tests. */
+class FakeProcessingJobRepository : ProcessingJobRepository {
+    private val jobs = MutableStateFlow<List<ProcessingJob>>(emptyList())
+
+    fun seed(vararg entries: ProcessingJob) {
+        jobs.value = entries.toList()
+    }
+
+    override fun observeJobs(documentId: String): Flow<List<ProcessingJob>> =
+        jobs.map { all -> all.filter { it.documentId == documentId } }
+
+    override fun observeByStatus(status: ProcessingJobStatus): Flow<List<ProcessingJob>> =
+        jobs.map { all -> all.filter { it.status == status } }
+
+    override suspend fun recordAttempt(
+        id: String,
+        status: ProcessingJobStatus,
+        error: String?,
+        at: Long,
+    ): Boolean {
+        if (jobs.value.none { it.id == id }) return false
+        jobs.value = jobs.value.map {
+            if (it.id != id) it
+            else it.copy(
+                status = status,
+                attemptCount = it.attemptCount + 1,
+                lastError = error,
+                updatedAt = at,
+            )
+        }
+        return true
+    }
+}
