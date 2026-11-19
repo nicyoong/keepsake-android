@@ -23,6 +23,12 @@ interface TagDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun link(link: DocumentTagCrossRef)
 
+    @Query(
+        "SELECT t.* FROM tags t INNER JOIN document_tags dt ON dt.tagId = t.id " +
+            "WHERE dt.documentId = :documentId AND t.deletedAt IS NULL ORDER BY t.normalizedName",
+    )
+    fun observeForDocument(documentId: String): Flow<List<TagEntity>>
+
     @Query("SELECT COUNT(*) FROM document_tags WHERE documentId = :documentId")
     suspend fun countForDocument(documentId: String): Int
 }

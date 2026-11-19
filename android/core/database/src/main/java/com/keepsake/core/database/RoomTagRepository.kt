@@ -1,0 +1,33 @@
+package com.keepsake.core.database
+
+import androidx.room.withTransaction
+import com.keepsake.core.model.Tag
+import com.keepsake.domain.TagRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class RoomTagRepository @Inject constructor(
+    private val database: AppDatabase,
+    private val dao: TagDao,
+) : TagRepository {
+
+    override fun observeTags(): Flow<List<Tag>> =
+        dao.observeAll().map { tags -> tags.map { it.toModel() } }
+
+    override fun observeTagsForDocument(documentId: String): Flow<List<Tag>> =
+        dao.observeForDocument(documentId).map { tags -> tags.map { it.toModel() } }
+
+    override suspend fun createTag(name: String, id: String, at: Long): Tag =
+        database.withTransaction {
+            val normalized = name.trim().lowercase()
+            dao.findByNormalizedName(normalized)?.toModel()
+                ?: TagEntity(id, name.trim(), normalized, at, at, null, "LOCAL", 1L)
+                    .also { dao.insert(it) }
+                    .toModel()
+        }
+}
+
+private fun TagEntity.toModel(): Tag = Tag(id = id, name = name, createdAt = createdAt)

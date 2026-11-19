@@ -3,6 +3,7 @@ package com.keepsake.core.database
 import android.content.Context
 import androidx.room.Room
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.TagRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,5 +30,10 @@ object DatabaseModule {
     @Singleton
     fun provideDocumentRepository(documentDao: DocumentDao): DocumentRepository =
         LocalDocumentRepository(documentDao)
+
+    @Provides
+    @Singleton
+    fun provideTagRepository(db: AppDatabase): TagRepository =
+        RoomTagRepository(db, db.tagDao())
 
 }
