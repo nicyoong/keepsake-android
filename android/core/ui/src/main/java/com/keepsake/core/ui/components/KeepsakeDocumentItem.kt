@@ -1,7 +1,8 @@
 package com.keepsake.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,18 +25,24 @@ import com.keepsake.core.ui.KeepsakeTheme
  * A document list row: thumbnail, title, metadata, and an optional trailing
  * slot. Click handling is caller-owned and only added when [onClick] is set.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun KeepsakeDocumentItem(
     title: String,
     metadata: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
     thumbnailContentDescription: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val clickModifier = if (onClick != null) {
-        Modifier.clickable(role = Role.Button, onClick = onClick)
+    val clickModifier = if (onClick != null || onLongClick != null) {
+        Modifier.combinedClickable(
+            role = Role.Button,
+            onLongClick = onLongClick,
+            onClick = onClick ?: {},
+        )
     } else {
         Modifier
     }

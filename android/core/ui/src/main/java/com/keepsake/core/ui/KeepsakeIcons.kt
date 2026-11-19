@@ -3,10 +3,13 @@ package com.keepsake.core.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -18,6 +21,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -45,4 +49,8 @@ object KeepsakeIcons {
     val CameraSelected = Icons.Filled.PhotoCamera
     val Close = Icons.Filled.Close
     val Dropdown = Icons.Filled.ArrowDropDown
+    val Grid = Icons.Outlined.GridView
+    val List = Icons.AutoMirrored.Outlined.ViewList
+    val Filter = Icons.Outlined.FilterList
+    val Sort = Icons.Outlined.Sort
 }
