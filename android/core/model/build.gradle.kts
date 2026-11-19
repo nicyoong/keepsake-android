@@ -25,6 +25,7 @@ android {
 dependencies {
     api(libs.serialization.json)
     api(project(":core:common"))
+    testImplementation(libs.junit)
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
 }
