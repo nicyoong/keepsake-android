@@ -1,11 +1,14 @@
 package com.keepsake.core.database
 
 import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,6 +37,25 @@ internal class TagDaoTest {
         assertEquals("Receipts", stored.name)
         assertEquals("receipts", stored.normalizedName)
         assertEquals("LOCAL", stored.syncStatus)
+    }
+
+    @Test
+    fun `tags are read alphabetically and ignore tombstones`() = runTest {
+        tags.insert(tag("t2", "Receipts", "receipts"))
+        tags.insert(tag("t1", "Lease", "lease"))
+        tags.insert(tag("t3", "Old", "old").copy(deletedAt = 5_000L))
+
+        assertEquals(listOf("t1", "t2"), tags.observeAll().first().map { it.id })
+        assertEquals("t1", tags.findByNormalizedName("lease")?.id)
+    }
+
+    @Test
+    fun `a normalized tag name is unique`() = runTest {
+        tags.insert(tag("t2", "Receipts", "receipts"))
+
+        val failure = runCatching { tags.insert(tag("t3", "RECEIPTS", "receipts")) }
+
+        assertTrue(failure.exceptionOrNull() is SQLiteConstraintException)
     }
 }
 

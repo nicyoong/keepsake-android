@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TagDao {
@@ -12,4 +13,10 @@ interface TagDao {
 
     @Query("SELECT * FROM tags WHERE id = :id")
     suspend fun byId(id: String): TagEntity?
+
+    @Query("SELECT * FROM tags WHERE deletedAt IS NULL ORDER BY normalizedName")
+    fun observeAll(): Flow<List<TagEntity>>
+
+    @Query("SELECT * FROM tags WHERE normalizedName = :normalizedName AND deletedAt IS NULL LIMIT 1")
+    suspend fun findByNormalizedName(normalizedName: String): TagEntity?
 }
