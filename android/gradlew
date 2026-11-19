@@ -1,0 +1,31 @@
+#!/bin/sh
+#
+# Gradle start up script for POSIX-like operating systems
+#
+# This script uses Gradle wrapper to bootstrap the Gradle build.
+#
+
+# Attempt to set APP_HOME
+dir=$(dirname "$0")
+if [ -n "$APP_HOME" ]; then
+    APP_HOME=$(cd "${dir%/*}"; echo $PWD/$0)
+fi
+
+# Determine the classpath for the wrapper
+APP_HOME="$(cd "${APP_HOME:-$dir}" && pwd)"
+CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+
+# Determine the maximum number of open files
+if [ -x "/usr/bin/ulimit" ]; then
+    MAX_FD=$(ulimit -Hn)
+    ulimit -n $MAX_FD
+fi
+
+# Determine the java command
+if [ -n "$JAVA_HOME" ]; then
+    JAVACMD="$JAVA_HOME/bin/java"
+else
+    JAVACMD="java"
+fi
+
+exec "$JAVACMD" -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"
