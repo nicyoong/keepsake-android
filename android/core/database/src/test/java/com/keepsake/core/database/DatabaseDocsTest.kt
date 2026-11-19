@@ -35,6 +35,13 @@ class DatabaseDocsTest {
     }
 
     @Test
+    fun `the project status records the persistence milestone`() {
+        val text = File("../../../PROJECT_STATUS.md").readText()
+        assertTrue(text.contains("**Prompt 05** Local persistence"))
+        assertTrue(text.contains("## Persistence decisions (Prompt 05)"))
+    }
+
+    @Test
     fun `the database document uses no en or em dashes`() {
         val text = doc.readText()
         assertTrue(text.none { it == '\u2013' || it == '\u2014' })

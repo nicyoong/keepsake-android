@@ -17,6 +17,38 @@
   routes, a reusable `KeepsakeShell`, the five primary destinations, a home
   screen with honest empty states, and placeholder screens for the remaining
   four destinations.
+- **Prompt 05** Local persistence: Room at version 1 with 11 tables and 10 DAOs,
+  document, tag, processing job and sync outbox repositories over `:domain`
+  interfaces, document and processing use cases, Hilt wiring, and a tested
+  `docs/DATABASE.md`.
+
+## Persistence decisions (Prompt 05)
+
+- **Schema replaced in place.** The pre-release scaffold database was still version 1
+  and no build had shipped it, so the schema was replaced at version 1 rather than
+  adding migrations for tables no user has. `fallbackToDestructiveMigration` is gone:
+  a breaking change now needs a real migration. A development device keeps the old
+  file, so uninstall the app before installing this build.
+- **ERD names win.** Where `docs/05-database-erd.md` and the prompt disagreed, the
+  ERD names are kept and mapped at the entity boundary: `name` is the original file
+  name, `type` is `DocType`, `state` is `IngestState`. `title` is added as the user
+  facing title and defaults to the file name.
+- **Chunk columns.** `seq`, `page`, `text`, `charStart` and `charEnd` from the ERD
+  became `chunkIndex`, `pageNumber`, `content`, `startOffset` and `endOffset`,
+  which say what they mean without a comment.
+- **Sync metadata everywhere.** Mutable rows carry `updatedAt`, `version` and
+  `syncStatus`, and deletes are tombstones. `sync_operations` is a real outbox
+  table, so phase two sync has somewhere to drain from without touching domain code.
+- **Uniqueness and indexes.** Unique indexes cover the natural keys (document id plus
+  version number, document id plus chunk order, entity kind plus normalized name, tag
+  name). The content hash index is deliberately non-unique because deduplication is a
+  repository rule, so a tombstoned document cannot block a fresh import.
+- **Schema export is git ignored.** Room writes JSON to `android/core/database/schemas`.
+  The generated file is large, so it stays out of the repository, and the version plus
+  the migration registry are the reviewable source of truth.
+- **DI and seams.** `DatabaseModule` owns the database instance and every repository.
+  Domain code depends only on `:domain` interfaces, so domain tests use fakes and
+  Room tests use in-memory databases.
 
 ## Design system decisions (M2)
 
