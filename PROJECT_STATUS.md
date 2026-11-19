@@ -8,6 +8,40 @@
   `core:model` (all shared data types), `server:domain` (`Doc`), `server:common`
   (`ApiError`), `server:api` (`ProblemDetails`, `HealthController`,
   `GlobalExceptionHandler`).
+- **M2** Design system in `core:ui`: semantic color tokens (light and dark),
+  `KeepsakeColorScheme`, `KeepsakeTypography`, `KeepsakeShapes`, `Dimens`,
+  `KeepsakeTheme`, and the full reusable component set (foundation, input,
+  content, and feedback) with Compose previews and a developer showcase screen.
+  Token, contrast, and Compose UI unit tests pass.
+
+## Design system decisions (M2)
+
+- **Module.** The design system stays in `:core:ui`, the module named by
+  `docs/03-android-architecture.md`. No parallel `core:designsystem` module exists.
+- **Theme strategy.** `KeepsakeTheme(darkTheme = null)` follows the system setting.
+  Passing `true` or `false` forces a theme. The app root owns the theme; components
+  and the scaffold do not wrap content in a second `KeepsakeTheme`.
+- **Semantic colors.** Material roles cover the common cases. Tokens without a
+  Material role (success, warning, info, disabled, selected, focus, border, text
+  tiers) live in `KeepsakeSemanticColors` and are read through `KeepsakeTheme.colors`.
+- **Contrast.** The muted bronze is a fill (`accent`); interactive primary uses the
+  darker `accentText` value. Light secondary text was darkened from `#777870` to
+  `#676860`. Unit tests enforce AA contrast for the primary text and semantic pairs.
+- **Spacing, shape, and elevation.** Spacing follows a 4dp scale from 4dp to 48dp.
+  Corner radii are 4dp, 6dp, 8dp, 12dp, and 16dp plus a pill radius. Elevation tokens
+  stay low (0dp to 3dp) so hierarchy comes from spacing and borders.
+- **Typography.** One system sans family with display, headline, title, body, label,
+  and caption styles. Values use `sp`, so system font scaling applies.
+- **Icons.** Material Icons Extended is the only icon source, exposed through
+  `KeepsakeIcons`. Navigation uses outlined glyphs at rest and filled glyphs when
+  selected.
+- **Components.** Components are stateless apart from transient visual state. Click
+  handling, selection, and visibility are caller-owned. Every component supports
+  light and dark themes, has a sensible default, and exposes accessibility semantics.
+- **Navigation.** Five primary destinations: Home, Library, Search, Timeline, and
+  Assistant. `KeepsakeDestinations.primary` holds the labels and icon pairs.
+- **Showcase.** `DesignSystemShowcase` is an internal developer screen, currently
+  wired into `MainActivity` for review. It is not a product screen.
 
 ## Current project structure
 
@@ -77,6 +111,18 @@
   `android-37.0` was normalized to `android-37` (folder copy plus patched
   `package.xml`) so AGP can resolve it. The AAR metadata check task is excluded from
   test runs via `-x checkDebugAarMetadata -x checkReleaseAarMetadata`.
+- **Design system tests: PASS on JDK 17.** `gradlew :core:ui:testDebugUnitTest`
+  runs 16 tests with 0 failures: token consistency, light and dark contrast, and
+  Robolectric Compose tests for selection, click, dialog, search, text field,
+  navigation, and theme switching. Compose tests use `createComposeRule` with
+  `AndroidJUnit4` and `robolectric.properties` pinned to SDK 34.
+- **Debug build: PASS on JDK 17.** `gradlew :app:assembleDebug` succeeds with
+  `-x checkDebugAarMetadata -x checkReleaseAarMetadata` because of the host SDK
+  folder naming issue above.
+- **Visual verification: NOT RUN.** No emulator or connected device is available in
+  this environment, so the showcase was compiled and previewed but the app was not
+  launched. Light and dark appearance is enforced by tests and Compose previews,
+  not by a screenshot pass.
 
 ### Known host limitations
 
@@ -98,5 +144,4 @@
 
 ## Next milestone
 
-**M2** Room schema and FTS5 (client persistence shell) and **M9** server foundations,
-per `docs/11-milestones.md`.
+**M3** Room schema and FTS5 persistence (client shell) per `docs/11-milestones.md`.

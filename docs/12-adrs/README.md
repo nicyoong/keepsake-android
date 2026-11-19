@@ -18,6 +18,7 @@ trail for every explicit choice in the blueprint.
 | 008 | Op-based E2E sync with vector clocks | Accepted | `08`, `11`, `12` |
 | 009 | RFC 7807 + path-versioned REST | Accepted | `06` |
 | 010 | Single-developer, no premature abstraction | Accepted | `03`, `04`, `11` |
+| 011 | Compose design system in `:core:ui` | Accepted | `03`, `PROJECT_STATUS` |
 
 ---
 
@@ -162,5 +163,30 @@ pure-JVM domain; no premature microservices / CRDTs / multi-user.
 
 **Consequences.** Low coordination cost; deferred work recorded (not built) in M20;
 extensibility points preserved (graph boundaries) without building them now.
+
+**Status.** Accepted.
+
+---
+
+## ADR-011 - Compose design system in `:core:ui`
+
+**Decision.** The reusable Compose design system lives in `:core:ui`. Feature modules
+consume tokens and components from that module instead of styling themselves.
+`KeepsakeTheme` owns theme selection and provides Material roles plus a semantic
+color layer (`KeepsakeTheme.colors`) for success, warning, error, info, disabled,
+selected, focus, borders, and text tiers. Spacing uses a 4dp scale. Typography uses
+the system sans family. Icons come from Material Icons, outlined at rest and filled
+when selected, through `KeepsakeIcons`. A developer showcase and Compose previews
+cover every component in both themes.
+
+**Context.** The blueprint names `:core:ui` as the design system module. The product
+needs a calm, local-first visual identity without adding a bundled font asset or a
+second icon family.
+
+**Consequences.** Screens pass state and callbacks into stateless components; only
+transient visual state (for example, an open dropdown) stays local. The app root
+owns `KeepsakeTheme`, so the scaffold does not wrap content in a second theme.
+Accessible text pairs are enforced with contrast tests. The showcase stays
+developer-only and is not a production screen.
 
 **Status.** Accepted.
