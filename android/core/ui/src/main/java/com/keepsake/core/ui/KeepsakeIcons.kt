@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timeline
@@ -39,6 +41,8 @@ object KeepsakeIcons {
     val DocumentSelected = Icons.Filled.Description
     val Settings = Icons.Outlined.Settings
     val SettingsSelected = Icons.Filled.Settings
+    val Camera = Icons.Outlined.PhotoCamera
+    val CameraSelected = Icons.Filled.PhotoCamera
     val Close = Icons.Filled.Close
     val Dropdown = Icons.Filled.ArrowDropDown
 }
