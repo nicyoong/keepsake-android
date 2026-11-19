@@ -25,6 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun documentVersionDao(): DocumentVersionDao
     abstract fun entityDao(): EntityDao
     abstract fun documentEntityDao(): DocumentEntityDao
+    abstract fun eventDao(): EventDao
     abstract fun chunkDao(): ChunkDao
 
     companion object {
