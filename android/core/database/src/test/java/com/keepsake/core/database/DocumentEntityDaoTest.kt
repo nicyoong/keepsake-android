@@ -39,4 +39,23 @@ internal class DocumentEntityDaoTest {
         assertEquals(listOf("e1"), links.observeEntitiesForDocument("d1").first().map { it.id })
         assertEquals(1, links.countForDocument("d1"))
     }
+
+    @Test
+    fun `deleting a document removes its entity links`() = runTest {
+        seed()
+
+        db.documentDao().delete("d1")
+
+        assertEquals(0, links.countForDocument("d1"))
+    }
+
+    @Test
+    fun `a link can be removed without deleting the entity`() = runTest {
+        seed()
+
+        links.unlink("d1", "e1")
+
+        assertEquals(0, links.countForDocument("d1"))
+        assertEquals("e1", db.entityDao().byId("e1")?.id)
+    }
 }
