@@ -9,4 +9,7 @@ interface TagRepository {
 
     /** Creates a tag or returns the existing one with the same normalized name. */
     suspend fun createTag(name: String, id: String, at: Long): Tag
+
+    suspend fun applyTag(documentId: String, tagId: String, at: Long)
+    suspend fun removeTag(documentId: String, tagId: String): Boolean
 }

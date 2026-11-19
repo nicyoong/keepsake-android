@@ -28,6 +28,13 @@ class RoomTagRepository @Inject constructor(
                     .also { dao.insert(it) }
                     .toModel()
         }
+
+    override suspend fun applyTag(documentId: String, tagId: String, at: Long) {
+        dao.link(DocumentTagCrossRef(documentId, tagId, at))
+    }
+
+    override suspend fun removeTag(documentId: String, tagId: String): Boolean =
+        dao.unlink(documentId, tagId) > 0
 }
 
 private fun TagEntity.toModel(): Tag = Tag(id = id, name = name, createdAt = createdAt)

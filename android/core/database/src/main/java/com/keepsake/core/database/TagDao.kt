@@ -31,4 +31,7 @@ interface TagDao {
 
     @Query("SELECT COUNT(*) FROM document_tags WHERE documentId = :documentId")
     suspend fun countForDocument(documentId: String): Int
+
+    @Query("DELETE FROM document_tags WHERE documentId = :documentId AND tagId = :tagId")
+    suspend fun unlink(documentId: String, tagId: String): Int
 }

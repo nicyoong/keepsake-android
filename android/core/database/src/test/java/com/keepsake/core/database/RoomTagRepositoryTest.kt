@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,5 +36,17 @@ internal class RoomTagRepositoryTest {
         assertEquals("t1", second.id)
         assertEquals("Lease", first.name)
         assertEquals(listOf("t1"), repository.observeTags().first().map { it.id })
+    }
+
+    @Test
+    fun `tags are applied to and removed from documents`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        val tag = repository.createTag("Lease", "t1", 1_000L)
+
+        repository.applyTag("d1", tag.id, 1_000L)
+        assertEquals(listOf("t1"), repository.observeTagsForDocument("d1").first().map { it.id })
+
+        assertTrue(repository.removeTag("d1", tag.id))
+        assertEquals(0, repository.observeTagsForDocument("d1").first().size)
     }
 }
