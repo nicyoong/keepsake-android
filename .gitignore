@@ -43,3 +43,6 @@ infrastructure/pgdata/
 # Gradle
 .g9/
 .g814/
+
+# Agents
+.agnes/
