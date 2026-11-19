@@ -6,6 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.IngestState
 import com.keepsake.core.model.SyncStatus
+import com.keepsake.domain.library.LibraryFilter
+import com.keepsake.domain.library.LibraryQuery
+import com.keepsake.domain.library.LibrarySort
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -24,7 +27,7 @@ internal class LocalDocumentRepositoryTest {
             AppDatabase::class.java,
         ).build()
     }
-    private val repository by lazy { LocalDocumentRepository(db.documentDao()) }
+    private val repository by lazy { LocalDocumentRepository(db, db.documentDao()) }
 
     @After
     fun tearDown() = db.close()
@@ -86,5 +89,29 @@ internal class LocalDocumentRepositoryTest {
         assertEquals(SyncStatus.PENDING, updated.syncStatus)
         assertEquals(2L, updated.version)
         assertEquals(false, repository.softDelete("missing", 9_000L))
+    }
+
+    @Test
+    fun `library pages sort, filter and count`() = runTest {
+        db.documentDao().upsertAll(
+            listOf(
+                doc("d1", 1L).copy(title = "Lease"),
+                doc("d2", 2L).copy(title = "Invoice", type = "IMG"),
+                doc("d3", 3L).copy(title = "Alpha"),
+            ),
+        )
+
+        val byName = LibraryQuery(sort = LibrarySort.NAME_ASC)
+        assertEquals(
+            listOf("d3", "d2"),
+            repository.observeLibraryPage(byName, limit = 2, offset = 0).first().map { it.id },
+        )
+        assertEquals(2, repository.observeLibraryCount(LibraryQuery(search = "a")).first())
+        assertEquals(
+            2,
+            repository.observeLibraryCount(LibraryQuery(filter = LibraryFilter(type = DocType.PDF)))
+                .first(),
+        )
+
     }
 }

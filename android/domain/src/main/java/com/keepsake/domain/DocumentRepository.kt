@@ -1,6 +1,7 @@
 package com.keepsake.domain
 
 import com.keepsake.core.model.Document
+import com.keepsake.domain.library.LibraryQuery
 import kotlinx.coroutines.flow.Flow
 
 interface DocumentRepository {
@@ -13,6 +14,12 @@ interface DocumentRepository {
 
     /** The most recently created documents that are not tombstoned. */
     fun observeRecent(limit: Int): Flow<List<Document>>
+
+    /** Active documents matching [query], ordered and sliced by the database. */
+    fun observeLibraryPage(query: LibraryQuery, limit: Int, offset: Int): Flow<List<Document>>
+
+    /** Number of active documents matching [query]. */
+    fun observeLibraryCount(query: LibraryQuery): Flow<Int>
 
     /** Tombstones a document so it disappears locally and can replicate as a delete. */
     suspend fun softDelete(id: String, at: Long): Boolean

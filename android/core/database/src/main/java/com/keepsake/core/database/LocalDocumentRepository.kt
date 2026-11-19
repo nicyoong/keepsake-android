@@ -5,7 +5,9 @@ import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.core.model.SyncStatus
+import androidx.room.withTransaction
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.library.LibraryQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -14,6 +16,7 @@ import javax.inject.Singleton
 /** Local-first [DocumentRepository]. import() stores a queued row; extraction is M3. */
 @Singleton
 class LocalDocumentRepository @Inject constructor(
+    private val database: AppDatabase,
     private val documentDao: DocumentDao,
 ) : DocumentRepository {
 
@@ -42,6 +45,27 @@ class LocalDocumentRepository @Inject constructor(
     override fun observeRecent(limit: Int): Flow<List<Document>> =
         documentDao.observeRecent(limit).map { entities -> entities.map { it.toModel() } }
 
+    override fun observeLibraryPage(
+        query: LibraryQuery,
+        limit: Int,
+        offset: Int,
+    ): Flow<List<Document>> {
+        val binding = query.binding(System.currentTimeMillis())
+        return documentDao.observeLibraryPage(
+            binding.search?.let(::likePattern), binding.type, binding.state,
+            binding.createdFrom, binding.tagId, binding.sort,
+            limit.coerceIn(1, MAX_PAGE_SIZE), offset.coerceAtLeast(0),
+        ).map { entities -> entities.map { it.toModel() } }
+    }
+
+    override fun observeLibraryCount(query: LibraryQuery): Flow<Int> {
+        val binding = query.binding(System.currentTimeMillis())
+        return documentDao.observeLibraryCount(
+            binding.search?.let(::likePattern), binding.type, binding.state,
+            binding.createdFrom, binding.tagId,
+        )
+    }
+
     override suspend fun softDelete(id: String, at: Long): Boolean =
         documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
 
@@ -52,6 +76,11 @@ class LocalDocumentRepository @Inject constructor(
         at: Long,
     ): Boolean =
         documentDao.updateMetadata(id, title, summary, at, SyncStatus.PENDING.name) > 0
+
+    companion object {
+        /** Upper bound for one library page so a caller cannot read the whole table. */
+        const val MAX_PAGE_SIZE = 200
+    }
 }
 
 private fun DocumentEntity.toModel(): Document = Document(

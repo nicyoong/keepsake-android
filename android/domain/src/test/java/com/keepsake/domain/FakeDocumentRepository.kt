@@ -2,6 +2,8 @@ package com.keepsake.domain
 
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.domain.library.LibraryQuery
+import com.keepsake.domain.library.comparator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -31,10 +33,31 @@ internal class FakeDocumentRepository : DocumentRepository {
     override fun observeRecent(limit: Int): Flow<List<Document>> =
         observeActive().map { all -> all.take(limit) }
 
+    override fun observeLibraryPage(
+        query: LibraryQuery,
+        limit: Int,
+        offset: Int,
+    ): Flow<List<Document>> = documents.map { all ->
+        all.filter { it.deletedAt == null && query.matches(it) }
+            .sortedWith(query.sort.comparator())
+            .drop(offset)
+            .take(limit)
+    }
+
+    override fun observeLibraryCount(query: LibraryQuery): Flow<Int> =
+        documents.map { all -> all.count { it.deletedAt == null && query.matches(it) } }
+
     override suspend fun softDelete(id: String, at: Long): Boolean = update(id) { it.copy(deletedAt = at) }
 
     override suspend fun updateMetadata(id: String, title: String, summary: String?, at: Long): Boolean =
         update(id) { it.copy(title = title, summary = summary, updatedAt = at) }
+
+    private fun LibraryQuery.matches(document: Document): Boolean {
+        val text = trimmedSearch
+        return (filter.type == null || document.type == filter.type) &&
+            (filter.state == null || document.state == filter.state) &&
+            (text.isEmpty() || document.title.contains(text, ignoreCase = true))
+    }
 
     private fun update(id: String, transform: (Document) -> Document): Boolean {
         val current = documents.value

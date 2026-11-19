@@ -30,8 +30,8 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideDocumentRepository(documentDao: DocumentDao): DocumentRepository =
-        LocalDocumentRepository(documentDao)
+    fun provideDocumentRepository(db: AppDatabase): DocumentRepository =
+        LocalDocumentRepository(db, db.documentDao())
 
     @Provides
     @Singleton
