@@ -45,6 +45,10 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
@@ -84,6 +88,7 @@ dependencies {
     implementation(project(":features:sync"))
 
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.coroutines.test)
@@ -93,6 +98,7 @@ dependencies {
     kspTest("com.google.dagger:hilt-android-compiler:2.53.1")
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.compose.ui.test.manifest)
+    testImplementation(libs.robolectric)
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation(libs.junit)
 }
