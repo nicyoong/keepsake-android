@@ -1,18 +1,17 @@
 package com.keepsake.core.ui.components
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import com.keepsake.core.ui.KeepsakeShapes
+import com.keepsake.core.ui.Dimens
 
 /**
- * A selectable filter chip built from a tonal button. Visual selection state
- * is derived from [selected]; the caller owns the toggle behavior.
+ * A selectable filter chip. Selection is exposed through Material 3 semantics;
+ * the caller owns the toggle behavior.
  */
 @Composable
 fun KeepsakeFilterChip(
@@ -20,21 +19,31 @@ fun KeepsakeFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    TextButton(
+    FilterChip(
+        selected = selected,
         onClick = onClick,
-        modifier = modifier
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        enabled = true,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            },
-        )
-    }
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        },
+        modifier = modifier.heightIn(min = Dimens.TouchTargetMin),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.small,
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = enabled,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.outline,
+            selectedBorderColor = MaterialTheme.colorScheme.primary,
+        ),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    )
 }
