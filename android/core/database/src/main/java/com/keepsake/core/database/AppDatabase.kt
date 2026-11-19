@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
     entities = [
         DocumentEntity::class,
         DocumentVersionEntity::class,
-        ChunkEntity::class,
+        TextChunkEntity::class,
         EntityRecord::class,
         TagEntity::class,
         TaggingEntity::class,

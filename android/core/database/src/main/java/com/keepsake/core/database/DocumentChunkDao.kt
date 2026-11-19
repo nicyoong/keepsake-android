@@ -63,11 +63,11 @@ interface DocumentDao {
 @Dao
 interface ChunkDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(entity: ChunkEntity)
+    suspend fun upsert(entity: TextChunkEntity)
 
-    @Query("SELECT * FROM chunks WHERE documentId = :documentId ORDER BY seq")
-    suspend fun byDocument(documentId: String): List<ChunkEntity>
+    @Query("SELECT * FROM text_chunks WHERE documentId = :documentId ORDER BY seq")
+    suspend fun byDocument(documentId: String): List<TextChunkEntity>
 
-    @Query("SELECT * FROM chunks WHERE id = :id")
-    suspend fun byId(id: String): ChunkEntity?
+    @Query("SELECT * FROM text_chunks WHERE id = :id")
+    suspend fun byId(id: String): TextChunkEntity?
 }

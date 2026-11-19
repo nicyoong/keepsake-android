@@ -5,10 +5,10 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "chunks",
+    tableName = "text_chunks",
     indices = [Index(value = ["documentId", "seq"]), Index(value = ["embeddingModel"])]
 )
-data class ChunkEntity(
+data class TextChunkEntity(
     @PrimaryKey val id: String,
     val documentId: String,
     val seq: Int,
