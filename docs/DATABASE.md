@@ -29,3 +29,48 @@ and the `:domain` interfaces expose flows and suspend functions.
 | `document_tags` | which tags are applied to which documents |
 | `processing_jobs` | background work with attempts and error text |
 | `sync_operations` | local outbox of changes waiting for the optional server |
+
+## Indexes
+
+- `documents`: content hash, creation time, processing state and sync status, so
+  library and recent queries avoid full scans.
+- `document_versions`: document id plus version number, unique.
+- `text_chunks`: document id plus chunk order, unique, the pair readers page through.
+- `entities`: kind plus normalized name, unique, and each of the two columns on its own.
+- `tags`: normalized name, unique, so a tag exists once.
+- `document_entities` and `document_tags`: the link target is indexed and the
+  composite key covers the document side, so cascade deletes stay cheap.
+- `events`: document id, entity id, date-only value and start time.
+- `relationships`: document id, source entity and target entity.
+- `processing_jobs`: document id, status and creation time.
+- `sync_operations`: status plus creation time for draining, and entity type plus
+  entity id for coalescing.
+- The document content hash index is not unique. Deduplication is a repository
+  concern, so a soft deleted document does not block a fresh import of the same file.
+
+## Sync metadata
+
+Mutable records carry `updatedAt`, `version` and `syncStatus`. Rows are removed by
+writing `deletedAt` as a tombstone, not by a physical delete, so a delete can still
+replicate. Local writes set `syncStatus` to `LOCAL`. Each queued change is a
+`sync_operations` row holding the entity type, entity id, operation type and a
+serialized payload. A sync worker reads only the outbox, so an unreachable server
+never blocks the user interface.
+
+## Migrations
+
+`KeepsakeMigrations.ALL` is passed to `Room.databaseBuilder` and is the only place a
+schema change is described. `KeepsakeMigrationsTest` walks from version 1 to the
+current version and requires a forward path, so bumping the version without a
+migration fails the build. Migrations never drop user data: a column that disappears
+is copied into its replacement inside one transaction.
+
+## Limitations
+
+1. Room 2.6.1 has no partial indexes, so a content hash lookup filters tombstones in
+   SQL instead of relying on an index predicate.
+2. There is no full-text index in version 1. FTS5 arrives with the search milestone.
+3. Embeddings are not stored yet. Chunks record only the model name that will produce
+   them, so re-embedding stays possible.
+4. Documents that predate this milestone cannot be migrated, because no earlier
+   shipped schema exists. A development install is cleared instead.

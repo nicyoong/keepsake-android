@@ -10,6 +10,10 @@ class DatabaseDocsTest {
     private val requiredSections = listOf(
         "## Schema version",
         "## Tables",
+        "## Indexes",
+        "## Sync metadata",
+        "## Migrations",
+        "## Limitations",
     )
 
     @Test
