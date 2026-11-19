@@ -7,6 +7,7 @@ import org.junit.Test
 /** Guards the documentation promised by the library milestone. */
 class LibraryDocsTest {
     private val database = File("../../../docs/DATABASE.md")
+    private val architecture = File("../../../docs/03-android-architecture.md")
     private val status = File("../../../PROJECT_STATUS.md")
 
     @Test
@@ -15,6 +16,13 @@ class LibraryDocsTest {
         assertTrue(text.contains("## Library queries"))
         assertTrue(text.contains("observeLibraryPage"))
         assertTrue(text.contains("LIMIT"))
+    }
+
+    @Test
+    fun `the architecture document describes the library feature`() {
+        assertTrue(
+            architecture.readText().contains("### 9.2 Library feature as built (Prompt 06)"),
+        )
     }
 
     @Test

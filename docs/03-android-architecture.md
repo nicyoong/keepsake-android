@@ -156,3 +156,23 @@ database as built: tables, indexes, sync metadata and the migration policy.
 - Compose UI tests: key screens with `createAndroidComposeRule` (Robolectric), asserting
   the four states render.
 - See `10-testing-strategy.md` for the full matrix.
+
+### 9.2 Library feature as built (Prompt 06)
+
+- `:features:library` owns the destination: `LibraryScreen` renders an immutable
+  `LibraryUiState`, `LibraryViewModel` owns the query, and `LibraryEntry` collects the
+  state with `collectAsStateWithLifecycle` and turns one shot events into messages.
+- `:domain` owns `LibraryQuery` (search, sort, filter, date range), the six sort
+  options, the date presets and the page size bounds. `ObserveLibraryPage`,
+  `ObserveLibraryCount` and `DeleteDocuments` are the use cases the screen calls.
+- `DATABASE.md` describes the SQL behind the page and the count. The screen never
+  sorts a full collection in memory: every order and filter is a query parameter.
+- Pagination is a growing `LIMIT`: the view model keeps a visible count and raises it
+  by one page, and `LibraryUiState.canLoadMore` hides the control at the total.
+- Category chips are shortcuts for the single `LibraryFilter.type` dimension, because
+  `DocType` is the only category in the schema. Type and file format are the same
+  filter and the filter dialog is the one place that composes type, status and date.
+- Selection is a set of document ids in the view model. Bulk delete asks for
+  confirmation, then reports the outcome as a `LibraryUiEvent`.
+- `DocumentDetailScreen` shows one document with its tags, its metadata and an
+  explicit notice when the stored file is not on the device.
