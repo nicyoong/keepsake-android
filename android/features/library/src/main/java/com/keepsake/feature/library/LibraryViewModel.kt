@@ -2,8 +2,13 @@ package com.keepsake.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.core.model.IngestState
+import com.keepsake.domain.library.LibraryDateRange
+import com.keepsake.domain.library.LibraryFilter
 import com.keepsake.domain.library.LibraryQuery
+import com.keepsake.domain.library.LibrarySort
 import com.keepsake.domain.usecase.ObserveLibraryCount
 import com.keepsake.domain.usecase.ObserveLibraryPage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,6 +73,18 @@ class LibraryViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryUiState())
 
+    fun setSearch(text: String) = updateQuery { it.copy(search = text) }
+
+    fun setSort(sort: LibrarySort) = updateQuery { it.copy(sort = sort) }
+
+    fun setType(type: DocType?) = updateFilter { it.copy(type = type) }
+
+    fun setStatus(state: IngestState?) = updateFilter { it.copy(state = state) }
+
+    fun setDateRange(range: LibraryDateRange) = updateFilter { it.copy(dateRange = range) }
+
+    fun clearFilters() = updateQuery { LibraryQuery(search = it.search, sort = it.sort) }
+
     fun setViewMode(mode: LibraryViewMode) {
         viewMode.value = mode
     }
@@ -79,6 +96,13 @@ class LibraryViewModel @Inject constructor(
     fun clearSelection() {
         selected.value = emptySet()
     }
+
+    private fun updateQuery(transform: (LibraryQuery) -> LibraryQuery) = request.update {
+        it.copy(query = transform(it.query), visible = PAGE_SIZE)
+    }
+
+    private fun updateFilter(transform: (LibraryFilter) -> LibraryFilter) =
+        updateQuery { it.copy(filter = transform(it.filter)) }
 
     companion object {
         const val PAGE_SIZE = 30

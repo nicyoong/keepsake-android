@@ -2,10 +2,13 @@ package com.keepsake.feature.library
 
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.core.model.IngestState
 import com.keepsake.domain.usecase.ObserveLibraryCount
+import com.keepsake.domain.library.LibrarySort
 import com.keepsake.domain.usecase.ObserveLibraryPage
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -61,6 +64,36 @@ class LibraryViewModelTest {
         viewModel.clearSelection()
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.selectedIds.isEmpty())
+    }
+
+    @Test
+    fun `applies sort and filters to the database query`() = runTest {
+        every { pages(any(), any(), any()) } returns flowOf(emptyList())
+        every { counts(any()) } returns flowOf(0)
+        val viewModel = LibraryViewModel(pages, counts)
+        advanceUntilIdle()
+
+        viewModel.setSort(LibrarySort.NAME_ASC)
+        viewModel.setType(DocType.PDF)
+        viewModel.setStatus(IngestState.READY)
+        advanceUntilIdle()
+
+        verify { pages(match { it.sort == LibrarySort.NAME_ASC }, any(), any()) }
+        verify {
+            pages(
+                match {
+                    it.filter.type == DocType.PDF && it.filter.state == IngestState.READY
+                },
+                any(),
+                any(),
+            )
+        }
+
+        viewModel.clearFilters()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hasFilters)
+        assertEquals(LibrarySort.NAME_ASC, viewModel.uiState.value.query.sort)
     }
 
     private fun document(id: String) = Document(
