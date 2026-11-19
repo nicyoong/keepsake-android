@@ -74,10 +74,35 @@ interface DocumentDao {
     ): Flow<List<DocumentEntity>>
 
     @Query(
+        "SELECT COUNT(*) FROM documents WHERE deletedAt IS NULL " +
+            "AND (:type IS NULL OR type = :type) " +
+            "AND (:state IS NULL OR state = :state) " +
+            "AND (:search IS NULL OR title LIKE :search ESCAPE '\\' " +
+            "OR name LIKE :search ESCAPE '\\') " +
+            "AND (:createdFrom IS NULL OR createdAt >= :createdFrom) " +
+            "AND (:tagId IS NULL OR id IN " +
+            "(SELECT documentId FROM document_tags WHERE tagId = :tagId))",
+    )
+    fun observeLibraryCount(
+        search: String?,
+        type: String?,
+        state: String?,
+        createdFrom: Long?,
+        tagId: String?,
+    ): Flow<Int>
+
+    @Query(
         "UPDATE documents SET deletedAt = :deletedAt, updatedAt = :deletedAt, " +
             "syncStatus = :syncStatus, version = version + 1 WHERE id = :id",
     )
     suspend fun softDelete(id: String, deletedAt: Long, syncStatus: String): Int
+
+    @Query(
+        "UPDATE documents SET deletedAt = :deletedAt, updatedAt = :deletedAt, " +
+            "syncStatus = :syncStatus, version = version + 1 " +
+            "WHERE id IN (:ids) AND deletedAt IS NULL",
+    )
+    suspend fun softDeleteMany(ids: List<String>, deletedAt: Long, syncStatus: String): Int
 
     @Query(
         "UPDATE documents SET title = :title, summary = :summary, updatedAt = :updatedAt, " +
