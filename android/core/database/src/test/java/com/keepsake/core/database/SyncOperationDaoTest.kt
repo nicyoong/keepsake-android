@@ -3,6 +3,7 @@ package com.keepsake.core.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,6 +35,38 @@ internal class SyncOperationDaoTest {
         assertEquals("d1", stored.entityId)
         assertEquals("PUT", stored.operationType)
         assertEquals("PENDING", stored.status)
+    }
+
+    @Test
+    fun `pending operations are observed in creation order`() = runTest {
+        outbox.enqueue(operation("o2", "TAG", "t1", 2_000L))
+        outbox.enqueue(operation("o1", "DOCUMENT", "d1", 1_000L))
+        outbox.enqueue(operation("o3", "DOCUMENT", "d2", 3_000L).copy(status = "COMPLETED"))
+
+        assertEquals(listOf("o1", "o2"), outbox.observeByStatus("PENDING").first().map { it.id })
+        assertEquals(2, outbox.countByStatus("PENDING"))
+    }
+
+    @Test
+    fun `a failed attempt keeps the error and increments the retry count`() = runTest {
+        outbox.enqueue(operation("o1", "DOCUMENT", "d1", 1_000L))
+
+        outbox.recordAttempt("o1", "FAILED", "offline", 5_000L)
+
+        val stored = outbox.byId("o1")!!
+        assertEquals("FAILED", stored.status)
+        assertEquals(1, stored.attemptCount)
+        assertEquals("offline", stored.lastError)
+        assertEquals(5_000L, stored.updatedAt)
+    }
+
+    @Test
+    fun `a completed operation can be removed`() = runTest {
+        outbox.enqueue(operation("o1", "DOCUMENT", "d1", 1_000L).copy(status = "COMPLETED"))
+
+        outbox.remove("o1")
+
+        assertEquals(0, outbox.countByStatus("COMPLETED"))
     }
 }
 

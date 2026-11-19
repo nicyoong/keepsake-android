@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SyncOperationDao {
@@ -12,4 +13,24 @@ interface SyncOperationDao {
 
     @Query("SELECT * FROM sync_operations WHERE id = :id")
     suspend fun byId(id: String): SyncOperationEntity?
+
+    @Query("SELECT * FROM sync_operations WHERE status = :status ORDER BY createdAt")
+    fun observeByStatus(status: String): Flow<List<SyncOperationEntity>>
+
+    @Query("SELECT COUNT(*) FROM sync_operations WHERE status = :status")
+    suspend fun countByStatus(status: String): Int
+
+    @Query(
+        "UPDATE sync_operations SET status = :status, attemptCount = attemptCount + 1, " +
+            "lastError = :lastError, updatedAt = :updatedAt WHERE id = :id",
+    )
+    suspend fun recordAttempt(
+        id: String,
+        status: String,
+        lastError: String?,
+        updatedAt: Long,
+    ): Int
+
+    @Query("DELETE FROM sync_operations WHERE id = :id")
+    suspend fun remove(id: String): Int
 }
