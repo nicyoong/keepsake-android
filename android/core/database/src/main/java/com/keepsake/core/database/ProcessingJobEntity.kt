@@ -28,6 +28,7 @@ data class ProcessingJobEntity(
     val jobType: String,
     val status: String,
     val attemptCount: Int,
+    val maxAttempts: Int,
     val lastError: String?,
     val createdAt: Long,
     val updatedAt: Long,

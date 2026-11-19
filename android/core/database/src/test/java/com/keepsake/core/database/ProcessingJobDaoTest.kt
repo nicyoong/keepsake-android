@@ -3,6 +3,7 @@ package com.keepsake.core.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,6 +34,42 @@ internal class ProcessingJobDaoTest {
 
         assertEquals("PARSE", stored.jobType)
         assertEquals("QUEUED", stored.status)
+        assertEquals(3, stored.maxAttempts)
+    }
+
+    @Test
+    fun `jobs are observed per document and by status`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        jobs.upsert(job("j1", "PARSE", "QUEUED"))
+        jobs.upsert(job("j2", "EMBED", "RUNNING"))
+
+        assertEquals(listOf("j1", "j2"), jobs.observeForDocument("d1").first().map { it.id })
+        assertEquals(listOf("j2"), jobs.observeByStatus("RUNNING").first().map { it.id })
+        assertEquals(1, jobs.countByStatus("QUEUED"))
+    }
+
+    @Test
+    fun `a failed attempt records the error and increments attempts`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        jobs.upsert(job("j1", "PARSE", "QUEUED"))
+
+        jobs.recordAttempt("j1", "FAILED", 1, "unreadable pdf", 5_000L)
+
+        val stored = jobs.byId("j1")!!
+        assertEquals("FAILED", stored.status)
+        assertEquals(1, stored.attemptCount)
+        assertEquals("unreadable pdf", stored.lastError)
+        assertEquals(5_000L, stored.updatedAt)
+    }
+
+    @Test
+    fun `deleting a document removes its jobs`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        jobs.upsert(job("j1", "PARSE", "QUEUED"))
+
+        db.documentDao().delete("d1")
+
+        assertEquals(0, jobs.countByStatus("QUEUED"))
     }
 }
 
@@ -42,6 +79,7 @@ internal fun job(id: String, type: String, status: String) = ProcessingJobEntity
     jobType = type,
     status = status,
     attemptCount = 0,
+    maxAttempts = 3,
     lastError = null,
     createdAt = 1_000L,
     updatedAt = 1_000L,

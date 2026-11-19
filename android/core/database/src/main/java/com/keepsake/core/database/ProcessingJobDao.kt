@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProcessingJobDao {
@@ -12,4 +13,25 @@ interface ProcessingJobDao {
 
     @Query("SELECT * FROM processing_jobs WHERE id = :id")
     suspend fun byId(id: String): ProcessingJobEntity?
+
+    @Query("SELECT * FROM processing_jobs WHERE documentId = :documentId ORDER BY createdAt")
+    fun observeForDocument(documentId: String): Flow<List<ProcessingJobEntity>>
+
+    @Query("SELECT * FROM processing_jobs WHERE status = :status ORDER BY createdAt")
+    fun observeByStatus(status: String): Flow<List<ProcessingJobEntity>>
+
+    @Query("SELECT COUNT(*) FROM processing_jobs WHERE status = :status")
+    suspend fun countByStatus(status: String): Int
+
+    @Query(
+        "UPDATE processing_jobs SET status = :status, attemptCount = attemptCount + :attempts, " +
+            "lastError = :lastError, updatedAt = :updatedAt WHERE id = :id",
+    )
+    suspend fun recordAttempt(
+        id: String,
+        status: String,
+        attempts: Int,
+        lastError: String?,
+        updatedAt: Long,
+    ): Int
 }
