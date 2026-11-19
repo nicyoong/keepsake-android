@@ -5,14 +5,6 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "tags",
-)
-data class TagEntity(
-    @PrimaryKey val id: String,
-    val name: String,
-)
-
-@Entity(
     tableName = "tagging",
     primaryKeys = ["tagId", "targetType", "targetId"]
 )
