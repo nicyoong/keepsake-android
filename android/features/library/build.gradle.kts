@@ -16,6 +16,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
 dependencies {
@@ -24,9 +25,15 @@ dependencies {
     api(project(":core:model"))
     api(project(":domain"))
     api(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     api(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    testImplementation(libs.junit.jupiter.api)
-    testImplementation(libs.junit.jupiter.engine)
+    implementation(libs.hilt.navigation.compose)
+    testImplementation(libs.junit)
     testImplementation(libs.mockk)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.compose.ui.test)
+    testImplementation(libs.robolectric)
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    debugImplementation(libs.compose.ui.test.manifest)
 }
