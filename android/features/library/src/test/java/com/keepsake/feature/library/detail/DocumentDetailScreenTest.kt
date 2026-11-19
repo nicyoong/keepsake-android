@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.core.model.Tag
 import com.keepsake.core.ui.KeepsakeTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,12 +26,19 @@ class DocumentDetailScreenTest {
         val document = Document("d1", "hash", "lease.pdf", DocType.PDF, 1_000L)
         compose.setContent {
             KeepsakeTheme {
-                DocumentDetailScreen(DocumentDetailUiState(document, isLoading = false))
+                DocumentDetailScreen(
+                    DocumentDetailUiState(
+                        document = document,
+                        tags = listOf(Tag("t1", "rent")),
+                        isLoading = false,
+                    ),
+                )
             }
         }
 
         compose.onNodeWithText("lease.pdf").assertExists()
         compose.onNodeWithText("PDF").assertExists()
+        compose.onNodeWithText("rent").assertExists()
         compose.onNodeWithText("The file is not available on this device").assertExists()
     }
 

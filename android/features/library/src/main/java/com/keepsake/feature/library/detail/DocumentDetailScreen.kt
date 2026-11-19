@@ -52,6 +52,9 @@ fun DocumentDetailScreen(
                 Text(document.title, style = MaterialTheme.typography.headlineSmall)
                 DetailRow("Type", docTypeLabel(document.type))
                 DetailRow("Size", formatFileSize(document.fileSize))
+                if (state.tags.isNotEmpty()) {
+                    DetailRow("Tags", state.tags.joinToString { it.name })
+                }
                 DetailRow("Added", formatDate(document.createdAt))
                 if (state.isFileUnavailable) {
                     Text("The file is not available on this device")
