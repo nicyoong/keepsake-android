@@ -6,6 +6,8 @@ import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.core.model.SyncStatus
 import com.keepsake.domain.DocumentRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,6 +35,12 @@ class LocalDocumentRepository @Inject constructor(
 
     override suspend fun byId(id: String): Document? =
         documentDao.byId(id)?.toModel()
+
+    override fun observeActive(): Flow<List<Document>> =
+        documentDao.observeActive().map { entities -> entities.map { it.toModel() } }
+
+    override fun observeRecent(limit: Int): Flow<List<Document>> =
+        documentDao.observeRecent(limit).map { entities -> entities.map { it.toModel() } }
 }
 
 private fun DocumentEntity.toModel(): Document = Document(

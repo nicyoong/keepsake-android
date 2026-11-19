@@ -26,6 +26,9 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE deletedAt IS NULL ORDER BY createdAt DESC")
     fun observeActive(): Flow<List<DocumentEntity>>
 
+    @Query("SELECT * FROM documents WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<DocumentEntity>>
+
     @Query("SELECT * FROM documents WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
     suspend fun activePage(limit: Int, offset: Int): List<DocumentEntity>
 
