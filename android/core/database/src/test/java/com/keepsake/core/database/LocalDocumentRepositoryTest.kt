@@ -60,4 +60,31 @@ internal class LocalDocumentRepositoryTest {
         assertEquals(1, repository.observeActive().first().size)
         assertEquals(imported.id, repository.byId(imported.id)?.id)
     }
+
+    @Test
+    fun `soft delete keeps a tombstone and hides the document`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+
+        assertEquals(true, repository.softDelete("d1", 9_000L))
+
+        assertEquals(emptyList<String>(), repository.observeActive().first().map { it.id })
+        val tombstone = repository.byId("d1")!!
+        assertEquals(9_000L, tombstone.deletedAt)
+        assertEquals(SyncStatus.PENDING, tombstone.syncStatus)
+        assertEquals(2L, tombstone.version)
+    }
+
+    @Test
+    fun `metadata updates mark the document pending and bump its version`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+
+        assertEquals(true, repository.updateMetadata("d1", "Renamed", "Summary", 9_000L))
+
+        val updated = repository.byId("d1")!!
+        assertEquals("Renamed", updated.title)
+        assertEquals("Summary", updated.summary)
+        assertEquals(SyncStatus.PENDING, updated.syncStatus)
+        assertEquals(2L, updated.version)
+        assertEquals(false, repository.softDelete("missing", 9_000L))
+    }
 }

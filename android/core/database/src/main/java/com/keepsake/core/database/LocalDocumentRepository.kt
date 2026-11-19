@@ -41,6 +41,17 @@ class LocalDocumentRepository @Inject constructor(
 
     override fun observeRecent(limit: Int): Flow<List<Document>> =
         documentDao.observeRecent(limit).map { entities -> entities.map { it.toModel() } }
+
+    override suspend fun softDelete(id: String, at: Long): Boolean =
+        documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
+
+    override suspend fun updateMetadata(
+        id: String,
+        title: String,
+        summary: String?,
+        at: Long,
+    ): Boolean =
+        documentDao.updateMetadata(id, title, summary, at, SyncStatus.PENDING.name) > 0
 }
 
 private fun DocumentEntity.toModel(): Document = Document(

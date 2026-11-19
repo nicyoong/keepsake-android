@@ -13,4 +13,10 @@ interface DocumentRepository {
 
     /** The most recently created documents that are not tombstoned. */
     fun observeRecent(limit: Int): Flow<List<Document>>
+
+    /** Tombstones a document so it disappears locally and can replicate as a delete. */
+    suspend fun softDelete(id: String, at: Long): Boolean
+
+    /** Updates user editable metadata. Returns false when the document is unknown. */
+    suspend fun updateMetadata(id: String, title: String, summary: String?, at: Long): Boolean
 }
