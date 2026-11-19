@@ -77,7 +77,7 @@ data class Chunk(
 /** Normalized entity kinds. */
 @Serializable
 enum class EntityKind {
-    PERSON, ORG, DATE, AMOUNT, LOCATION, GENERIC
+    PERSON, ORG, DATE, AMOUNT, LOCATION, PRODUCT, EVENT, GENERIC
 }
 
 /** A normalized, canonical entity. */
