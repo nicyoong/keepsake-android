@@ -31,7 +31,11 @@ enum class IngestState {
         get() = this == READY || this == FAILED
 }
 
-/** One imported source document. */
+/**
+ * One imported source document. [name] is the original file name; [title] is the
+ * user-facing title, which defaults to the file name. Timestamps are UTC epoch
+ * milliseconds and [deletedAt] is a tombstone marker for soft deletion.
+ */
 @Serializable
 data class Document(
     val id: String,
@@ -42,7 +46,18 @@ data class Document(
     val state: IngestState = IngestState.QUEUED,
     val summary: String? = null,
     val checksum: String? = null,
-)
+    val title: String = name,
+    val mimeType: String = "",
+    val fileSize: Long = 0L,
+    val storagePath: String = "",
+    val updatedAt: Long = createdAt,
+    val deletedAt: Long? = null,
+    val syncStatus: SyncStatus = SyncStatus.LOCAL,
+    val version: Long = 1L,
+) {
+    val isDeleted: Boolean
+        get() = deletedAt != null
+}
 
 /** A bounded chunk of extracted text with a stable position. */
 @Serializable
