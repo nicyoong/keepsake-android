@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -24,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.keepsake.core.ui.Dimens
+import com.keepsake.core.ui.KeepsakeIcons
 import com.keepsake.core.ui.KeepsakeShapes
 
 /**
@@ -71,7 +70,7 @@ fun KeepsakeDropdown(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
+                        imageVector = KeepsakeIcons.Dropdown,
                         contentDescription = null,
                     )
                 }

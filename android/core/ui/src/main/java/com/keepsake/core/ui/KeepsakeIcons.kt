@@ -3,7 +3,9 @@ package com.keepsake.core.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -33,4 +35,6 @@ object KeepsakeIcons {
     val AssistantSelected = Icons.Filled.ChatBubble
     val Document = Icons.Outlined.Description
     val DocumentSelected = Icons.Filled.Description
+    val Close = Icons.Filled.Close
+    val Dropdown = Icons.Filled.ArrowDropDown
 }

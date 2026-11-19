@@ -3,9 +3,6 @@ package com.keepsake.core.ui.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import com.keepsake.core.ui.KeepsakeIcons
 import com.keepsake.core.ui.KeepsakeShapes
 import com.keepsake.core.ui.R
 
@@ -55,7 +53,7 @@ fun KeepsakeSearchBar(
         ),
         leadingIcon = {
             Icon(
-                imageVector = Icons.Filled.Search,
+                imageVector = KeepsakeIcons.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -64,7 +62,7 @@ fun KeepsakeSearchBar(
             {
                 IconButton(onClick = onClear) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        imageVector = KeepsakeIcons.Close,
                         contentDescription = stringResource(R.string.clear_search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
