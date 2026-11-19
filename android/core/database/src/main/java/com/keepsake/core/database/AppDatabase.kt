@@ -2,8 +2,6 @@ package com.keepsake.core.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
-import androidx.room.TypeConverter
-import androidx.room.TypeConverters
 
 @Database(
     entities = [
@@ -14,8 +12,8 @@ import androidx.room.TypeConverters
         TaggingEntity::class,
         RelationEntity::class,
     ],
-    version = 1,
-    exportSchema = false,
+    version = AppDatabase.VERSION,
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun documentDao(): DocumentDao
@@ -23,5 +21,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "keepsake.db"
+
+        /** Schema version written by this build. */
+        const val VERSION = 1
     }
 }

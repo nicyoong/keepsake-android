@@ -44,5 +44,9 @@ infrastructure/pgdata/
 .g9/
 .g814/
 
+# Room exports these at build time. The generated JSON is far larger than the
+# commit size convention allows, so it stays a local build artifact for now.
+android/core/database/schemas/
+
 # Agents
 .agnes/
