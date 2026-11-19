@@ -34,4 +34,33 @@ class GetDocumentById(private val documents: DocumentRepository) {
     }
 }
 
+/** Renames a document and stores its summary. */
+class SaveDocumentMetadata(private val documents: DocumentRepository) {
+    @Suppress("UNCHECKED_CAST")
+    suspend operator fun invoke(
+        id: String,
+        title: String,
+        summary: String?,
+        at: Long,
+    ): Result<Unit> {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) {
+            return Result.Failure(IllegalArgumentException("Title is required")) as Result<Unit>
+        }
+        return if (documents.updateMetadata(id, trimmed, summary, at)) {
+            Result.Success(Unit)
+        } else {
+            Result.Failure(NoSuchElementException("Document $id is not stored")) as Result<Unit>
+        }
+    }
+}
+
+/** Soft deletes a document so it leaves the library and replicates as a delete. */
+class DeleteDocument(private val documents: DocumentRepository) {
+    @Suppress("UNCHECKED_CAST")
+    suspend operator fun invoke(id: String, at: Long): Result<Unit> =
+        if (documents.softDelete(id, at)) Result.Success(Unit)
+        else Result.Failure(NoSuchElementException("Document $id is not stored")) as Result<Unit>
+}
+
 
