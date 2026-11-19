@@ -5,19 +5,6 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "entities",
-    indices = [Index(value = ["canonicalName"]), Index(value = ["kind"])]
-)
-data class EntityRecord(
-    @PrimaryKey val id: String,
-    val kind: String,
-    val canonicalName: String,
-    val aliases: String,
-    val confidence: Float,
-    val createdAt: Long,
-)
-
-@Entity(
     tableName = "tags",
 )
 data class TagEntity(
