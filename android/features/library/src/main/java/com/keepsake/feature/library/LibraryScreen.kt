@@ -44,6 +44,7 @@ fun LibraryScreen(
     onClearFilters: () -> Unit = {},
     onLoadMore: () -> Unit = {},
     onRetry: () -> Unit = {},
+    onImport: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var searchOpen by rememberSaveable { mutableStateOf(state.query.trimmedSearch.isNotEmpty()) }
@@ -61,6 +62,7 @@ fun LibraryScreen(
             onToggleSearch = { searchOpen = !searchOpen },
             onToggleViewMode = { onViewModeChange(state.viewMode.toggled()) },
             onOpenFilters = { filtersOpen = true },
+            onImport = onImport,
         )
         if (searchOpen) {
             KeepsakeSearchBar(

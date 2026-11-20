@@ -4,6 +4,7 @@ import android.content.Context
 import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.ProcessingJobRepository
 import com.keepsake.domain.ingest.DocumentFileStorage
+import com.keepsake.domain.ingest.DocumentImporter
 import com.keepsake.domain.ingest.IngestDocument
 import com.keepsake.domain.ingest.IngestionScheduler
 import com.keepsake.domain.ingest.ValidateIngestedDocument
@@ -45,6 +46,10 @@ object IngestionModule {
         jobs: ProcessingJobRepository,
         scheduler: IngestionScheduler,
     ): IngestDocument = IngestDocument(documents, storage, jobs, scheduler)
+
+    @Provides
+    @Singleton
+    fun provideDocumentImporter(ingest: IngestDocument): DocumentImporter = ingest
 
     @Provides
     @Singleton

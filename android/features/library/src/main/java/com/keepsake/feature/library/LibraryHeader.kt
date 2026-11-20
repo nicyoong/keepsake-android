@@ -23,6 +23,7 @@ internal fun LibraryHeader(
     onToggleSearch: () -> Unit,
     onToggleViewMode: () -> Unit,
     onOpenFilters: () -> Unit,
+    onImport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -37,6 +38,9 @@ internal fun LibraryHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        IconButton(onImport) {
+            Icon(KeepsakeIcons.Document, "Import documents")
         }
         IconButton(onToggleSearch) {
             Icon(if (isSearchOpen) KeepsakeIcons.Close else KeepsakeIcons.Search,

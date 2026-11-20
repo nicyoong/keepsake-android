@@ -31,6 +31,7 @@ class LibraryHeaderTest {
                     onToggleSearch = { toggled++ },
                     onToggleViewMode = { toggled++ },
                     onOpenFilters = { toggled++ },
+                    onImport = { toggled++ },
                 )
             }
         }
@@ -39,7 +40,8 @@ class LibraryHeaderTest {
         compose.onNodeWithContentDescription("Search library").performClick()
         compose.onNodeWithContentDescription("Show grid").performClick()
         compose.onNodeWithContentDescription("Filters").performClick()
+        compose.onNodeWithContentDescription("Import documents").performClick()
 
-        assertEquals(3, toggled)
+        assertEquals(4, toggled)
     }
 }

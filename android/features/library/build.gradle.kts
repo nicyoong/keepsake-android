@@ -24,6 +24,7 @@ dependencies {
     api(project(":core:common"))
     api(project(":core:model"))
     api(project(":domain"))
+    implementation(project(":features:ingest"))
     api(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     api(libs.hilt.android)
