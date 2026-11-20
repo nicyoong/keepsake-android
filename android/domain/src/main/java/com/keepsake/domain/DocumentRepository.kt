@@ -9,6 +9,9 @@ interface DocumentRepository {
     suspend fun list(): List<Document>
     suspend fun byId(id: String): Document?
 
+    /** The active document whose content hash matches, or null when none is stored. */
+    suspend fun byContentHash(hash: String): Document?
+
     /** Documents that are not tombstoned, newest first. */
     fun observeActive(): Flow<List<Document>>
 

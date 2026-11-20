@@ -39,6 +39,9 @@ class LocalDocumentRepository @Inject constructor(
     override suspend fun byId(id: String): Document? =
         documentDao.byId(id)?.toModel()
 
+    override suspend fun byContentHash(hash: String): Document? =
+        documentDao.activeByContentHash(hash)?.toModel()
+
     override fun observeActive(): Flow<List<Document>> =
         documentDao.observeActive().map { entities -> entities.map { it.toModel() } }
 

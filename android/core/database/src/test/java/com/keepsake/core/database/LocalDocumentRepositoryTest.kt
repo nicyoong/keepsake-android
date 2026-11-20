@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -75,6 +76,17 @@ internal class LocalDocumentRepositoryTest {
         assertEquals(9_000L, tombstone.deletedAt)
         assertEquals(SyncStatus.PENDING, tombstone.syncStatus)
         assertEquals(2L, tombstone.version)
+    }
+
+    @Test
+    fun `content hash finds only an active document`() = runTest {
+        db.documentDao().upsert(doc("d1").copy(contentHash = "sha-abc"))
+
+        assertEquals("d1", repository.byContentHash("sha-abc")?.id)
+        assertNull(repository.byContentHash("sha-other"))
+
+        repository.softDelete("d1", 9_000L)
+        assertNull(repository.byContentHash("sha-abc"))
     }
 
     @Test

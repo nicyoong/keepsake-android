@@ -28,6 +28,9 @@ internal class FakeDocumentRepository : DocumentRepository {
 
     override suspend fun byId(id: String): Document? = documents.value.firstOrNull { it.id == id }
 
+    override suspend fun byContentHash(hash: String): Document? =
+        documents.value.firstOrNull { it.contentHash == hash && it.deletedAt == null }
+
     override fun observeActive(): Flow<List<Document>> = documents.map { all -> all.sortedByDescending { it.createdAt } }
 
     override fun observeRecent(limit: Int): Flow<List<Document>> =
