@@ -80,6 +80,26 @@ underscore in a file name matches itself. Version 1 has no full text index, so a
 search reads the document table; FTS5 in the search milestone replaces that scan. No
 index changed in this milestone.
 
+## Ingestion records
+
+Import writes the existing `documents` row and one `processing_jobs` row, so the schema
+stays at version 1. No column was added in Prompt 07.
+
+- `storagePath` is relative to the app files directory, for example
+  `keepsake/documents/{id}/original.pdf`. An absolute path is never stored or shown.
+- `contentHash` and `checksum` both hold the SHA-256 of the stored bytes. The hash is
+  computed while the source streams into staging, so a large file is not buffered.
+- `mimeType`, `fileSize`, `name`, `type` and `createdAt` describe the verified file.
+  `name` is the sanitized original file name and `title` starts as the same value.
+- `state` advances from `QUEUED` to `READY` when validation succeeds, or to `FAILED`
+  when the stored copy is missing or its hash changed. Both writes bump `version`.
+- `processing_jobs` holds one `PARSE` job per import at `$documentId-parse`. The worker
+  moves it to `SUCCEEDED` or `FAILED`, and a job that already finished is not run again.
+
+The `contentHash` index is not unique, so deduplication is a repository rule: the
+import engine looks up an active document by hash before it promotes the copy. A soft
+deleted document therefore does not block a fresh import of the same file.
+
 ## Limitations
 
 1. Room 2.6.1 has no partial indexes, so a content hash lookup filters tombstones in

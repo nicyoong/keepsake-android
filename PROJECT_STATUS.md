@@ -25,6 +25,10 @@
   the six sort orders, composable type, status and date filters, list and grid
   views, selection with confirmed bulk delete, a typed document detail destination
   and the tests that cover each layer.
+- **Prompt 07** Document ingestion: PDF, PNG and JPEG import through the system
+  picker, private storage with streamed SHA-256, duplicate rejection, a WorkManager
+  validation stage with retry and unique work, startup reconciliation and a per-file
+  import sheet shared by the library, the home quick action and share intents.
 
 ## Persistence decisions (Prompt 05)
 
@@ -72,6 +76,40 @@
 - **One state object per screen.** `LibraryUiState` holds documents, total, query,
   view mode and selection, and `LibraryUiEvent` carries outcomes that must be shown
   once. Compose reads a single immutable value.
+
+## Ingestion decisions (Prompt 07)
+
+- **No schema change.** The version 1 tables already carry the content hash, private
+  path, type, state and processing job the pipeline needs, so the schema stays at
+  version 1 and DATABASE.md documents the fields instead of adding columns.
+- **Content wins over names.** `FileSignature` reads only the leading bytes and picks
+  the extension, so a renamed executable with a PDF name is rejected. A declared MIME
+  type that contradicts the bytes is rejected too.
+- **Deduplication is by SHA-256.** The hash is computed during the copy and compared
+  under one mutex with the insert, so concurrent imports of the same bytes produce one
+  document and one file. A tombstoned document does not block a reimport.
+- **Failure order is explicit.** A duplicate or failed insert deletes the staged or
+  promoted copy before the result returns, so no orphan file or record survives a
+  recoverable failure.
+- **Work is a thin adapter.** The worker reads only the document id, delegates to
+  `ValidateIngestedDocument` and maps the shared attempt policy to success, retry or
+  failure. It is idempotent because a finished job is not validated again.
+- **One import flow.** The library, the home quick action and shared intents all end
+  in the same `ImportViewModel` and engine. The home action only opens the library
+  with the picker requested.
+
+## Prompt 07 limitations
+
+1. Only PDF, PNG and JPEG are accepted. DOCX, XLSX, PPTX, TXT, Markdown and CSV have
+   `DocType` values but no importer yet.
+2. The worker validates storage integrity only. OCR, text extraction, chunking and
+   embedding arrive with later milestones.
+3. There is no physical delete of a document file yet. Soft delete tombstones the
+   record and the file stays in private storage until a cleanup milestone owns it.
+4. Share intents that arrive while the activity is already running are queued but do
+   not navigate to the library.
+5. The import limit is a fixed 100 MiB per app build. It is configurable in
+   `ImportRules` but there is no settings screen.
 
 ## Prompt 06 limitations
 

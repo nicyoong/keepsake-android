@@ -176,3 +176,27 @@ database as built: tables, indexes, sync metadata and the migration policy.
   confirmation, then reports the outcome as a `LibraryUiEvent`.
 - `DocumentDetailScreen` shows one document with its tags, its metadata and an
   explicit notice when the stored file is not on the device.
+
+### 9.3 Ingestion as built (Prompt 07)
+
+- `:domain` owns the pipeline: `FileSignature` detects PDF, PNG and JPEG from leading
+  bytes, `ImportRules` applies the size limit and MIME agreement, `IngestDocument`
+  stages, hashes, deduplicates and inserts, and `ValidateIngestedDocument` verifies
+  the stored copy. Android types stay in `:features:ingest`.
+- `PrivateDocumentStorage` writes `files/keepsake/staging/{id}.part` while a
+  `StreamingCopy` hashes the stream, then renames it to
+  `files/keepsake/documents/{id}/original.{ext}`. Paths that escape the root are
+  refused, and a failed or cancelled copy is deleted.
+- Duplicate detection compares SHA-256, not the file name, and runs under one mutex
+  with the insert so two simultaneous imports of the same bytes cannot both succeed.
+- `DocumentValidationWorker` is a Hilt `CoroutineWorker` with unique work per
+  document, exponential backoff and a storage-not-low constraint. It reads only the
+  document id from input data, calls the validation use case and returns success,
+  retry or failure from the shared policy.
+- `KeepsakeApplication` supplies the Hilt worker factory and runs
+  `ReconcileIngestion` on a background scope: stale staging files are removed and
+  documents still queued from an interrupted run are scheduled again.
+- The library header opens the system picker for PDFs or images and shows the
+  per-file import sheet. The home quick action navigates to the library with the
+  picker open, and shared content is queued by `MainActivity` and imported by the
+  same view model.
