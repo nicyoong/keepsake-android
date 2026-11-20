@@ -7,6 +7,8 @@ import com.keepsake.domain.ingest.DocumentFileStorage
 import com.keepsake.domain.ingest.IngestDocument
 import com.keepsake.domain.ingest.IngestionScheduler
 import com.keepsake.domain.ingest.ValidateIngestedDocument
+import com.keepsake.feature.ingest.importer.ContentUriImportSources
+import com.keepsake.feature.ingest.importer.ImportSources
 import com.keepsake.feature.ingest.storage.PrivateDocumentStorage
 import com.keepsake.feature.ingest.work.WorkManagerIngestionScheduler
 import dagger.Module
@@ -29,6 +31,11 @@ object IngestionModule {
     @Singleton
     fun provideIngestionScheduler(@ApplicationContext context: Context): IngestionScheduler =
         WorkManagerIngestionScheduler(context)
+
+    @Provides
+    @Singleton
+    fun provideImportSources(@ApplicationContext context: Context): ImportSources =
+        ContentUriImportSources(context.contentResolver)
 
     @Provides
     @Singleton
