@@ -1,0 +1,30 @@
+package com.keepsake.feature.ingest.storage
+
+import java.io.ByteArrayInputStream
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class PrivateDocumentStorageTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val bytes = "%PDF-1.7\nhello".toByteArray()
+    private val storage by lazy { PrivateDocumentStorage(folder.root) }
+    @Test
+    fun `promotion moves the staged copy into its own folder`() = runBlocking {
+        val staged = storage.stage("d1", "pdf", 1_000L, { ByteArrayInputStream(bytes) })
+
+        val path = storage.promote(staged)
+
+        assertEquals("keepsake/documents/d1/original.pdf", path)
+        assertTrue(storage.exists(path))
+        assertFalse(File(folder.root, staged.stagingPath).exists())
+        assertEquals(bytes.toList(), storage.open(path).readBytes().toList())
+    }
+}
