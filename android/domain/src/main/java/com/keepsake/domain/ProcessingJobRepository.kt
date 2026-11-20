@@ -10,6 +10,14 @@ interface ProcessingJobRepository {
 
     suspend fun byId(id: String): ProcessingJob?
 
+    /** Moves a job to a status without counting an attempt. False when it is unknown. */
+    suspend fun updateStatus(
+        id: String,
+        status: ProcessingJobStatus,
+        error: String?,
+        at: Long,
+    ): Boolean
+
     fun observeJobs(documentId: String): Flow<List<ProcessingJob>>
     fun observeByStatus(status: ProcessingJobStatus): Flow<List<ProcessingJob>>
 

@@ -25,6 +25,13 @@ class RoomProcessingJobRepository @Inject constructor(
     override fun observeByStatus(status: ProcessingJobStatus): Flow<List<ProcessingJob>> =
         dao.observeByStatus(status.name).map { jobs -> jobs.map { it.toModel() } }
 
+    override suspend fun updateStatus(
+        id: String,
+        status: ProcessingJobStatus,
+        error: String?,
+        at: Long,
+    ): Boolean = dao.updateStatus(id, status.name, error, at) > 0
+
     override suspend fun recordAttempt(
         id: String,
         status: ProcessingJobStatus,

@@ -28,6 +28,19 @@ class FakeProcessingJobRepository : ProcessingJobRepository {
     override fun observeByStatus(status: ProcessingJobStatus): Flow<List<ProcessingJob>> =
         jobs.map { all -> all.filter { it.status == status } }
 
+    override suspend fun updateStatus(
+        id: String,
+        status: ProcessingJobStatus,
+        error: String?,
+        at: Long,
+    ): Boolean {
+        if (jobs.value.none { it.id == id }) return false
+        jobs.value = jobs.value.map {
+            if (it.id != id) it else it.copy(status = status, lastError = error, updatedAt = at)
+        }
+        return true
+    }
+
     override suspend fun recordAttempt(
         id: String,
         status: ProcessingJobStatus,

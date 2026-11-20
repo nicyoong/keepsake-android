@@ -27,6 +27,17 @@ interface ProcessingJobDao {
     suspend fun countByStatus(status: String): Int
 
     @Query(
+        "UPDATE processing_jobs SET status = :status, lastError = :lastError, " +
+            "updatedAt = :updatedAt WHERE id = :id",
+    )
+    suspend fun updateStatus(
+        id: String,
+        status: String,
+        lastError: String?,
+        updatedAt: Long,
+    ): Int
+
+    @Query(
         "UPDATE processing_jobs SET status = :status, attemptCount = attemptCount + :attempts, " +
             "lastError = :lastError, updatedAt = :updatedAt WHERE id = :id",
     )

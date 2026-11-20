@@ -45,6 +45,19 @@ internal class RoomProcessingJobRepositoryTest {
     }
 
     @Test
+    fun `a status change keeps the attempt count`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        db.processingJobDao().upsert(job("j1", "PARSE", "QUEUED"))
+
+        assertEquals(true, repository.updateStatus("j1", ProcessingJobStatus.SUCCEEDED, null, 8L))
+        val job = repository.byId("j1")!!
+        assertEquals(ProcessingJobStatus.SUCCEEDED, job.status)
+        assertEquals(0, job.attemptCount)
+        assertEquals(8L, job.updatedAt)
+        assertEquals(false, repository.updateStatus("gone", ProcessingJobStatus.FAILED, "x", 9L))
+    }
+
+    @Test
     fun `jobs map to domain types and filter by status`() = runTest {
         db.documentDao().upsert(doc("d1"))
         db.processingJobDao().upsert(job("j2", "EMBED", "RUNNING"))
