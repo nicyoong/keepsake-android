@@ -11,6 +11,7 @@ import com.keepsake.domain.FakeProcessingJobRepository
 import java.security.MessageDigest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,5 +45,48 @@ class ValidateIngestedDocumentTest {
         assertEquals(IngestState.READY, documents.byId("d1")?.state)
         assertEquals(ProcessingJobStatus.SUCCEEDED, jobs.byId("d1-parse")?.status)
         assertEquals(9_000L, documents.byId("d1")?.updatedAt)
+    }
+
+    @Test
+    fun `a missing or changed copy fails the document and its job`() = runTest {
+        documents.seed(
+            Document(
+                id = "d1", contentHash = hash, name = "grant.pdf", type = DocType.PDF,
+                createdAt = 1L, storagePath = "documents/d1/original.pdf",
+            ),
+        )
+        jobs.seed(
+            ProcessingJob(
+                id = "d1-parse", documentId = "d1", type = ProcessingJobType.PARSE,
+                status = ProcessingJobStatus.QUEUED,
+            ),
+        )
+
+        assertFalse(validate("d1"))
+        assertEquals(IngestState.FAILED, documents.byId("d1")?.state)
+        assertEquals(ProcessingJobStatus.FAILED, jobs.byId("d1-parse")?.status)
+        assertEquals("Stored file failed validation", jobs.byId("d1-parse")?.lastError)
+
+        storage.promoted["documents/d1/original.pdf"] = "other".toByteArray()
+        assertFalse(validate("d1"))
+    }
+
+    @Test
+    fun `a finished job is not validated again`() = runTest {
+        documents.seed(
+            Document(
+                id = "d1", contentHash = hash, name = "grant.pdf", type = DocType.PDF,
+                createdAt = 1L, storagePath = "documents/d1/original.pdf",
+            ),
+        )
+        jobs.seed(
+            ProcessingJob(
+                id = "d1-parse", documentId = "d1", type = ProcessingJobType.PARSE,
+                status = ProcessingJobStatus.SUCCEEDED,
+            ),
+        )
+
+        assertTrue(validate("d1"))
+        assertEquals(IngestState.QUEUED, documents.byId("d1")?.state)
     }
 }
