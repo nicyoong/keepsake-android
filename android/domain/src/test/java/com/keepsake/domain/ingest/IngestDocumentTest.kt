@@ -1,6 +1,7 @@
 package com.keepsake.domain.ingest
 
 import com.keepsake.core.model.DocType
+import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.domain.FakeDocumentRepository
 import kotlinx.coroutines.test.runTest
@@ -12,11 +13,12 @@ class IngestDocumentTest {
     private val documents = FakeDocumentRepository()
     private val storage = FakeDocumentFileStorage()
     private val progress = mutableListOf<ImportProgress>()
+    private var ids = 0
     private val ingest = IngestDocument(
         documents = documents,
         storage = storage,
         now = { 1_000L },
-        newId = { "d1" },
+        newId = { "d${++ids}" },
     )
 
     @Test
@@ -30,5 +32,35 @@ class IngestDocumentTest {
         assertEquals(document.contentHash, document.checksum)
         assertTrue(storage.exists(document.storagePath))
         assertEquals(PDF_BYTES.size.toLong(), progress.single().copiedBytes)
+    }
+
+    @Test
+    fun `identical bytes are reported as a duplicate`() = runTest {
+        val hash = "hash-${PDF_BYTES.contentHashCode()}"
+        documents.seed(
+            Document(
+                id = "old", contentHash = hash, name = "grant.pdf", title = "Grant",
+                type = DocType.PDF, createdAt = 1L,
+            ),
+        )
+
+        val duplicate = ingest(TestFile("grant-copy.pdf", PDF_BYTES)) as IngestionResult.Duplicate
+
+        assertEquals("old", duplicate.documentId)
+        assertEquals("Grant", duplicate.title)
+        assertTrue(storage.promoted.isEmpty())
+        assertTrue(storage.staging.isEmpty())
+        assertEquals(1, documents.list().size)
+    }
+
+    @Test
+    fun `the same file name with different bytes is imported`() = runTest {
+        val other = "%PDF-1.7\nother".toByteArray()
+        ingest(TestFile("grant.pdf", other))
+
+        val result = ingest(TestFile("grant.pdf", PDF_BYTES))
+
+        assertTrue(result is IngestionResult.Imported)
+        assertEquals(2, documents.list().size)
     }
 }

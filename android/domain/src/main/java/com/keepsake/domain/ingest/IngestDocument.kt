@@ -39,6 +39,16 @@ class IngestDocument(
             openStream = file::openStream,
             onProgress = { copied -> onProgress(ImportProgress(copied, file.declaredSizeBytes)) },
         )
+        val existing = try {
+            documents.byContentHash(staged.sha256)
+        } catch (e: Exception) {
+            storage.delete(staged.stagingPath)
+            throw IngestionException(IngestionError.DatabaseFailure(e.message ?: "database"), e)
+        }
+        if (existing != null) {
+            storage.delete(staged.stagingPath)
+            return IngestionResult.Duplicate(existing.id, existing.title)
+        }
         val path = storage.promote(staged)
         val at = now()
         val name = ImportNaming.displayName(file.displayName)
