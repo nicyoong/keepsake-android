@@ -39,5 +39,6 @@ dependencies {
     api(libs.androidx.lifecycle.runtime.compose)
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
+    testImplementation(libs.junit)
     testImplementation(libs.mockk)
 }
