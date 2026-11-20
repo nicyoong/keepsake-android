@@ -41,6 +41,12 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE deletedAt IS NULL AND state = :state ORDER BY createdAt DESC")
     fun observeByState(state: String): Flow<List<DocumentEntity>>
 
+    @Query(
+        "SELECT * FROM documents WHERE deletedAt IS NULL AND state = :state " +
+            "ORDER BY createdAt LIMIT :limit",
+    )
+    suspend fun byState(state: String, limit: Int): List<DocumentEntity>
+
     @Query("SELECT * FROM documents WHERE contentHash = :hash AND deletedAt IS NULL LIMIT 1")
     suspend fun activeByContentHash(hash: String): DocumentEntity?
 

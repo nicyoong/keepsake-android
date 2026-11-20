@@ -75,6 +75,10 @@ class LocalDocumentRepository @Inject constructor(
     override suspend fun markState(id: String, state: IngestState, at: Long): Boolean =
         documentDao.updateState(id, state.name, at, SyncStatus.PENDING.name) > 0
 
+    override suspend fun pendingIngest(limit: Int): List<Document> =
+        documentDao.byState(IngestState.QUEUED.name, limit.coerceIn(1, MAX_PAGE_SIZE))
+            .map { it.toModel() }
+
     override suspend fun softDelete(id: String, at: Long): Boolean =
         documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
 

@@ -62,6 +62,10 @@ internal class FakeDocumentRepository : DocumentRepository {
     override suspend fun markState(id: String, state: com.keepsake.core.model.IngestState, at: Long): Boolean =
         update(id) { it.copy(state = state, updatedAt = at) }
 
+    override suspend fun pendingIngest(limit: Int): List<Document> =
+        documents.value.filter { it.state == com.keepsake.core.model.IngestState.QUEUED && it.deletedAt == null }
+            .take(limit)
+
     override suspend fun softDelete(id: String, at: Long): Boolean = update(id) { it.copy(deletedAt = at) }
 
     override suspend fun softDeleteMany(ids: List<String>, at: Long): Int =

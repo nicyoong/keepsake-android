@@ -19,6 +19,9 @@ interface DocumentRepository {
     /** Moves an active document to a new ingestion state. False when it is unknown. */
     suspend fun markState(id: String, state: IngestState, at: Long): Boolean
 
+    /** Active documents still waiting for their first processing stage. */
+    suspend fun pendingIngest(limit: Int = 100): List<Document>
+
     /** Documents that are not tombstoned, newest first. */
     fun observeActive(): Flow<List<Document>>
 

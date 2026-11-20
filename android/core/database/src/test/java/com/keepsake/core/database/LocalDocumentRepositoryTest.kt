@@ -114,6 +114,15 @@ internal class LocalDocumentRepositoryTest {
     }
 
     @Test
+    fun `queued documents are listed for recovery`() = runTest {
+        db.documentDao().upsertAll(
+            listOf(doc("d1"), doc("d2").copy(state = "READY"), doc("d3").copy(deletedAt = 5L)),
+        )
+
+        assertEquals(listOf("d1"), repository.pendingIngest().map { it.id })
+    }
+
+    @Test
     fun `metadata updates mark the document pending and bump its version`() = runTest {
         db.documentDao().upsert(doc("d1"))
 
