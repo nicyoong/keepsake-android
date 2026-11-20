@@ -29,6 +29,22 @@ internal class RoomProcessingJobRepositoryTest {
     fun tearDown() = db.close()
 
     @Test
+    fun `a job is created once and read back by id`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        val model = com.keepsake.core.model.ProcessingJob(
+            id = "j1",
+            documentId = "d1",
+            type = ProcessingJobType.PARSE,
+            status = ProcessingJobStatus.QUEUED,
+        )
+
+        assertEquals(true, repository.create(model))
+        assertEquals(false, repository.create(model))
+        assertEquals(ProcessingJobType.PARSE, repository.byId("j1")?.type)
+        assertEquals(1, db.processingJobDao().countByStatus("QUEUED"))
+    }
+
+    @Test
     fun `jobs map to domain types and filter by status`() = runTest {
         db.documentDao().upsert(doc("d1"))
         db.processingJobDao().upsert(job("j2", "EMBED", "RUNNING"))

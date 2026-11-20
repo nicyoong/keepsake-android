@@ -14,6 +14,11 @@ class RoomProcessingJobRepository @Inject constructor(
     private val dao: ProcessingJobDao,
 ) : ProcessingJobRepository {
 
+    override suspend fun create(job: ProcessingJob): Boolean =
+        dao.insertIfAbsent(job.toEntity()) != -1L
+
+    override suspend fun byId(id: String): ProcessingJob? = dao.byId(id)?.toModel()
+
     override fun observeJobs(documentId: String): Flow<List<ProcessingJob>> =
         dao.observeForDocument(documentId).map { jobs -> jobs.map { it.toModel() } }
 
@@ -27,6 +32,18 @@ class RoomProcessingJobRepository @Inject constructor(
         at: Long,
     ): Boolean = dao.recordAttempt(id, status.name, 1, error, at) > 0
 }
+
+private fun ProcessingJob.toEntity(): ProcessingJobEntity = ProcessingJobEntity(
+    id = id,
+    documentId = documentId,
+    jobType = type.name,
+    status = status.name,
+    attemptCount = attemptCount,
+    maxAttempts = maxAttempts,
+    lastError = lastError,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+)
 
 private fun ProcessingJobEntity.toModel(): ProcessingJob = ProcessingJob(
     id = id,

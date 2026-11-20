@@ -11,6 +11,9 @@ interface ProcessingJobDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: ProcessingJobEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(entity: ProcessingJobEntity): Long
+
     @Query("SELECT * FROM processing_jobs WHERE id = :id")
     suspend fun byId(id: String): ProcessingJobEntity?
 

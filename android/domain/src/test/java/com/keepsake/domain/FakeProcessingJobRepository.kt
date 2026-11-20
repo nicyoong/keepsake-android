@@ -14,6 +14,14 @@ class FakeProcessingJobRepository : ProcessingJobRepository {
         jobs.value = entries.toList()
     }
 
+    override suspend fun create(job: ProcessingJob): Boolean {
+        if (jobs.value.any { it.id == job.id }) return false
+        jobs.value = jobs.value + job
+        return true
+    }
+
+    override suspend fun byId(id: String): ProcessingJob? = jobs.value.firstOrNull { it.id == id }
+
     override fun observeJobs(documentId: String): Flow<List<ProcessingJob>> =
         jobs.map { all -> all.filter { it.documentId == documentId } }
 
