@@ -20,14 +20,14 @@ class IngestDocument(
     private val rules: ImportRules = ImportRules(),
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { Ulid.new() },
-) {
+) : DocumentImporter {
     private val commitLock = Mutex()
 
-    suspend operator fun invoke(
+    override suspend fun import(
         file: ImportableFile,
-        onProgress: (ImportProgress) -> Unit = {},
+        onProgress: (ImportProgress) -> Unit,
     ): IngestionResult = try {
-        import(file, onProgress)
+        perform(file, onProgress)
     } catch (e: CancellationException) {
         throw e
     } catch (e: IngestionException) {
@@ -36,7 +36,7 @@ class IngestDocument(
         IngestionResult.Rejected(IngestionError.StorageFailure(e.message ?: "storage"))
     }
 
-    private suspend fun import(
+    private suspend fun perform(
         file: ImportableFile,
         onProgress: (ImportProgress) -> Unit,
     ): IngestionResult {
