@@ -64,7 +64,15 @@ class IngestDocument(
             storage.delete(staged.stagingPath)
             return IngestionResult.Duplicate(existing.id, existing.title)
         }
-        val path = storage.promote(staged)
+        val path = try {
+            storage.promote(staged)
+        } catch (e: CancellationException) {
+            storage.delete(staged.stagingPath)
+            throw e
+        } catch (e: Exception) {
+            storage.delete(staged.stagingPath)
+            throw IngestionException(IngestionError.StorageFailure(e.message ?: "storage"), e)
+        }
         val at = now()
         val name = ImportNaming.displayName(rawName)
         val document = Document(
@@ -81,7 +89,13 @@ class IngestDocument(
             createdAt = at,
             updatedAt = at,
         )
-        if (!documents.create(document)) {
+        val created = try {
+            documents.create(document)
+        } catch (e: Exception) {
+            storage.delete(path)
+            throw IngestionException(IngestionError.DatabaseFailure(e.message ?: "database"), e)
+        }
+        if (!created) {
             storage.delete(path)
             throw IngestionException(IngestionError.DatabaseFailure("document id already exists"))
         }

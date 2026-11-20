@@ -68,6 +68,39 @@ class IngestDocumentTest {
     }
 
     @Test
+    fun `an unsupported file is rejected before it is copied`() = runTest {
+        val result = ingest(TestFile("notes.txt", "hello".toByteArray(), "text/plain"))
+
+        assertTrue((result as IngestionResult.Rejected).error is IngestionError.UnsupportedFormat)
+        assertTrue(storage.staging.isEmpty())
+        assertTrue(storage.promoted.isEmpty())
+        assertTrue(documents.list().isEmpty())
+    }
+
+    @Test
+    fun `a failed move leaves no file and no record`() = runTest {
+        storage.failPromote = true
+
+        val result = ingest(TestFile("grant.pdf", PDF_BYTES))
+
+        assertTrue((result as IngestionResult.Rejected).error is IngestionError.StorageFailure)
+        assertTrue(storage.staging.isEmpty())
+        assertTrue(storage.promoted.isEmpty())
+        assertTrue(documents.list().isEmpty())
+    }
+
+    @Test
+    fun `a failed insert removes the promoted file`() = runTest {
+        documents.failCreate = true
+
+        val result = ingest(TestFile("grant.pdf", PDF_BYTES))
+
+        assertTrue((result as IngestionResult.Rejected).error is IngestionError.DatabaseFailure)
+        assertTrue(storage.promoted.isEmpty())
+        assertTrue(documents.list().isEmpty())
+    }
+
+    @Test
     fun `concurrent imports of the same bytes store one document`() = runTest {
         val results = listOf(
             async(Dispatchers.Default) { ingest(TestFile("a.pdf", PDF_BYTES)) },

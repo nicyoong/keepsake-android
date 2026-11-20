@@ -31,7 +31,10 @@ internal class FakeDocumentRepository : DocumentRepository {
     override suspend fun byContentHash(hash: String): Document? =
         documents.value.firstOrNull { it.contentHash == hash && it.deletedAt == null }
 
+    var failCreate = false
+
     override suspend fun create(document: Document): Boolean {
+        if (failCreate) throw IllegalStateException("database unavailable")
         if (documents.value.any { it.id == document.id }) return false
         documents.value = documents.value + document
         return true
