@@ -4,6 +4,9 @@ import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.domain.FakeDocumentRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -62,5 +65,18 @@ class IngestDocumentTest {
 
         assertTrue(result is IngestionResult.Imported)
         assertEquals(2, documents.list().size)
+    }
+
+    @Test
+    fun `concurrent imports of the same bytes store one document`() = runTest {
+        val results = listOf(
+            async(Dispatchers.Default) { ingest(TestFile("a.pdf", PDF_BYTES)) },
+            async(Dispatchers.Default) { ingest(TestFile("b.pdf", PDF_BYTES)) },
+        ).awaitAll()
+
+        assertEquals(1, results.count { it is IngestionResult.Imported })
+        assertEquals(1, results.count { it is IngestionResult.Duplicate })
+        assertEquals(1, documents.list().size)
+        assertEquals(1, storage.promoted.size)
     }
 }

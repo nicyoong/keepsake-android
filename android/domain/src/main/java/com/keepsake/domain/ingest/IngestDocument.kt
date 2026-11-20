@@ -5,6 +5,9 @@ import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.domain.DocumentRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 class IngestDocument(
     private val documents: DocumentRepository,
     private val storage: DocumentFileStorage,
@@ -12,6 +15,8 @@ class IngestDocument(
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { Ulid.new() },
 ) {
+    private val commitLock = Mutex()
+
     suspend operator fun invoke(
         file: ImportableFile,
         onProgress: (ImportProgress) -> Unit = {},
@@ -39,6 +44,16 @@ class IngestDocument(
             openStream = file::openStream,
             onProgress = { copied -> onProgress(ImportProgress(copied, file.declaredSizeBytes)) },
         )
+        return commitLock.withLock { commit(documentId, staged, detected, file.displayName) }
+    }
+
+    /** Runs the duplicate check, move and insert as one serialized step. */
+    private suspend fun commit(
+        documentId: String,
+        staged: StagedFile,
+        detected: DetectedFormat,
+        rawName: String,
+    ): IngestionResult {
         val existing = try {
             documents.byContentHash(staged.sha256)
         } catch (e: Exception) {
@@ -51,7 +66,7 @@ class IngestDocument(
         }
         val path = storage.promote(staged)
         val at = now()
-        val name = ImportNaming.displayName(file.displayName)
+        val name = ImportNaming.displayName(rawName)
         val document = Document(
             id = documentId,
             contentHash = staged.sha256,
