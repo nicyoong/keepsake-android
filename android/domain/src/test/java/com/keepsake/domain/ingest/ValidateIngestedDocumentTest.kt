@@ -1,0 +1,48 @@
+package com.keepsake.domain.ingest
+
+import com.keepsake.core.model.DocType
+import com.keepsake.core.model.Document
+import com.keepsake.core.model.IngestState
+import com.keepsake.core.model.ProcessingJob
+import com.keepsake.core.model.ProcessingJobStatus
+import com.keepsake.core.model.ProcessingJobType
+import com.keepsake.domain.FakeDocumentRepository
+import com.keepsake.domain.FakeProcessingJobRepository
+import java.security.MessageDigest
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ValidateIngestedDocumentTest {
+    private val documents = FakeDocumentRepository()
+    private val jobs = FakeProcessingJobRepository()
+    private val storage = FakeDocumentFileStorage()
+    private val validate = ValidateIngestedDocument(documents, jobs, storage, now = { 9_000L })
+    private val bytes = "%PDF-1.7\nbody".toByteArray()
+    private val hash = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun `a matching copy becomes ready and its job succeeds`() = runTest {
+        documents.seed(
+            Document(
+                id = "d1", contentHash = hash, name = "grant.pdf", type = DocType.PDF,
+                createdAt = 1L, storagePath = "documents/d1/original.pdf",
+            ),
+        )
+        jobs.seed(
+            ProcessingJob(
+                id = "d1-parse", documentId = "d1", type = ProcessingJobType.PARSE,
+                status = ProcessingJobStatus.QUEUED,
+            ),
+        )
+        storage.promoted["documents/d1/original.pdf"] = bytes
+
+        assertTrue(validate("d1"))
+
+        assertEquals(IngestState.READY, documents.byId("d1")?.state)
+        assertEquals(ProcessingJobStatus.SUCCEEDED, jobs.byId("d1-parse")?.status)
+        assertEquals(9_000L, documents.byId("d1")?.updatedAt)
+    }
+}
