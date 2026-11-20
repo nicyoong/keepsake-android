@@ -7,6 +7,7 @@ import com.keepsake.domain.ingest.DocumentFileStorage
 import com.keepsake.domain.ingest.DocumentImporter
 import com.keepsake.domain.ingest.IngestDocument
 import com.keepsake.domain.ingest.IngestionScheduler
+import com.keepsake.domain.ingest.ReconcileIngestion
 import com.keepsake.domain.ingest.ValidateIngestedDocument
 import com.keepsake.feature.ingest.importer.ContentUriImportSources
 import com.keepsake.feature.ingest.importer.ImportSources
@@ -50,6 +51,14 @@ object IngestionModule {
     @Provides
     @Singleton
     fun provideDocumentImporter(ingest: IngestDocument): DocumentImporter = ingest
+
+    @Provides
+    @Singleton
+    fun provideReconcileIngestion(
+        storage: DocumentFileStorage,
+        documents: DocumentRepository,
+        scheduler: IngestionScheduler,
+    ): ReconcileIngestion = ReconcileIngestion(storage, documents, scheduler)
 
     @Provides
     @Singleton
