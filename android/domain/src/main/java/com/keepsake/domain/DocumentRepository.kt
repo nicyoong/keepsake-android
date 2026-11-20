@@ -1,6 +1,7 @@
 package com.keepsake.domain
 
 import com.keepsake.core.model.Document
+import com.keepsake.core.model.IngestState
 import com.keepsake.domain.library.LibraryQuery
 import kotlinx.coroutines.flow.Flow
 
@@ -14,6 +15,9 @@ interface DocumentRepository {
 
     /** Stores a fully described document once. False when the id is already stored. */
     suspend fun create(document: Document): Boolean
+
+    /** Moves an active document to a new ingestion state. False when it is unknown. */
+    suspend fun markState(id: String, state: IngestState, at: Long): Boolean
 
     /** Documents that are not tombstoned, newest first. */
     fun observeActive(): Flow<List<Document>>

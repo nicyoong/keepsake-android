@@ -101,6 +101,19 @@ internal class LocalDocumentRepositoryTest {
     }
 
     @Test
+    fun `a state change bumps the version and ignores tombstones`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+
+        assertEquals(true, repository.markState("d1", IngestState.READY, 9_000L))
+        assertEquals(IngestState.READY, repository.byId("d1")?.state)
+        assertEquals(2L, repository.byId("d1")?.version)
+        assertEquals(false, repository.markState("missing", IngestState.READY, 9_000L))
+
+        repository.softDelete("d1", 10_000L)
+        assertEquals(false, repository.markState("d1", IngestState.FAILED, 11_000L))
+    }
+
+    @Test
     fun `metadata updates mark the document pending and bump its version`() = runTest {
         db.documentDao().upsert(doc("d1"))
 

@@ -108,6 +108,18 @@ interface DocumentDao {
     suspend fun softDeleteMany(ids: List<String>, deletedAt: Long, syncStatus: String): Int
 
     @Query(
+        "UPDATE documents SET state = :state, updatedAt = :updatedAt, " +
+            "syncStatus = :syncStatus, version = version + 1 " +
+            "WHERE id = :id AND deletedAt IS NULL",
+    )
+    suspend fun updateState(
+        id: String,
+        state: String,
+        updatedAt: Long,
+        syncStatus: String,
+    ): Int
+
+    @Query(
         "UPDATE documents SET title = :title, summary = :summary, updatedAt = :updatedAt, " +
             "syncStatus = :syncStatus, version = version + 1 WHERE id = :id",
     )

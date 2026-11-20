@@ -56,6 +56,9 @@ internal class FakeDocumentRepository : DocumentRepository {
     override fun observeLibraryCount(query: LibraryQuery): Flow<Int> =
         documents.map { all -> all.count { it.deletedAt == null && query.matches(it) } }
 
+    override suspend fun markState(id: String, state: com.keepsake.core.model.IngestState, at: Long): Boolean =
+        update(id) { it.copy(state = state, updatedAt = at) }
+
     override suspend fun softDelete(id: String, at: Long): Boolean = update(id) { it.copy(deletedAt = at) }
 
     override suspend fun softDeleteMany(ids: List<String>, at: Long): Int =
