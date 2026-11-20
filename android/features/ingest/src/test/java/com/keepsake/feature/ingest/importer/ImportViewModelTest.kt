@@ -25,7 +25,8 @@ import org.junit.Test
 class ImportViewModelTest {
     private val importer = RecordingImporter()
     private val sources = MapSources()
-    private val viewModel by lazy { ImportViewModel(importer, sources) }
+    private val shared = SharedImportQueue()
+    private val viewModel by lazy { ImportViewModel(importer, sources, shared) }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -60,6 +61,19 @@ class ImportViewModelTest {
 
         assertEquals(ImportStatus.FAILED, viewModel.uiState.value.items[0].status)
         assertEquals(ImportStatus.IMPORTED, viewModel.uiState.value.items[1].status)
+    }
+
+    @Test
+    fun `shared content is imported once`() = runTest {
+        sources.byUri["a"] = Source("a.pdf")
+        shared.offer(listOf("a"))
+
+        viewModel.importShared()
+        viewModel.importShared()
+
+        assertEquals(1, viewModel.uiState.value.items.size)
+        assertEquals(ImportStatus.IMPORTED, viewModel.uiState.value.items.single().status)
+        assertEquals(false, shared.hasPending())
     }
 
     @Test

@@ -25,6 +25,7 @@ interface ImportSources {
 class ImportViewModel @Inject constructor(
     private val importer: DocumentImporter,
     private val sources: ImportSources,
+    private val sharedImports: SharedImportQueue,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ImportUiState())
@@ -45,6 +46,11 @@ class ImportViewModel @Inject constructor(
                 _uiState.update { it.copy(isRunning = false) }
             }
         }
+    }
+
+    /** Imports content another application shared with Keepsake. */
+    fun importShared() {
+        startImport(sharedImports.take())
     }
 
     fun cancel() {

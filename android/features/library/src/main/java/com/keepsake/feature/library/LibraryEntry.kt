@@ -52,6 +52,8 @@ fun LibraryEntry(
         picker.launch(mimeTypes)
     }
 
+    LaunchedEffect(Unit) { importViewModel.importShared() }
+
     LaunchedEffect(openImport) {
         if (openImport && !requestedImport) {
             requestedImport = true
