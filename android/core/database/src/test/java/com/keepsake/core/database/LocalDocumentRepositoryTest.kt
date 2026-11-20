@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.keepsake.core.model.DocType
+import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.core.model.SyncStatus
 import com.keepsake.domain.library.LibraryFilter
@@ -90,6 +91,16 @@ internal class LocalDocumentRepositoryTest {
     }
 
     @Test
+    fun `create stores a described document once`() = runTest {
+        val document = doc("d1").toModelForTest()
+
+        assertEquals(true, repository.create(document))
+        assertEquals(false, repository.create(document))
+        assertEquals(listOf("d1"), repository.observeActive().first().map { it.id })
+        assertEquals("hash-d1", repository.byId("d1")?.contentHash)
+    }
+
+    @Test
     fun `metadata updates mark the document pending and bump its version`() = runTest {
         db.documentDao().upsert(doc("d1"))
 
@@ -133,4 +144,17 @@ internal class LocalDocumentRepositoryTest {
         )
         assertEquals(0, repository.softDeleteMany(emptyList(), 9_000L))
     }
+
+    private fun DocumentEntity.toModelForTest(): Document = Document(
+        id = id,
+        contentHash = contentHash,
+        name = name,
+        title = title,
+        mimeType = mimeType,
+        fileSize = fileSize,
+        storagePath = storagePath,
+        type = DocType.valueOf(type),
+        state = IngestState.valueOf(state),
+        createdAt = createdAt,
+    )
 }

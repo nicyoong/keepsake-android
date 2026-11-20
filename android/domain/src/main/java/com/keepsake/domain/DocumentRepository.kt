@@ -12,6 +12,9 @@ interface DocumentRepository {
     /** The active document whose content hash matches, or null when none is stored. */
     suspend fun byContentHash(hash: String): Document?
 
+    /** Stores a fully described document once. False when the id is already stored. */
+    suspend fun create(document: Document): Boolean
+
     /** Documents that are not tombstoned, newest first. */
     fun observeActive(): Flow<List<Document>>
 
