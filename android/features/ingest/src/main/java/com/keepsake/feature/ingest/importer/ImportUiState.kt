@@ -1,4 +1,4 @@
-package com.keepsake.feature.ingest.import
+package com.keepsake.feature.ingest.importer
 
 import com.keepsake.domain.ingest.ImportProgress
 import com.keepsake.domain.ingest.IngestionError
