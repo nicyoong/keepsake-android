@@ -3,7 +3,10 @@ package com.keepsake.domain.ingest
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
+import com.keepsake.core.model.ProcessingJobStatus
+import com.keepsake.core.model.ProcessingJobType
 import com.keepsake.domain.FakeDocumentRepository
+import com.keepsake.domain.FakeProcessingJobRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -15,11 +18,15 @@ import org.junit.Test
 class IngestDocumentTest {
     private val documents = FakeDocumentRepository()
     private val storage = FakeDocumentFileStorage()
+    private val jobs = FakeProcessingJobRepository()
+    private val scheduler = FakeIngestionScheduler()
     private val progress = mutableListOf<ImportProgress>()
     private var ids = 0
     private val ingest = IngestDocument(
         documents = documents,
         storage = storage,
+        jobs = jobs,
+        scheduler = scheduler,
         now = { 1_000L },
         newId = { "d${++ids}" },
     )
@@ -35,6 +42,10 @@ class IngestDocumentTest {
         assertEquals(document.contentHash, document.checksum)
         assertTrue(storage.exists(document.storagePath))
         assertEquals(PDF_BYTES.size.toLong(), progress.single().copiedBytes)
+        val job = jobs.byId("d1-parse")!!
+        assertEquals(ProcessingJobType.PARSE, job.type)
+        assertEquals(ProcessingJobStatus.QUEUED, job.status)
+        assertEquals(listOf("d1"), scheduler.scheduled)
     }
 
     @Test

@@ -3,7 +3,11 @@ package com.keepsake.domain.ingest
 import com.keepsake.core.common.Ulid
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
+import com.keepsake.core.model.ProcessingJob
+import com.keepsake.core.model.ProcessingJobStatus
+import com.keepsake.core.model.ProcessingJobType
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.ProcessingJobRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -11,6 +15,8 @@ import kotlinx.coroutines.sync.withLock
 class IngestDocument(
     private val documents: DocumentRepository,
     private val storage: DocumentFileStorage,
+    private val jobs: ProcessingJobRepository,
+    private val scheduler: IngestionScheduler,
     private val rules: ImportRules = ImportRules(),
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { Ulid.new() },
@@ -99,6 +105,28 @@ class IngestDocument(
             storage.delete(path)
             throw IngestionException(IngestionError.DatabaseFailure("document id already exists"))
         }
+        schedule(documentId, at)
         return IngestionResult.Imported(document)
+    }
+
+    /** Stores the job row first, then asks for worker execution. */
+    private suspend fun schedule(documentId: String, at: Long) {
+        try {
+            jobs.create(
+                ProcessingJob(
+                    id = "$documentId-parse",
+                    documentId = documentId,
+                    type = ProcessingJobType.PARSE,
+                    status = ProcessingJobStatus.QUEUED,
+                    createdAt = at,
+                    updatedAt = at,
+                ),
+            )
+            scheduler.schedule(documentId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The document is safely stored; reconciliation schedules queued work later.
+        }
     }
 }
