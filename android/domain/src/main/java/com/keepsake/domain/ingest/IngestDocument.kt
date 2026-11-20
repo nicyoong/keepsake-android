@@ -23,6 +23,11 @@ class IngestDocument(
 ) : DocumentImporter {
     private val commitLock = Mutex()
 
+    suspend operator fun invoke(
+        file: ImportableFile,
+        onProgress: (ImportProgress) -> Unit = {},
+    ): IngestionResult = import(file, onProgress)
+
     override suspend fun import(
         file: ImportableFile,
         onProgress: (ImportProgress) -> Unit,
