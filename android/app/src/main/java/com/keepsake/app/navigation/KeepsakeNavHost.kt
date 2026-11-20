@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.keepsake.app.home.HomeEntry
 import com.keepsake.feature.library.LibraryEntry
 import com.keepsake.feature.library.detail.DocumentDetailEntry
@@ -24,8 +25,8 @@ fun KeepsakeNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     startDestination: Any = TopDestination.start.route,
-    library: @Composable (onOpenDocument: (String) -> Unit) -> Unit = { open ->
-        LibraryEntry(onOpenDocument = open)
+    library: @Composable (openImport: Boolean, onOpenDocument: (String) -> Unit) -> Unit = { openImport, open ->
+        LibraryEntry(onOpenDocument = open, openImport = openImport)
     },
     documentDetail: @Composable (onBack: () -> Unit) -> Unit = { back ->
         DocumentDetailEntry(onBack = back)
@@ -43,10 +44,14 @@ fun KeepsakeNavHost(
             modifier = Modifier.padding(padding),
         ) {
             composable<HomeRoute> {
-                HomeEntry(onSearch = { navController.navigateToTopLevel(TopDestination.Search) })
+                HomeEntry(
+                    onSearch = { navController.navigateToTopLevel(TopDestination.Search) },
+                    onImport = { navController.navigate(LibraryRoute(openImport = true)) },
+                )
             }
-            composable<LibraryRoute> {
-                library { id -> navController.navigate(DocumentDetailRoute(id)) }
+            composable<LibraryRoute> { entry ->
+                val openImport = entry.toRoute<LibraryRoute>().openImport
+                library(openImport) { id -> navController.navigate(DocumentDetailRoute(id)) }
             }
             composable<DocumentDetailRoute> {
                 documentDetail { navController.popBackStack() }

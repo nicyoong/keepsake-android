@@ -6,8 +6,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeRoute
 
+/** The library, optionally opening the import picker when it starts. */
 @Serializable
-data object LibraryRoute
+data class LibraryRoute(val openImport: Boolean = false)
 
 @Serializable
 data object SearchRoute

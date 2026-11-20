@@ -23,6 +23,7 @@ import com.keepsake.core.ui.components.KeepsakeSectionHeader
 fun HomeScreen(
     state: HomeUiState,
     onSearch: () -> Unit,
+    onImport: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -37,7 +38,7 @@ fun HomeScreen(
             HomeHeader(greeting = state.greeting)
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMd)) {
                 KeepsakeSectionHeader(title = "Quick actions")
-                HomeQuickActions(onSearch = onSearch)
+                HomeQuickActions(onSearch = onSearch, onImport = onImport)
             }
             HomeActivitySection(state)
             HomeOverview(state)
@@ -49,9 +50,10 @@ fun HomeScreen(
 @Composable
 fun HomeEntry(
     onSearch: () -> Unit,
+    onImport: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state = state, onSearch = onSearch, modifier = modifier)
+    HomeScreen(state = state, onSearch = onSearch, onImport = onImport, modifier = modifier)
 }

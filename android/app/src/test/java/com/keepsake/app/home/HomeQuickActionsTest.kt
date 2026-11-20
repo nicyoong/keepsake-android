@@ -22,14 +22,27 @@ class HomeQuickActionsTest {
     val compose = createComposeRule()
 
     @Test
-    fun importAndCaptureAreExplicitlyUnavailable() {
+    fun captureIsExplicitlyUnavailable() {
         compose.setContent {
             KeepsakeTheme(darkTheme = false) { HomeQuickActions(onSearch = {}) }
         }
 
-        compose.onNodeWithText("Import").assertIsNotEnabled()
         compose.onNodeWithText("Capture").assertIsNotEnabled()
-        compose.onAllNodesWithText("Coming soon").assertCountEquals(2)
+        compose.onAllNodesWithText("Coming soon").assertCountEquals(1)
+    }
+
+    @Test
+    fun importOpensTheSameImportFlow() {
+        var imported = false
+        compose.setContent {
+            KeepsakeTheme(darkTheme = false) {
+                HomeQuickActions(onSearch = {}, onImport = { imported = true })
+            }
+        }
+
+        compose.onNodeWithText("Import").performClick()
+
+        assertTrue(imported)
     }
 
     @Test

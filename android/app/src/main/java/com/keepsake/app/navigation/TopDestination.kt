@@ -15,7 +15,7 @@ enum class TopDestination(
 ) {
     Home(HomeRoute, "Home", KeepsakeIcons.HomeSelected, KeepsakeIcons.Home),
     Library(
-        LibraryRoute,
+        LibraryRoute(),
         "Library",
         KeepsakeIcons.LibrarySelected,
         KeepsakeIcons.Library,

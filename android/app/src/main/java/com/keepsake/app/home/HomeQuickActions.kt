@@ -9,11 +9,15 @@ import com.keepsake.core.ui.Dimens
 import com.keepsake.core.ui.KeepsakeIcons
 
 /**
- * The capture entry points. Import and capture have no feature yet, so they are
- * disabled and labelled instead of silently doing nothing.
+ * The capture entry points. Import opens the library import flow; capture has no
+ * feature yet, so it is disabled and labelled instead of silently doing nothing.
  */
 @Composable
-fun HomeQuickActions(onSearch: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeQuickActions(
+    onSearch: () -> Unit,
+    onImport: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMd),
@@ -21,8 +25,8 @@ fun HomeQuickActions(onSearch: () -> Unit, modifier: Modifier = Modifier) {
         QuickActionTile(
             icon = KeepsakeIcons.Document,
             title = "Import",
-            enabled = false,
-            onClick = {},
+            enabled = true,
+            onClick = onImport,
             modifier = Modifier.weight(1f),
         )
         QuickActionTile(

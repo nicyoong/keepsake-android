@@ -32,7 +32,7 @@ class KeepsakeNavHostTest {
     fun switchesBetweenPrimaryDestinations() {
         compose.setContent {
             KeepsakeTheme(darkTheme = false) {
-                KeepsakeNavHost(startDestination = LibraryRoute, library = { LibrarySlot(it) })
+                KeepsakeNavHost(startDestination = LibraryRoute(), library = { _, open -> LibrarySlot(open) })
             }
         }
 
@@ -51,8 +51,8 @@ class KeepsakeNavHostTest {
         compose.setContent {
             KeepsakeTheme(darkTheme = false) {
                 KeepsakeNavHost(
-                    startDestination = LibraryRoute,
-                    library = { LibrarySlot(it) },
+                    startDestination = LibraryRoute(),
+                    library = { _, open -> LibrarySlot(open) },
                     documentDetail = { back ->
                         TextButton(onClick = back) { Text("Back to library") }
                     },
@@ -70,7 +70,7 @@ class KeepsakeNavHostTest {
     fun backReturnsToThePreviousDestination() {
         compose.setContent {
             KeepsakeTheme(darkTheme = true) {
-                KeepsakeNavHost(startDestination = LibraryRoute, library = { LibrarySlot(it) })
+                KeepsakeNavHost(startDestination = LibraryRoute(), library = { _, open -> LibrarySlot(open) })
             }
         }
         compose.onNodeWithText("Search").performClick()
