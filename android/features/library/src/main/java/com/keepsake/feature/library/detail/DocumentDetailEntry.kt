@@ -24,6 +24,7 @@ fun DocumentDetailEntry(
         state = state,
         onBack = onBack,
         onDelete = viewModel::delete,
+        onRetry = viewModel::retry,
         modifier = modifier,
     )
 }

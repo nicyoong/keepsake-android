@@ -1,17 +1,26 @@
 package com.keepsake.feature.library.detail
 
+import com.keepsake.core.model.Chunk
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.Tag
+import com.keepsake.domain.processing.PageText
 
 data class DocumentDetailUiState(
     val document: Document? = null,
     val tags: List<Tag> = emptyList(),
+    val pages: List<PageText> = emptyList(),
+    val chunks: List<Chunk> = emptyList(),
+    val processing: ProcessingUiState? = null,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
+    val isRetrying: Boolean = false,
 ) {
     val isMissing: Boolean
         get() = !isLoading && errorMessage == null && document == null
 
     val isFileUnavailable: Boolean
         get() = document != null && document.storagePath.isBlank()
+
+    val extractedPageCount: Int
+        get() = pages.count { it.text.isNotBlank() }
 }

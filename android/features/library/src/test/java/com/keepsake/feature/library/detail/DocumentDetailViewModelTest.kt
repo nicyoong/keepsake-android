@@ -1,14 +1,24 @@
 package com.keepsake.feature.library.detail
 
 import androidx.lifecycle.SavedStateHandle
+import com.keepsake.core.model.Chunk
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
+import com.keepsake.core.model.ProcessingJob
+import com.keepsake.core.model.ProcessingJobStatus
+import com.keepsake.core.model.ProcessingJobType
 import com.keepsake.core.model.Tag
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.ProcessingJobRepository
 import com.keepsake.domain.TagRepository
+import com.keepsake.domain.processing.ExtractionRepository
+import com.keepsake.domain.processing.PageText
+import com.keepsake.domain.processing.RetryProcessing
+import com.keepsake.domain.processing.TextSource
 import com.keepsake.domain.usecase.DeleteDocument
 import com.keepsake.domain.usecase.GetDocumentById
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -17,7 +27,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -25,25 +37,38 @@ class DocumentDetailViewModelTest {
 
     private val store = mockk<DocumentRepository>()
     private val tags = mockk<TagRepository>()
+    private val extractions = mockk<ExtractionRepository>()
+    private val jobs = mockk<ProcessingJobRepository>()
+    private val retryProcessing = mockk<RetryProcessing>()
 
     private fun viewModel() = DocumentDetailViewModel(
         SavedStateHandle(mapOf(ARGUMENT_ID to "d1")),
         GetDocumentById(store),
         DeleteDocument(store),
         tags,
+        extractions,
+        jobs,
+        retryProcessing,
     )
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        coEvery { tags.observeTagsForDocument("d1") } returns flowOf(listOf(Tag("t1", "rent")))
+        coEvery { extractions.observePages("d1") } returns flowOf(emptyList())
+        coEvery { extractions.observeChunks("d1") } returns flowOf(emptyList())
+        coEvery { jobs.observeJobs("d1") } returns flowOf(emptyList())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
     fun `a stored document is shown`() = runTest {
         val document = Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
         coEvery { store.byId("d1") } returns document
-
-        coEvery { tags.observeTagsForDocument("d1") } returns flowOf(listOf(Tag("t1", "rent")))
 
         val state = viewModel().uiState.first { !it.isLoading }
 
@@ -52,11 +77,50 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `extracted pages and their chunks are exposed`() = runTest {
+        coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
+        coEvery { extractions.observePages("d1") } returns flowOf(
+            listOf(PageText(1, "Lease text", TextSource.EMBEDDED)),
+        )
+        coEvery { extractions.observeChunks("d1") } returns flowOf(
+            listOf(Chunk("c1", "d1", 0, 1, null, "Lease text", 0, 10, null, 1L)),
+        )
+
+        val state = viewModel().uiState.first { it.pages.isNotEmpty() }
+
+        assertEquals("Lease text", state.pages.single().text)
+        assertEquals(1, state.chunks.size)
+        assertEquals(1, state.extractedPageCount)
+    }
+
+    @Test
+    fun `a failed job offers a retry`() = runTest {
+        coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
+        coEvery { jobs.observeJobs("d1") } returns flowOf(
+            listOf(
+                ProcessingJob(
+                    id = "d1-extract", documentId = "d1", type = ProcessingJobType.EXTRACT,
+                    status = ProcessingJobStatus.FAILED, stage = "FAILED",
+                    lastError = "bad xref", errorCategory = "CORRUPT_DOCUMENT",
+                ),
+            ),
+        )
+        coEvery { retryProcessing("d1") } returns true
+
+        val viewModel = viewModel()
+        val state = viewModel.uiState.first { it.processing != null }
+        assertTrue(state.processing!!.canRetry)
+        assertEquals("bad xref", state.processing.error)
+
+        viewModel.retry()
+
+        coVerify { retryProcessing("d1") }
+    }
+
+    @Test
     fun `deleting the document reports that it is gone`() = runTest {
-        val document = Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
-        coEvery { store.byId("d1") } returns document
+        coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
         coEvery { store.softDelete("d1", any()) } returns true
-        coEvery { tags.observeTagsForDocument("d1") } returns flowOf(emptyList())
 
         val viewModel = viewModel()
         viewModel.uiState.first { !it.isLoading }
