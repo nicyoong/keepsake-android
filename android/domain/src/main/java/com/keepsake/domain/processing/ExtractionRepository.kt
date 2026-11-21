@@ -1,5 +1,6 @@
 package com.keepsake.domain.processing
 
+import com.keepsake.core.model.Chunk
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -8,5 +9,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface ExtractionRepository {
     fun observePages(documentId: String): Flow<List<PageText>>
+    fun observeChunks(documentId: String): Flow<List<Chunk>>
     suspend fun pages(documentId: String): List<PageText>
+    suspend fun chunks(documentId: String): List<Chunk>
 }

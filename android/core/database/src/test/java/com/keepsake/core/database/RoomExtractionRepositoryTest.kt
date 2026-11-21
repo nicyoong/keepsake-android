@@ -22,7 +22,7 @@ internal class RoomExtractionRepositoryTest {
             AppDatabase::class.java,
         ).build()
     }
-    private val repository by lazy { RoomExtractionRepository(db.extractedPageDao()) }
+    private val repository by lazy { RoomExtractionRepository(db.extractedPageDao(), db.chunkDao()) }
 
     @After
     fun tearDown() = db.close()
@@ -51,5 +51,21 @@ internal class RoomExtractionRepositoryTest {
         )
 
         assertEquals(listOf("second"), repository.observePages("d1").first().map { it.text })
+    }
+
+    @Test
+    fun `chunks map their offsets and stay in order`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        db.chunkDao().upsertAll(
+            listOf(
+                TextChunkEntity("c2", "d1", 2, 1, null, "later", 5, 10, null, 1L),
+                TextChunkEntity("c1", "d1", 1, 1, null, "earlier", 0, 5, null, 1L),
+            ),
+        )
+
+        val chunks = repository.observeChunks("d1").first()
+        assertEquals(listOf("c1", "c2"), chunks.map { it.id })
+        assertEquals(0, chunks[0].charStart)
+        assertEquals(10, repository.chunks("d1")[1].charEnd)
     }
 }
