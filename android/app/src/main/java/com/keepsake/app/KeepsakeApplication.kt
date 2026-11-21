@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.keepsake.domain.ingest.ReconcileIngestion
+import com.keepsake.domain.processing.ReconcileProcessing
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,9 @@ class KeepsakeApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var reconcileIngestion: ReconcileIngestion
 
+    @Inject
+    lateinit var reconcileProcessing: ReconcileProcessing
+
     private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -29,6 +33,8 @@ class KeepsakeApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        recoveryScope.launch { reconcileIngestion() }
+        // Recovery is best effort: a storage problem at startup must not take the app down.
+        recoveryScope.launch { runCatching { reconcileIngestion() } }
+        recoveryScope.launch { runCatching { reconcileProcessing() } }
     }
 }

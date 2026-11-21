@@ -6,6 +6,7 @@ import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.ProcessingJobRepository
 import com.keepsake.domain.SyncOutboxRepository
 import com.keepsake.domain.TagRepository
+import com.keepsake.domain.processing.ExtractionRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -47,6 +48,11 @@ object DatabaseModule {
     @Singleton
     fun provideProcessingJobRepository(dao: ProcessingJobDao): ProcessingJobRepository =
         RoomProcessingJobRepository(dao)
+
+    @Provides
+    @Singleton
+    fun provideExtractionRepository(db: AppDatabase): ExtractionRepository =
+        RoomExtractionRepository(db, db.extractedPageDao(), db.chunkDao())
 
     @Provides
     @Singleton
