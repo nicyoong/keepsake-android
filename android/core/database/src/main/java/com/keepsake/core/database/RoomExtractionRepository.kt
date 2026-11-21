@@ -1,5 +1,6 @@
 package com.keepsake.core.database
 
+import androidx.room.withTransaction
 import com.keepsake.core.model.Chunk
 import com.keepsake.domain.processing.ExtractionRepository
 import com.keepsake.domain.processing.PageText
@@ -11,6 +12,7 @@ import javax.inject.Singleton
 
 @Singleton
 class RoomExtractionRepository @Inject constructor(
+    private val database: AppDatabase,
     private val pages: ExtractedPageDao,
     private val chunks: ChunkDao,
 ) : ExtractionRepository {
@@ -26,7 +28,43 @@ class RoomExtractionRepository @Inject constructor(
 
     override suspend fun chunks(documentId: String): List<Chunk> =
         chunks.byDocument(documentId).map { it.toChunk() }
+
+    override suspend fun replaceAll(
+        documentId: String,
+        pages: List<PageText>,
+        chunks: List<Chunk>,
+        at: Long,
+    ): Boolean = database.withTransaction {
+        this.pages.deleteForDocument(documentId)
+        this.chunks.deleteForDocument(documentId)
+        this.pages.insertAll(pages.map { it.toEntity(documentId, at) })
+        this.chunks.insertAll(chunks.map { it.toEntity() })
+        true
+    }
 }
+
+private fun PageText.toEntity(documentId: String, at: Long) = ExtractedPageEntity(
+    id = "$documentId:page:$pageNumber",
+    documentId = documentId,
+    pageNumber = pageNumber,
+    text = text,
+    source = source.name,
+    confidence = confidence,
+    createdAt = at,
+)
+
+private fun Chunk.toEntity() = TextChunkEntity(
+    id = id,
+    documentId = documentId,
+    seq = seq,
+    page = page,
+    section = section,
+    text = text,
+    charStart = charStart,
+    charEnd = charEnd,
+    embeddingModel = embeddingModel,
+    createdAt = createdAt,
+)
 
 private fun TextChunkEntity.toChunk() = Chunk(
     id = id,

@@ -146,6 +146,12 @@ interface ChunkDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entities: List<TextChunkEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(entities: List<TextChunkEntity>)
+
+    @Query("DELETE FROM text_chunks WHERE documentId = :documentId")
+    suspend fun deleteForDocument(documentId: String): Int
+
     @Query("SELECT * FROM text_chunks WHERE documentId = :documentId ORDER BY seq")
     suspend fun byDocument(documentId: String): List<TextChunkEntity>
 

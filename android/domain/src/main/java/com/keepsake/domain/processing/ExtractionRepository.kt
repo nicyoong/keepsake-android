@@ -12,4 +12,12 @@ interface ExtractionRepository {
     fun observeChunks(documentId: String): Flow<List<Chunk>>
     suspend fun pages(documentId: String): List<PageText>
     suspend fun chunks(documentId: String): List<Chunk>
+
+    /** Replaces every page and chunk of one document inside one transaction. */
+    suspend fun replaceAll(
+        documentId: String,
+        pages: List<PageText>,
+        chunks: List<Chunk>,
+        at: Long,
+    ): Boolean
 }

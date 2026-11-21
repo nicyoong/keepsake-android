@@ -7,7 +7,10 @@ import com.keepsake.domain.processing.TextSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import com.keepsake.core.model.Chunk
+import com.keepsake.domain.processing.PageText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,7 +25,9 @@ internal class RoomExtractionRepositoryTest {
             AppDatabase::class.java,
         ).build()
     }
-    private val repository by lazy { RoomExtractionRepository(db.extractedPageDao(), db.chunkDao()) }
+    private val repository by lazy {
+        RoomExtractionRepository(db, db.extractedPageDao(), db.chunkDao())
+    }
 
     @After
     fun tearDown() = db.close()
@@ -68,4 +73,36 @@ internal class RoomExtractionRepositoryTest {
         assertEquals(0, chunks[0].charStart)
         assertEquals(10, repository.chunks("d1")[1].charEnd)
     }
+
+    @Test
+    fun `replacing output clears the previous pages and chunks`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        assertTrue(repository.replaceAll("d1", pages("first"), chunks("c1"), 2_000L))
+        assertTrue(repository.replaceAll("d1", pages("second"), chunks("c2"), 3_000L))
+
+        assertEquals(listOf("second"), repository.pages("d1").map { it.text })
+        assertEquals(listOf("c2"), repository.chunks("d1").map { it.id })
+        assertEquals(3_000L, db.extractedPageDao().byDocument("d1").single().createdAt)
+    }
+
+    @Test
+    fun `a failed replacement keeps the previous output`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        repository.replaceAll("d1", pages("first"), chunks("c1"), 2_000L)
+
+        val duplicate = chunks("c1").first()
+        val failure = runCatching {
+            repository.replaceAll("d1", pages("second"), listOf(duplicate, duplicate), 4_000L)
+        }
+
+        assertTrue(failure.isFailure)
+        assertEquals(listOf("first"), repository.pages("d1").map { it.text })
+        assertEquals(listOf("c1"), repository.chunks("d1").map { it.id })
+    }
 }
+
+private fun pages(text: String) = listOf(PageText(1, text, TextSource.EMBEDDED))
+
+private fun chunks(id: String) = listOf(
+    Chunk(id, "d1", 0, 1, null, "chunk", 0, 5, null, 2_000L),
+)

@@ -11,6 +11,9 @@ interface ExtractedPageDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entities: List<ExtractedPageEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(entities: List<ExtractedPageEntity>)
+
     @Query("SELECT * FROM extracted_pages WHERE documentId = :documentId ORDER BY pageNumber")
     suspend fun byDocument(documentId: String): List<ExtractedPageEntity>
 
