@@ -4,6 +4,7 @@ import com.keepsake.core.model.IngestState
 import com.keepsake.core.model.ProcessingJobStatus
 import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.ProcessingJobRepository
+import com.keepsake.domain.processing.StartProcessing
 import java.io.InputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
@@ -12,6 +13,7 @@ class ValidateIngestedDocument(
     private val documents: DocumentRepository,
     private val jobs: ProcessingJobRepository,
     private val storage: DocumentFileStorage,
+    private val startProcessing: StartProcessing,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     suspend operator fun invoke(documentId: String): Boolean {
@@ -31,6 +33,15 @@ class ValidateIngestedDocument(
         job?.let {
             val status = if (valid) ProcessingJobStatus.SUCCEEDED else ProcessingJobStatus.FAILED
             jobs.updateStatus(it.id, status, if (valid) null else "Stored file failed validation", at)
+        }
+        if (valid) {
+            try {
+                startProcessing(documentId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The stored copy is valid; startup reconciliation schedules extraction.
+            }
         }
         return valid
     }

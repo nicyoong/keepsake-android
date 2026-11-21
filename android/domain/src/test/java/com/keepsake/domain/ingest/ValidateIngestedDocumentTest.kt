@@ -8,6 +8,8 @@ import com.keepsake.core.model.ProcessingJobStatus
 import com.keepsake.core.model.ProcessingJobType
 import com.keepsake.domain.FakeDocumentRepository
 import com.keepsake.domain.FakeProcessingJobRepository
+import com.keepsake.domain.processing.FakeProcessingScheduler
+import com.keepsake.domain.processing.StartProcessing
 import java.security.MessageDigest
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -19,7 +21,12 @@ class ValidateIngestedDocumentTest {
     private val documents = FakeDocumentRepository()
     private val jobs = FakeProcessingJobRepository()
     private val storage = FakeDocumentFileStorage()
-    private val validate = ValidateIngestedDocument(documents, jobs, storage, now = { 9_000L })
+    private val scheduler = FakeProcessingScheduler()
+    private val validate = ValidateIngestedDocument(
+        documents, jobs, storage,
+        StartProcessing(jobs, scheduler, now = { 9_000L }),
+        now = { 9_000L },
+    )
     private val bytes = "%PDF-1.7\nbody".toByteArray()
     private val hash = MessageDigest.getInstance("SHA-256")
         .digest(bytes).joinToString("") { "%02x".format(it) }
@@ -45,6 +52,7 @@ class ValidateIngestedDocumentTest {
         assertEquals(IngestState.READY, documents.byId("d1")?.state)
         assertEquals(ProcessingJobStatus.SUCCEEDED, jobs.byId("d1-parse")?.status)
         assertEquals(9_000L, documents.byId("d1")?.updatedAt)
+        assertEquals(listOf("d1"), scheduler.scheduled)
     }
 
     @Test

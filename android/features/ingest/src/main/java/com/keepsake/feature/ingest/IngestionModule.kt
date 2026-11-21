@@ -9,6 +9,7 @@ import com.keepsake.domain.ingest.IngestDocument
 import com.keepsake.domain.ingest.IngestionScheduler
 import com.keepsake.domain.ingest.ReconcileIngestion
 import com.keepsake.domain.ingest.ValidateIngestedDocument
+import com.keepsake.domain.processing.StartProcessing
 import com.keepsake.feature.ingest.importer.ContentUriImportSources
 import com.keepsake.feature.ingest.importer.ImportSources
 import com.keepsake.feature.ingest.storage.PrivateDocumentStorage
@@ -66,5 +67,7 @@ object IngestionModule {
         documents: DocumentRepository,
         jobs: ProcessingJobRepository,
         storage: DocumentFileStorage,
-    ): ValidateIngestedDocument = ValidateIngestedDocument(documents, jobs, storage)
+        startProcessing: StartProcessing,
+    ): ValidateIngestedDocument =
+        ValidateIngestedDocument(documents, jobs, storage, startProcessing)
 }
