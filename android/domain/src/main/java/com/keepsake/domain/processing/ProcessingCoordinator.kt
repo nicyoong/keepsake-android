@@ -14,7 +14,7 @@ class ProcessingCoordinator(
 ) {
     suspend fun process(
         documentId: String,
-        onStage: (ProcessingStage) -> Unit = {},
+        onStage: suspend (ProcessingStage) -> Unit = {},
     ): ProcessingOutcome {
         val job = jobs.latest(documentId, ProcessingJobType.EXTRACT)
             ?: return ProcessingOutcome.Failed(ProcessingError.Unknown("no extraction job"))
