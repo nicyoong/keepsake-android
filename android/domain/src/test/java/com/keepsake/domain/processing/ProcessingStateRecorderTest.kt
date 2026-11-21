@@ -27,7 +27,7 @@ class ProcessingStateRecorderTest {
         documents.seed(document)
         jobs.seed(job)
 
-        recorder.running(job, document, ProcessingStage.RUNNING_OCR)
+        recorder.running(job, "d1", ProcessingStage.RUNNING_OCR)
 
         assertEquals(IngestState.PARSING, documents.byId("d1")?.state)
         assertEquals(ProcessingJobStatus.RUNNING, jobs.byId("d1-extract")?.status)

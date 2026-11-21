@@ -1,6 +1,5 @@
 package com.keepsake.domain.processing
 
-import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.core.model.ProcessingJob
 import com.keepsake.core.model.ProcessingJobStatus
@@ -16,10 +15,10 @@ class ProcessingStateRecorder(
     private val jobs: ProcessingJobRepository,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend fun running(job: ProcessingJob, document: Document, stage: ProcessingStage) {
+    suspend fun running(job: ProcessingJob, documentId: String, stage: ProcessingStage) {
         val at = now()
         jobs.updateProcessing(job.id, stage, ProcessingJobStatus.RUNNING, null, at)
-        documents.markState(document.id, IngestState.PARSING, at)
+        documents.markState(documentId, IngestState.PARSING, at)
     }
 
     suspend fun completed(job: ProcessingJob, documentId: String, stage: ProcessingStage) {
