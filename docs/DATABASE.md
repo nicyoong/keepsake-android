@@ -6,7 +6,7 @@ and the `:domain` interfaces expose flows and suspend functions.
 
 ## Schema version
 
-- Version 2, from `AppDatabase.VERSION`. Version 2 adds processing columns to `processing_jobs` through `MIGRATION_1_2`.
+- Version 3, from `AppDatabase.VERSION`. Version 2 added the processing columns and version 3 adds `extracted_pages`, each through a forward migration.
 - Schema export is on. The generated JSON lives in `android/core/database/schemas/`
   and is git ignored, because generated JSON is large and rebuilt by every build.
 - There is no destructive fallback. `KeepsakeMigrations.ALL` is the only migration

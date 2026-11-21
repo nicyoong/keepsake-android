@@ -23,5 +23,24 @@ object KeepsakeMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
+    /** Prompt 08 stores page level extraction output next to the chunks. */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `extracted_pages` (`id` TEXT NOT NULL, " +
+                    "`documentId` TEXT NOT NULL, `pageNumber` INTEGER NOT NULL, " +
+                    "`text` TEXT NOT NULL, `source` TEXT NOT NULL, `confidence` REAL, " +
+                    "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+                    "FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_extracted_pages_documentId_pageNumber` " +
+                    "ON `extracted_pages` (`documentId`, `pageNumber`)",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 }
