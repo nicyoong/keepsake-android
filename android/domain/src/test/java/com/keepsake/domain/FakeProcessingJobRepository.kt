@@ -2,6 +2,7 @@ package com.keepsake.domain
 
 import com.keepsake.core.model.ProcessingJob
 import com.keepsake.core.model.ProcessingJobStatus
+import com.keepsake.core.model.ProcessingJobType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,29 @@ class FakeProcessingJobRepository : ProcessingJobRepository {
     }
 
     override suspend fun byId(id: String): ProcessingJob? = jobs.value.firstOrNull { it.id == id }
+
+    override suspend fun latest(documentId: String, type: ProcessingJobType): ProcessingJob? =
+        jobs.value.filter { it.documentId == documentId && it.type == type }
+            .maxByOrNull { it.createdAt }
+
+    override suspend fun restart(id: String, at: Long): Boolean {
+        if (jobs.value.none { it.id == id }) return false
+        jobs.value = jobs.value.map {
+            if (it.id != id) it
+            else it.copy(
+                status = ProcessingJobStatus.QUEUED,
+                stage = "QUEUED",
+                attemptCount = 0,
+                startedAt = null,
+                completedAt = null,
+                lastError = null,
+                errorCategory = null,
+                recoverable = null,
+                updatedAt = at,
+            )
+        }
+        return true
+    }
 
     override fun observeJobs(documentId: String): Flow<List<ProcessingJob>> =
         jobs.map { all -> all.filter { it.documentId == documentId } }

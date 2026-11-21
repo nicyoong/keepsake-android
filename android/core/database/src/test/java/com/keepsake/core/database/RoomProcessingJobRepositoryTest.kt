@@ -58,6 +58,32 @@ internal class RoomProcessingJobRepositoryTest {
     }
 
     @Test
+    fun `the newest job of a type is selected`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        db.processingJobDao().upsert(job("old", "EXTRACT", "FAILED"))
+        db.processingJobDao().upsert(job("new", "EXTRACT", "QUEUED").copy(id = "new", createdAt = 2_000L))
+
+        assertEquals("new", repository.latest("d1", ProcessingJobType.EXTRACT)?.id)
+        assertEquals(null, repository.latest("d1", ProcessingJobType.EMBED))
+    }
+
+    @Test
+    fun `restarting a job clears its attempts and error`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        db.processingJobDao().upsert(
+            job("j1", "EXTRACT", "FAILED").copy(attemptCount = 2, lastError = "bad", startedAt = 5L),
+        )
+
+        assertEquals(true, repository.restart("j1", 9L))
+        val job = repository.byId("j1")!!
+        assertEquals(ProcessingJobStatus.QUEUED, job.status)
+        assertEquals(0, job.attemptCount)
+        assertEquals(null, job.lastError)
+        assertEquals(null, job.startedAt)
+        assertEquals(9L, job.updatedAt)
+    }
+
+    @Test
     fun `jobs map to domain types and filter by status`() = runTest {
         db.documentDao().upsert(doc("d1"))
         db.processingJobDao().upsert(job("j2", "EMBED", "RUNNING"))

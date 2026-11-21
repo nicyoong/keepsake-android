@@ -20,6 +20,19 @@ interface ProcessingJobDao {
     @Query("SELECT * FROM processing_jobs WHERE documentId = :documentId ORDER BY createdAt")
     fun observeForDocument(documentId: String): Flow<List<ProcessingJobEntity>>
 
+    @Query(
+        "SELECT * FROM processing_jobs WHERE documentId = :documentId AND jobType = :jobType " +
+            "ORDER BY createdAt DESC LIMIT 1",
+    )
+    suspend fun latestForDocument(documentId: String, jobType: String): ProcessingJobEntity?
+
+    @Query(
+        "UPDATE processing_jobs SET status = :status, stage = :stage, attemptCount = 0, " +
+            "startedAt = NULL, completedAt = NULL, lastError = NULL, errorCategory = NULL, " +
+            "recoverable = NULL, updatedAt = :at WHERE id = :id",
+    )
+    suspend fun restart(id: String, status: String, stage: String, at: Long): Int
+
     @Query("SELECT * FROM processing_jobs WHERE status = :status ORDER BY createdAt")
     fun observeByStatus(status: String): Flow<List<ProcessingJobEntity>>
 

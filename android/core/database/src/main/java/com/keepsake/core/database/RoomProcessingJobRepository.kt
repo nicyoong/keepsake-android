@@ -4,6 +4,7 @@ import com.keepsake.core.model.ProcessingJob
 import com.keepsake.core.model.ProcessingJobStatus
 import com.keepsake.core.model.ProcessingJobType
 import com.keepsake.domain.ProcessingJobRepository
+import com.keepsake.domain.processing.ProcessingStage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -18,6 +19,12 @@ class RoomProcessingJobRepository @Inject constructor(
         dao.insertIfAbsent(job.toEntity()) != -1L
 
     override suspend fun byId(id: String): ProcessingJob? = dao.byId(id)?.toModel()
+
+    override suspend fun latest(documentId: String, type: ProcessingJobType): ProcessingJob? =
+        dao.latestForDocument(documentId, type.name)?.toModel()
+
+    override suspend fun restart(id: String, at: Long): Boolean =
+        dao.restart(id, ProcessingJobStatus.QUEUED.name, ProcessingStage.QUEUED.name, at) > 0
 
     override fun observeJobs(documentId: String): Flow<List<ProcessingJob>> =
         dao.observeForDocument(documentId).map { jobs -> jobs.map { it.toModel() } }

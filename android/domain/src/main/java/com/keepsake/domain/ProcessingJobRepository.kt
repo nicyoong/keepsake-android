@@ -2,6 +2,7 @@ package com.keepsake.domain
 
 import com.keepsake.core.model.ProcessingJob
 import com.keepsake.core.model.ProcessingJobStatus
+import com.keepsake.core.model.ProcessingJobType
 import kotlinx.coroutines.flow.Flow
 
 interface ProcessingJobRepository {
@@ -9,6 +10,12 @@ interface ProcessingJobRepository {
     suspend fun create(job: ProcessingJob): Boolean
 
     suspend fun byId(id: String): ProcessingJob?
+
+    /** The newest job of one type for a document, or null when it was never queued. */
+    suspend fun latest(documentId: String, type: ProcessingJobType): ProcessingJob?
+
+    /** Queues a finished job again and clears its attempts, timings and error. */
+    suspend fun restart(id: String, at: Long): Boolean
 
     /** Moves a job to a status without counting an attempt. False when it is unknown. */
     suspend fun updateStatus(
