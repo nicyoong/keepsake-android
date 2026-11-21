@@ -29,6 +29,11 @@
   picker, private storage with streamed SHA-256, duplicate rejection, a WorkManager
   validation stage with retry and unique work, startup reconciliation and a per-file
   import sheet shared by the library, the home quick action and share intents.
+- **Prompt 08** Document processing: a domain pipeline that normalizes pages, chunks
+  text with page-local offsets and records a validated state machine, PDFBox embedded
+  text with per-page ML Kit OCR for scanned pages and images, a unique WorkManager
+  worker with retry and startup reconciliation, and a detail screen that shows the real
+  extracted text, the processing status, errors and a retry.
 
 ## Persistence decisions (Prompt 05)
 
