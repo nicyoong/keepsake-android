@@ -1,7 +1,9 @@
 package com.keepsake.domain.processing
 
+import com.keepsake.core.model.ProcessingJob
 import com.keepsake.core.model.ProcessingJobType
 import com.keepsake.domain.ProcessingJobRepository
+import kotlinx.coroutines.CancellationException
 
 /** Runs one extraction attempt and commits the result, skipping a finished job. */
 class ProcessingCoordinator(
@@ -23,16 +25,35 @@ class ProcessingCoordinator(
         }
         recorder.running(job, documentId, ProcessingStage.PROCESSING)
         onStage(ProcessingStage.PROCESSING)
-        val attempt = extraction.attempt(documentId) { next ->
-            recorder.running(job, documentId, next)
-            onStage(next)
+        val attempt = try {
+            extraction.attempt(documentId) { next ->
+                recorder.running(job, documentId, next)
+                onStage(next)
+            }
+        } catch (e: CancellationException) {
+            recorder.cancelled(job)
+            throw e
+        } catch (e: DocumentProcessingException) {
+            return fail(job, e.error)
+        } catch (e: Exception) {
+            return fail(job, ProcessingError.Unknown(e.message))
         }
-        if (attempt is ExtractionAttempt.Unavailable) {
-            return ProcessingOutcome.Failed(attempt.error)
-        }
+        if (attempt is ExtractionAttempt.Unavailable) return fail(job, attempt.error)
         recorder.running(job, documentId, ProcessingStage.CHUNKING)
         onStage(ProcessingStage.CHUNKING)
         val ready = attempt as ExtractionAttempt.Ready
-        return committer.commit(job, documentId, ready.pages, ready.durationMillis)
+        return try {
+            committer.commit(job, documentId, ready.pages, ready.durationMillis)
+        } catch (e: CancellationException) {
+            recorder.cancelled(job)
+            throw e
+        } catch (e: Exception) {
+            fail(job, ProcessingError.DatabaseFailure(e.message))
+        }
+    }
+
+    private suspend fun fail(job: ProcessingJob, error: ProcessingError): ProcessingOutcome {
+        recorder.failed(job, error)
+        return ProcessingOutcome.Failed(error)
     }
 }

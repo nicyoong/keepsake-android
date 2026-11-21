@@ -59,4 +59,55 @@ class ProcessingCoordinatorTest {
         assertEquals(2, extractions.chunks.size)
         assertEquals(2, extractions.pages.size)
     }
+
+    @Test
+    fun `a missing file fails the job and the document`() = runTest {
+        seed()
+        storage.local.clear()
+
+        val outcome = coordinator.process("d1")
+
+        assertEquals(
+            ProcessingOutcome.Failed(ProcessingError.MissingSource("documents/d1/original.pdf")),
+            outcome,
+        )
+        assertEquals("SOURCE_MISSING", jobs.byId("d1-extract")?.errorCategory)
+        assertEquals(IngestState.FAILED, documents.byId("d1")?.state)
+    }
+
+    @Test
+    fun `an extractor failure keeps its category and stored output`() = runTest {
+        seed()
+        extractor.failure = ProcessingError.CorruptDocument("bad xref")
+
+        val outcome = coordinator.process("d1")
+
+        assertTrue((outcome as ProcessingOutcome.Failed).error is ProcessingError.CorruptDocument)
+        assertEquals("CORRUPT_DOCUMENT", jobs.byId("d1-extract")?.errorCategory)
+        assertEquals(0, extractions.replaceCalls)
+    }
+
+    @Test
+    fun `a storage failure is retried because it is recoverable`() = runTest {
+        seed()
+        extractions.failReplace = true
+
+        val outcome = coordinator.process("d1")
+
+        assertTrue((outcome as ProcessingOutcome.Failed).error is ProcessingError.DatabaseFailure)
+        assertEquals(true, jobs.byId("d1-extract")?.recoverable)
+        assertEquals(1, jobs.byId("d1-extract")?.attemptCount)
+    }
+
+    @Test
+    fun `cancellation records a cancelled job and leaves the document ready`() = runTest {
+        seed()
+        extractor.cancel = true
+
+        val run = runCatching { coordinator.process("d1") }
+
+        assertTrue(run.isFailure)
+        assertEquals("CANCELLED", jobs.byId("d1-extract")?.stage)
+        assertEquals(IngestState.READY, documents.byId("d1")?.state)
+    }
 }

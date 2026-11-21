@@ -7,6 +7,7 @@ import java.io.File
 internal class FakeDocumentTextExtractor(
     var pages: List<PageText> = listOf(PageText(1, "page text", TextSource.EMBEDDED)),
     var failure: ProcessingError? = null,
+    var cancel: Boolean = false,
     var stages: List<ProcessingStage> = listOf(ProcessingStage.EXTRACTING_TEXT),
 ) : DocumentTextExtractor {
     val calls = mutableListOf<String>()
@@ -20,6 +21,7 @@ internal class FakeDocumentTextExtractor(
         calls += document.id
         stages.forEach { onStage(it) }
         onProgress(pages.size, pages.size)
+        if (cancel) throw kotlinx.coroutines.CancellationException("cancelled")
         failure?.let { throw DocumentProcessingException(it) }
         return ExtractedDocument(pages)
     }
