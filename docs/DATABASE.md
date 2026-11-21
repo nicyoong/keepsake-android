@@ -112,7 +112,7 @@ deleted document therefore does not block a fresh import of the same file.
 
 ## Processing output (Prompt 08)
 
-- `processing_jobs` gained `stage`, `started_at`, `completed_at`, `error_category` and
+- `processing_jobs` gained `stage`, `startedAt`, `completedAt`, `errorCategory` and
   `recoverable` in version 2. The stage is the processing state machine value, the
   category groups the failure for the UI and `recoverable` decides whether the worker
   retries. One `EXTRACT` job per document keeps the attempt count and the last error.
@@ -120,8 +120,8 @@ deleted document therefore does not block a fresh import of the same file.
   normalized text and the `TextSource` that produced it. A unique index on
   `(document_id, page_number)` means a repeated extraction replaces a page instead of
   duplicating it.
-- `document_chunks` keeps the existing columns. `char_start` and `char_end` are
-  page-local offsets into the normalized text of the chunk's page, `char_end` exclusive.
+- `text_chunks` keeps the existing columns. `charStart` and `charEnd` are
+  page-local offsets into the normalized text of the chunk's page, `charEnd` exclusive.
 - Pages and chunks are replaced in one Room transaction, and the job and document rows
   are updated after it commits. A failed run therefore never leaves half of the output
   behind, and a retry produces the same chunk ids for the same text.
