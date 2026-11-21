@@ -24,8 +24,20 @@ class ProcessingStateRecorder(
 
     suspend fun completed(job: ProcessingJob, documentId: String, stage: ProcessingStage) {
         val at = now()
-        jobs.updateProcessing(job.id, stage, ProcessingJobStatus.SUCCEEDED, null, at)
+                jobs.updateProcessing(job.id, stage, ProcessingJobStatus.SUCCEEDED, null, at)
         documents.markState(documentId, IngestState.EXTRACTED, at)
     }
 
+    suspend fun failed(job: ProcessingJob, error: ProcessingError) {
+        val at = now()
+        jobs.updateProcessing(job.id, ProcessingStage.FAILED, ProcessingJobStatus.FAILED, error, at)
+        jobs.recordAttempt(job.id, ProcessingJobStatus.FAILED, error.detail, at)
+        documents.markState(job.documentId, IngestState.FAILED, at)
+    }
+
+    suspend fun cancelled(job: ProcessingJob) {
+        val at = now()
+        jobs.updateProcessing(job.id, ProcessingStage.CANCELLED, ProcessingJobStatus.CANCELLED, ProcessingError.Cancelled, at)
+        documents.markState(job.documentId, IngestState.READY, at)
+    }
 }

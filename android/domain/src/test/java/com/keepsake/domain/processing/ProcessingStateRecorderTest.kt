@@ -43,8 +43,33 @@ class ProcessingStateRecorderTest {
         recorder.completed(job, "d1", ProcessingStage.COMPLETED)
 
         assertEquals(IngestState.EXTRACTED, documents.byId("d1")?.state)
-        assertEquals(ProcessingJobStatus.SUCCEEDED, jobs.byId("d1-extract")?.status)
+                assertEquals(ProcessingJobStatus.SUCCEEDED, jobs.byId("d1-extract")?.status)
         assertEquals(5_000L, jobs.byId("d1-extract")?.completedAt)
     }
 
+    @Test
+    fun `a failure is recorded on both records with its category`() = runTest {
+        documents.seed(document)
+        jobs.seed(job)
+
+        recorder.failed(job, ProcessingError.CorruptDocument("bad xref"))
+
+        assertEquals(IngestState.FAILED, documents.byId("d1")?.state)
+        val stored = jobs.byId("d1-extract")!!
+        assertEquals(ProcessingJobStatus.FAILED, stored.status)
+        assertEquals("CORRUPT_DOCUMENT", stored.errorCategory)
+        assertEquals(1, stored.attemptCount)
+        assertEquals(false, stored.recoverable)
+    }
+
+    @Test
+    fun `a cancelled run leaves the document ready to try again`() = runTest {
+        documents.seed(document)
+        jobs.seed(job)
+
+        recorder.cancelled(job)
+
+        assertEquals(IngestState.READY, documents.byId("d1")?.state)
+        assertEquals(ProcessingJobStatus.CANCELLED, jobs.byId("d1-extract")?.status)
+    }
 }
