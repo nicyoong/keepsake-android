@@ -86,6 +86,11 @@ data class ProcessingJob(
     val lastError: String? = null,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
+    val stage: String? = null,
+    val startedAt: Long? = null,
+    val completedAt: Long? = null,
+    val errorCategory: String? = null,
+    val recoverable: Boolean? = null,
 )
 
 /** Normalized entity kinds. */

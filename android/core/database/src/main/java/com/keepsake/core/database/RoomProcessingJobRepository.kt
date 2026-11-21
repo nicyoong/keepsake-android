@@ -50,6 +50,11 @@ private fun ProcessingJob.toEntity(): ProcessingJobEntity = ProcessingJobEntity(
     lastError = lastError,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    stage = stage,
+    startedAt = startedAt,
+    completedAt = completedAt,
+    errorCategory = errorCategory,
+    recoverable = recoverable,
 )
 
 private fun ProcessingJobEntity.toModel(): ProcessingJob = ProcessingJob(
@@ -62,4 +67,9 @@ private fun ProcessingJobEntity.toModel(): ProcessingJob = ProcessingJob(
     lastError = lastError,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    stage = stage,
+    startedAt = startedAt,
+    completedAt = completedAt,
+    errorCategory = errorCategory,
+    recoverable = recoverable,
 )

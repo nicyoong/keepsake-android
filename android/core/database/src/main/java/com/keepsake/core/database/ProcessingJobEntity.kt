@@ -5,7 +5,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** One unit of background work for a document, such as parsing, extraction or embedding. */
+/**
+ * One unit of background work for a document, such as parsing, extraction or embedding.
+ * [stage] is the finer grained processing stage, and the timestamps, error category and
+ * recoverability are written by the document processing engine.
+ */
 @Entity(
     tableName = "processing_jobs",
     foreignKeys = [
@@ -32,4 +36,9 @@ data class ProcessingJobEntity(
     val lastError: String?,
     val createdAt: Long,
     val updatedAt: Long,
+    val stage: String? = null,
+    val startedAt: Long? = null,
+    val completedAt: Long? = null,
+    val errorCategory: String? = null,
+    val recoverable: Boolean? = null,
 )

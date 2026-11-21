@@ -38,6 +38,6 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }
