@@ -33,6 +33,23 @@ interface ProcessingJobDao {
     )
     suspend fun restart(id: String, status: String, stage: String, at: Long): Int
 
+    @Query(
+        "UPDATE processing_jobs SET status = :status, stage = :stage, lastError = :error, " +
+            "errorCategory = :category, recoverable = :recoverable, " +
+            "startedAt = COALESCE(startedAt, :at), completedAt = :completedAt, " +
+            "updatedAt = :at WHERE id = :id",
+    )
+    suspend fun updateProcessing(
+        id: String,
+        status: String,
+        stage: String,
+        error: String?,
+        category: String?,
+        recoverable: Boolean?,
+        completedAt: Long?,
+        at: Long,
+    ): Int
+
     @Query("SELECT * FROM processing_jobs WHERE status = :status ORDER BY createdAt")
     fun observeByStatus(status: String): Flow<List<ProcessingJobEntity>>
 

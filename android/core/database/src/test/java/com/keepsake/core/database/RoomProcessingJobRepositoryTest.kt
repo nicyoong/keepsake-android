@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.keepsake.core.model.ProcessingJobStatus
 import com.keepsake.core.model.ProcessingJobType
+import com.keepsake.domain.processing.ProcessingError
+import com.keepsake.domain.processing.ProcessingStage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -81,6 +83,31 @@ internal class RoomProcessingJobRepositoryTest {
         assertEquals(null, job.lastError)
         assertEquals(null, job.startedAt)
         assertEquals(9L, job.updatedAt)
+    }
+
+    @Test
+    fun `progress records the stage, start and failure details`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        db.processingJobDao().upsert(job("j1", "EXTRACT", "QUEUED"))
+
+        repository.updateProcessing(
+            "j1", ProcessingStage.EXTRACTING_TEXT, ProcessingJobStatus.RUNNING,
+            error = null, at = 7L,
+        )
+        var job = repository.byId("j1")!!
+        assertEquals("EXTRACTING_TEXT", job.stage)
+        assertEquals(ProcessingJobStatus.RUNNING, job.status)
+        assertEquals(7L, job.startedAt)
+        repository.updateProcessing(
+            "j1", ProcessingStage.FAILED, ProcessingJobStatus.FAILED,
+            ProcessingError.CorruptDocument("bad xref"), at = 9L,
+        )
+        job = repository.byId("j1")!!
+        assertEquals(7L, job.startedAt)
+        assertEquals(9L, job.completedAt)
+        assertEquals("CORRUPT_DOCUMENT", job.errorCategory)
+        assertEquals(false, job.recoverable)
+        assertEquals("bad xref", job.lastError)
     }
 
     @Test

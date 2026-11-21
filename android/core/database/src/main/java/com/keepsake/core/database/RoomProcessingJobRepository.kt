@@ -4,6 +4,7 @@ import com.keepsake.core.model.ProcessingJob
 import com.keepsake.core.model.ProcessingJobStatus
 import com.keepsake.core.model.ProcessingJobType
 import com.keepsake.domain.ProcessingJobRepository
+import com.keepsake.domain.processing.ProcessingError
 import com.keepsake.domain.processing.ProcessingStage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,6 +26,23 @@ class RoomProcessingJobRepository @Inject constructor(
 
     override suspend fun restart(id: String, at: Long): Boolean =
         dao.restart(id, ProcessingJobStatus.QUEUED.name, ProcessingStage.QUEUED.name, at) > 0
+
+    override suspend fun updateProcessing(
+        id: String,
+        stage: ProcessingStage,
+        status: ProcessingJobStatus,
+        error: ProcessingError?,
+        at: Long,
+    ): Boolean = dao.updateProcessing(
+        id = id,
+        status = status.name,
+        stage = stage.name,
+        error = error?.detail,
+        category = error?.category?.name,
+        recoverable = error?.recoverable,
+        completedAt = if (stage.isTerminal) at else null,
+        at = at,
+    ) > 0
 
     override fun observeJobs(documentId: String): Flow<List<ProcessingJob>> =
         dao.observeForDocument(documentId).map { jobs -> jobs.map { it.toModel() } }
