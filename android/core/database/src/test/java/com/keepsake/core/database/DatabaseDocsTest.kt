@@ -24,7 +24,7 @@ class DatabaseDocsTest {
         requiredSections.forEach { section ->
             assertTrue("docs/DATABASE.md is missing $section", text.contains(section))
         }
-        assertTrue(text.contains("Version 2"))
+        assertTrue(text.contains("Version 3"))
     }
 
     @Test
