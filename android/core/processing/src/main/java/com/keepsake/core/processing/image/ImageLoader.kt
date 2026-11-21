@@ -16,7 +16,15 @@ import java.io.IOException
  */
 class ImageLoader(private val maxPixels: Long = ProcessingLimits.MAX_IMAGE_PIXELS) {
 
-    fun load(file: File): Bitmap {
+    fun load(file: File): Bitmap = try {
+        decode(file)
+    } catch (e: DocumentProcessingException) {
+        throw e
+    } catch (e: Exception) {
+        throw corrupt()
+    }
+
+    private fun decode(file: File): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw corrupt()

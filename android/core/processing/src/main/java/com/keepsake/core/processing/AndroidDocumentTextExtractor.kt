@@ -30,6 +30,7 @@ class AndroidDocumentTextExtractor(
     private val ocr: OcrReader,
     private val renderer: PdfPageRenderer,
     private val images: ImageLoader = ImageLoader(),
+    private val preparePdf: () -> Unit = {},
 ) : DocumentTextExtractor {
 
     override suspend fun extract(
@@ -51,6 +52,7 @@ class AndroidDocumentTextExtractor(
         onProgress: suspend (Int, Int) -> Unit,
     ): ExtractedDocument {
         onStage(ProcessingStage.EXTRACTING_TEXT)
+        preparePdf()
         PdfBoxTextSource.open(file).use { source ->
             val total = minOf(source.pageCount, ProcessingLimits.MAX_PAGES)
             val pages = ArrayList<PageText>(total)
