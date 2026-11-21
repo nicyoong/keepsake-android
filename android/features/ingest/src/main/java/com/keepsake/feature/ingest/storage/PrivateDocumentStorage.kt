@@ -49,6 +49,8 @@ class PrivateDocumentStorage(private val root: File) : DocumentFileStorage {
 
     override suspend fun open(relativePath: String): InputStream = FileInputStream(resolve(relativePath))
 
+    override fun localFile(relativePath: String): File = resolve(relativePath)
+
     override suspend fun cleanStaging(olderThanMillis: Long): Int {
         val cutoff = System.currentTimeMillis() - olderThanMillis
         return File(root, STAGING).listFiles().orEmpty().count { it.lastModified() < cutoff && it.delete() }

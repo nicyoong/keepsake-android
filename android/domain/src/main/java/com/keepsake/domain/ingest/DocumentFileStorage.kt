@@ -1,5 +1,6 @@
 package com.keepsake.domain.ingest
 
+import java.io.File
 import java.io.InputStream
 
 /** Raised by a storage implementation so the engine can report a precise outcome. */
@@ -34,6 +35,9 @@ interface DocumentFileStorage {
     suspend fun delete(relativePath: String)
     suspend fun exists(relativePath: String): Boolean
     suspend fun open(relativePath: String): InputStream
+
+    /** The private file behind a relative path, for parsers that need random access. */
+    fun localFile(relativePath: String): File
 
     /** Removes staging files older than the age limit. Returns how many were removed. */
     suspend fun cleanStaging(olderThanMillis: Long): Int

@@ -40,6 +40,18 @@ class PrivateDocumentStorageTest {
     }
 
     @Test
+    fun `a parser gets the private file for random access`() = runBlocking {
+        val path = storage.promote(
+            storage.stage("d1", "pdf", 1_000L, { ByteArrayInputStream(bytes) }),
+        )
+
+        val file = storage.localFile(path)
+        assertTrue(file.isFile)
+        assertEquals(bytes.toList(), file.readBytes().toList())
+        assertTrue(runCatching { storage.localFile("../escape.pdf") }.isFailure)
+    }
+
+    @Test
     fun `a path that escapes the root is refused and delete is safe`() = runBlocking {
         assertTrue(runCatching { storage.open("../escape.pdf") }.isFailure)
         storage.delete("keepsake/documents/missing/original.pdf")

@@ -1,6 +1,7 @@
 package com.keepsake.domain.ingest
 
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 
@@ -8,6 +9,7 @@ import java.io.InputStream
 internal class FakeDocumentFileStorage : DocumentFileStorage {
     val promoted = mutableMapOf<String, ByteArray>()
     val staging = mutableMapOf<String, ByteArray>()
+    val local = mutableMapOf<String, File>()
     var failPromote = false
     var failStage: Throwable? = null
 
@@ -43,7 +45,11 @@ internal class FakeDocumentFileStorage : DocumentFileStorage {
         promoted.remove(relativePath)
     }
 
-    override suspend fun exists(relativePath: String): Boolean = relativePath in promoted
+    override suspend fun exists(relativePath: String): Boolean =
+        relativePath in promoted || relativePath in local
+
+    override fun localFile(relativePath: String): File =
+        local[relativePath] ?: throw IOException("not stored")
 
     override suspend fun open(relativePath: String): InputStream =
         ByteArrayInputStream(promoted[relativePath] ?: throw IOException("not stored"))
