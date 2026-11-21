@@ -52,4 +52,36 @@ class ExtractionCommitterTest {
         assertEquals(IngestState.EXTRACTED, documents.byId("d1")?.state)
         assertEquals("COMPLETED", jobs.byId("d1-extract")?.stage)
     }
+
+    @Test
+    fun `a document without text is stored for review`() = runTest {
+        seed()
+
+        val outcome = committer.commit(job, "d1", ExtractedDocument.Empty, 10L)
+
+        assertTrue(outcome is ProcessingOutcome.NeedsReview)
+        assertEquals(0, extractions.chunks.size)
+        assertEquals("NEEDS_REVIEW", jobs.byId("d1-extract")?.stage)
+    }
+
+    @Test
+    fun `output cut at the chunk limit is stored for review`() = runTest {
+        seed()
+        val limited = ExtractionCommitter(
+            extractions,
+            ProcessingStateRecorder(documents, jobs, now = { 5_000L }),
+            ChunkPlanner(TextChunker(ChunkConfig(20, 4, 5)), maxChunks = 1),
+            maxChunks = 1,
+        )
+
+        val outcome = limited.commit(
+            job,
+            "d1",
+            ExtractedDocument(listOf(PageText(1, "word ".repeat(20), TextSource.EMBEDDED))),
+            10L,
+        )
+
+        assertTrue(outcome is ProcessingOutcome.NeedsReview)
+        assertEquals(1, extractions.chunks.size)
+    }
 }

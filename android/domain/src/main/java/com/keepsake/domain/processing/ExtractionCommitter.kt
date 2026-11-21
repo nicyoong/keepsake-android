@@ -10,6 +10,7 @@ class ExtractionCommitter(
     private val extractions: ExtractionRepository,
     private val recorder: ProcessingStateRecorder,
     private val planner: ChunkPlanner = ChunkPlanner(),
+    private val maxChunks: Int = ProcessingLimits.MAX_CHUNKS,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     suspend fun commit(
@@ -20,7 +21,9 @@ class ExtractionCommitter(
     ): ProcessingOutcome {
         val chunks = planner.plan(documentId, extracted, now())
         extractions.replaceAll(documentId, extracted.pages, chunks, now())
-        val stage = if (extracted.isEmpty) {
+        val truncated = extracted.pages.size >= ProcessingLimits.MAX_PAGES ||
+            chunks.size >= maxChunks
+        val stage = if (extracted.isEmpty || truncated) {
             ProcessingStage.NEEDS_REVIEW
         } else {
             ProcessingStage.COMPLETED
