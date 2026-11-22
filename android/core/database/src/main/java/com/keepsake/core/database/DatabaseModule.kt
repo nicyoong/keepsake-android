@@ -2,6 +2,7 @@ package com.keepsake.core.database
 
 import android.content.Context
 import androidx.room.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.ProcessingJobRepository
 import com.keepsake.domain.SyncOutboxRepository
@@ -21,6 +22,8 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
+            .setDriver(BundledSQLiteDriver())
+            .addCallback(SearchIndexSchema.callback)
             .addMigrations(*KeepsakeMigrations.ALL)
             .build()
 
@@ -33,6 +36,18 @@ object DatabaseModule {
     @Singleton
     fun provideDocumentRepository(db: AppDatabase): DocumentRepository =
         LocalDocumentRepository(db, db.documentDao())
+
+    @Provides
+    @Singleton
+    fun provideChunkDao(db: AppDatabase): ChunkDao = db.chunkDao()
+
+    @Provides
+    @Singleton
+    fun provideExtractedFieldDao(db: AppDatabase): ExtractedFieldDao = db.extractedFieldDao()
+
+    @Provides
+    @Singleton
+    fun provideEventDao(db: AppDatabase): EventDao = db.eventDao()
 
     @Provides
     @Singleton
