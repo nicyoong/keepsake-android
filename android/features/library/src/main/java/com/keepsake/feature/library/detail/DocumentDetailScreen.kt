@@ -31,6 +31,9 @@ fun DocumentDetailScreen(
     onBack: () -> Unit = {},
     onDelete: () -> Unit = {},
     onRetry: () -> Unit = {},
+    onAnalyze: () -> Unit = {},
+    onReview: (String, com.keepsake.domain.intelligence.FieldAction, String?) -> Unit = { _, _, _ -> },
+    onCorrectCategory: (com.keepsake.domain.intelligence.DocumentCategory) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -65,6 +68,13 @@ fun DocumentDetailScreen(
                     Text("The file is not available on this device")
                 }
                 ProcessingSection(state, onRetry)
+                DocumentIntelligenceSection(
+                    state.intelligence,
+                    state.isAnalyzing,
+                    onAnalyze,
+                    onReview,
+                    onCorrectCategory,
+                )
                 Text("Extracted text", style = MaterialTheme.typography.titleMedium)
                 if (state.pages.isEmpty()) {
                     Text(
