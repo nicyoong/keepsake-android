@@ -58,5 +58,29 @@ object KeepsakeMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    /** Prompt 09 stores one reviewed field per document, name and occurrence. */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `extracted_fields` (`id` TEXT NOT NULL, " +
+                    "`documentId` TEXT NOT NULL, `fieldName` TEXT NOT NULL, " +
+                    "`label` TEXT NOT NULL, `sequence` INTEGER NOT NULL, `value` TEXT NOT NULL, " +
+                    "`normalizedValue` TEXT NOT NULL, `currency` TEXT, `confidence` TEXT NOT NULL, " +
+                    "`method` TEXT NOT NULL, `status` TEXT NOT NULL, `pageNumber` INTEGER, " +
+                    "`chunkId` TEXT, `startOffset` INTEGER, `endOffset` INTEGER, " +
+                    "`evidenceText` TEXT, `extractionVersion` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), FOREIGN KEY(`documentId`) REFERENCES " +
+                    "`documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_extracted_fields_documentId_fieldName_sequence` " +
+                    "ON `extracted_fields` (`documentId`, `fieldName`, `sequence`)",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> =
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }
