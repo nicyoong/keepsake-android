@@ -1,7 +1,9 @@
 package com.keepsake.core.database
 
 import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.execSQL
 
 /**
  * Ordered list of migrations that carry an installed database to [AppDatabase.VERSION].
@@ -117,7 +119,48 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 10 adds the FTS5 search index and fills it from stored text. */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            SearchIndexSchema.createAndPopulate(db)
+        }
+
+        override fun migrate(connection: SQLiteConnection) {
+            SearchIndexSchema.createAndPopulate(connection)
+        }
+    }
+
+    /** Prompt 10 adds the local, bounded search history table. */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `search_history` (`id` TEXT NOT NULL, " +
+                    "`query` TEXT NOT NULL, `normalizedQuery` TEXT NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_search_history_normalizedQuery` " +
+                    "ON `search_history` (`normalizedQuery`)",
+            )
+        }
+
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS `search_history` (`id` TEXT NOT NULL, " +
+                    "`query` TEXT NOT NULL, `normalizedQuery` TEXT NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            connection.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_search_history_normalizedQuery` " +
+                    "ON `search_history` (`normalizedQuery`)",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+        MIGRATION_7_8, MIGRATION_8_9,
     )
 }
