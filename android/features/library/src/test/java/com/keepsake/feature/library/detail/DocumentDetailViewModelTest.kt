@@ -15,6 +15,11 @@ import com.keepsake.domain.processing.ExtractionRepository
 import com.keepsake.domain.processing.PageText
 import com.keepsake.domain.processing.RetryProcessing
 import com.keepsake.domain.processing.TextSource
+import com.keepsake.domain.intelligence.AnalyzeDocument
+import com.keepsake.domain.intelligence.CorrectDocumentCategory
+import com.keepsake.domain.intelligence.IntelligenceRepository
+import com.keepsake.domain.intelligence.ReviewField
+import com.keepsake.domain.intelligence.FieldAction
 import com.keepsake.domain.usecase.DeleteDocument
 import com.keepsake.domain.usecase.GetDocumentById
 import io.mockk.coEvery
@@ -40,6 +45,10 @@ class DocumentDetailViewModelTest {
     private val extractions = mockk<ExtractionRepository>()
     private val jobs = mockk<ProcessingJobRepository>()
     private val retryProcessing = mockk<RetryProcessing>()
+    private val intelligence = mockk<IntelligenceRepository>()
+    private val analyzeDocument = mockk<AnalyzeDocument>(relaxed = true)
+    private val reviewField = mockk<ReviewField>(relaxed = true)
+    private val correctCategory = mockk<CorrectDocumentCategory>(relaxed = true)
 
     private fun viewModel() = DocumentDetailViewModel(
         SavedStateHandle(mapOf(ARGUMENT_ID to "d1")),
@@ -49,6 +58,10 @@ class DocumentDetailViewModelTest {
         extractions,
         jobs,
         retryProcessing,
+        intelligence,
+        analyzeDocument,
+        reviewField,
+        correctCategory,
     )
 
     @Before
@@ -58,6 +71,7 @@ class DocumentDetailViewModelTest {
         coEvery { extractions.observePages("d1") } returns flowOf(emptyList())
         coEvery { extractions.observeChunks("d1") } returns flowOf(emptyList())
         coEvery { jobs.observeJobs("d1") } returns flowOf(emptyList())
+        coEvery { intelligence.observe("d1") } returns flowOf(null)
     }
 
     @After
@@ -115,6 +129,19 @@ class DocumentDetailViewModelTest {
         viewModel.retry()
 
         coVerify { retryProcessing("d1") }
+    }
+
+    @Test
+    fun `analysis and review actions reach their use cases`() = runTest {
+        coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
+        coEvery { analyzeDocument("d1") } returns true
+        coEvery { reviewField.confirm("d1", "f1") } returns true
+        val viewModel = viewModel()
+        viewModel.uiState.first { !it.isLoading }
+        viewModel.analyze()
+        coVerify { analyzeDocument("d1") }
+        viewModel.review("f1", FieldAction.CONFIRM)
+        coVerify { reviewField.confirm("d1", "f1") }
     }
 
     @Test

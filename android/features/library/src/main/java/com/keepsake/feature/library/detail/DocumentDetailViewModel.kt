@@ -6,6 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.keepsake.core.common.Result
 import com.keepsake.core.model.Document
 import com.keepsake.domain.ProcessingJobRepository
+import com.keepsake.domain.intelligence.AnalyzeDocument
+import com.keepsake.domain.intelligence.CorrectDocumentCategory
+import com.keepsake.domain.intelligence.DocumentCategory
+import com.keepsake.domain.intelligence.FieldAction
+import com.keepsake.domain.intelligence.IntelligenceRepository
+import com.keepsake.domain.intelligence.ReviewField
 import com.keepsake.domain.TagRepository
 import com.keepsake.domain.processing.ExtractionRepository
 import com.keepsake.domain.processing.RetryProcessing
@@ -34,11 +40,16 @@ class DocumentDetailViewModel @Inject constructor(
     private val extractions: ExtractionRepository,
     private val jobs: ProcessingJobRepository,
     private val retryProcessing: RetryProcessing,
+    private val intelligence: IntelligenceRepository,
+    private val analyzeDocument: AnalyzeDocument,
+    private val reviewField: ReviewField,
+    private val categoryCorrection: CorrectDocumentCategory,
 ) : ViewModel() {
 
     private val id: String = savedStateHandle[ARGUMENT_ID] ?: error("documentId is required")
     private val failed = MutableStateFlow<String?>(null)
     private val retrying = MutableStateFlow(false)
+    private val analyzing = MutableStateFlow(false)
     private val deleted = Channel<Unit>(Channel.BUFFERED)
 
     /** Emits once the document is deleted so the screen can leave. */
@@ -46,7 +57,7 @@ class DocumentDetailViewModel @Inject constructor(
 
     private val loaded: Flow<Result<Document>> = flow { emit(getDocument(id)) }
 
-    private val content = combine(
+    private val base = combine(
         loaded,
         tags.observeTagsForDocument(id),
         failed,
@@ -64,15 +75,20 @@ class DocumentDetailViewModel @Inject constructor(
                 ?: failure?.takeIf { it !is NoSuchElementException }?.message,
         )
     }
+    private val content = combine(base, intelligence.observe(id)) { state, analysis ->
+        state.copy(intelligence = analysis)
+    }
 
     val uiState: StateFlow<DocumentDetailUiState> = combine(
         content,
         jobs.observeJobs(id),
         retrying,
-    ) { state, jobList, isRetrying ->
+        analyzing,
+    ) { state, jobList, isRetrying, isAnalyzing ->
         state.copy(
             processing = jobList.toProcessingUiState(),
             isRetrying = isRetrying,
+            isAnalyzing = isAnalyzing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DocumentDetailUiState())
 
@@ -84,6 +100,31 @@ class DocumentDetailViewModel @Inject constructor(
             retrying.value = false
             if (!started) failed.value = "Could not restart processing"
         }
+    }
+
+    fun analyze() {
+        if (analyzing.value) return
+        viewModelScope.launch {
+            analyzing.value = true
+            analyzeDocument(id)
+            analyzing.value = false
+        }
+    }
+
+    fun review(fieldId: String, action: FieldAction, value: String? = null) {
+        viewModelScope.launch {
+            val applied = when (action) {
+                FieldAction.CONFIRM -> reviewField.confirm(id, fieldId)
+                FieldAction.EDIT -> reviewField.edit(id, fieldId, value.orEmpty())
+                FieldAction.REJECT -> reviewField.reject(id, fieldId)
+                FieldAction.UNCERTAIN -> reviewField.markUncertain(id, fieldId)
+            }
+            if (!applied) failed.value = "Could not save this review"
+        }
+    }
+
+    fun correctCategory(category: DocumentCategory) {
+        viewModelScope.launch { categoryCorrection(id, category) }
     }
 
     fun delete() {

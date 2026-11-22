@@ -3,6 +3,7 @@ package com.keepsake.feature.library.detail
 import com.keepsake.core.model.Chunk
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.Tag
+import com.keepsake.domain.intelligence.DocumentIntelligence
 import com.keepsake.domain.processing.PageText
 
 data class DocumentDetailUiState(
@@ -11,6 +12,8 @@ data class DocumentDetailUiState(
     val pages: List<PageText> = emptyList(),
     val chunks: List<Chunk> = emptyList(),
     val processing: ProcessingUiState? = null,
+    val intelligence: DocumentIntelligence? = null,
+    val isAnalyzing: Boolean = false,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val isRetrying: Boolean = false,

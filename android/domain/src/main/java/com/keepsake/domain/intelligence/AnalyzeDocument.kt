@@ -17,7 +17,7 @@ class AnalyzeDocument(
 ) {
     private val failures = AnalysisFailures(repository, now)
 
-    suspend fun invoke(documentId: String): Boolean {
+    suspend operator fun invoke(documentId: String): Boolean {
         val version = repository.latestVersion(documentId) + 1
         val chunks = extractions.chunks(documentId)
         if (chunks.isEmpty()) return failures.noText(documentId, version)
