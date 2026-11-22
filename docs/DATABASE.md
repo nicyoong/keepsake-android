@@ -6,11 +6,11 @@ and the `:domain` interfaces expose flows and suspend functions.
 
 ## Schema version
 
-- Version 3, from `AppDatabase.VERSION`. Version 2 added the processing columns and version 3 adds `extracted_pages`, each through a forward migration.
+- Version 7, from `AppDatabase.VERSION`. Version 2 added the processing columns, version 3 `extracted_pages`, version 4 `document_analysis`, version 5 `extracted_fields`, version 6 `extraction_runs` and version 7 the event provenance columns. Each step is a forward migration.
 - Schema export is on. The generated JSON lives in `android/core/database/schemas/`
   and is git ignored, because generated JSON is large and rebuilt by every build.
 - There is no destructive fallback. `KeepsakeMigrations.ALL` is the only migration
-  source and is empty at version 1, because no build with an earlier schema shipped.
+  source and covers every step from version 1 to 7.
 - A development device that stored a pre-milestone database must clear storage or
   uninstall the app before installing this build.
 
@@ -29,6 +29,10 @@ and the `:domain` interfaces expose flows and suspend functions.
 | `document_tags` | which tags are applied to which documents |
 | `processing_jobs` | background work with attempts and error text |
 | `sync_operations` | local outbox of changes waiting for the optional server |
+| `document_analysis` | category, category confidence and method, review state and issue JSON |
+| `extracted_fields` | one occurrence of one field with value, evidence offsets and review status |
+| `extraction_runs` | every analysis attempt with extractor version, counts and error category |
+| `events` (version 7) | event type, confidence, verification status and evidence columns |
 
 ## Indexes
 
@@ -45,6 +49,12 @@ and the `:domain` interfaces expose flows and suspend functions.
 - `processing_jobs`: document id, status and creation time.
 - `sync_operations`: status plus creation time for draining, and entity type plus
   entity id for coalescing.
+- `document_analysis` is keyed by `documentId`, so one published analysis exists per
+  document and an upsert replaces it atomically.
+- `extracted_fields`: `(documentId, fieldName, sequence)` is unique, so a repeated
+  extraction replaces the same occurrence instead of duplicating it.
+- `extraction_runs`: `(documentId, extractionVersion)` is unique, so history keeps one
+  row per version and reprocessing increments the version.
 - The document content hash index is not unique. Deduplication is a repository
   concern, so a soft deleted document does not block a fresh import of the same file.
 
@@ -64,6 +74,12 @@ schema change is described. `KeepsakeMigrationsTest` walks from version 1 to the
 current version and requires a forward path, so bumping the version without a
 migration fails the build. Migrations never drop user data: a column that disappears
 is copied into its replacement inside one transaction.
+
+Versions 4 to 7 are additive. `document_analysis` is created with a foreign key to
+`documents`; `extracted_fields` and `extraction_runs` add their foreign keys and
+unique indexes in the same migration. Version 7 adds nullable event provenance columns
+and a non-null `verificationStatus` with a legacy default of `UNVERIFIED`, so existing
+events stay readable and a machine run writes `MACHINE` explicitly.
 
 ## Library queries
 
@@ -100,6 +116,31 @@ The `contentHash` index is not unique, so deduplication is a repository rule: th
 import engine looks up an active document by hash before it promotes the copy. A soft
 deleted document therefore does not block a fresh import of the same file.
 
+## Document intelligence (Prompt 09)
+
+- `document_analysis` stores one published result per document: the 14 category enum,
+  category confidence and method, the user or machine status, whether review is
+  required, a compact JSON array of issue codes and messages, the extractor version
+  and the extraction version. The JSON never contains source text.
+- `extracted_fields` stores the exact value as printed, a normalized value, the
+  currency when known, HIGH, MEDIUM, LOW or UNVERIFIED confidence, the extraction
+  method, the review status and the evidence. Evidence is the page number, chunk id,
+  start and end offsets into the chunk text and the exact source line. A missing span
+  is stored as null offsets rather than an invented position, and the UI labels it
+  unverified.
+- `extraction_runs` keeps one row per version, including failures. `status` is
+  `SUCCEEDED` or `FAILED`, the counts summarize the result and `errorCategory` is a
+  stable code such as `NO_TEXT` or an exception class name. The run never stores
+  extracted document text.
+- Publishing is one Room transaction. Machine fields and events are deleted, new rows
+  are inserted, document entity links are rebuilt and the analysis plus the run row
+  are written together. Rows whose status is not `MACHINE` are kept, and a new field
+  with the same id is skipped, so a user confirmed or edited value survives a
+  reprocessing run. A failed run only appends a run row.
+- Entities reuse the existing `entities` and `document_entities` tables. A matching
+  kind and normalized name is reused; a similar but different name creates a new
+  record. No duplicate entity table exists.
+
 ## Limitations
 
 1. Room 2.6.1 has no partial indexes, so a content hash lookup filters tombstones in
@@ -109,6 +150,10 @@ deleted document therefore does not block a fresh import of the same file.
    them, so re-embedding stays possible.
 4. Documents that predate this milestone cannot be migrated, because no earlier
    shipped schema exists. A development install is cleared instead.
+5. Entity evidence is not stored per entity. A recognized entity keeps its canonical
+   name, mention count and confidence; the field and event evidence is stored per row.
+6. The issue JSON is an internal format with no schema version. It is read
+   defensively: unreadable content yields an empty issue list.
 
 ## Processing output (Prompt 08)
 

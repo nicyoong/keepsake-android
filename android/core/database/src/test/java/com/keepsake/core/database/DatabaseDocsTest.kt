@@ -24,7 +24,8 @@ class DatabaseDocsTest {
         requiredSections.forEach { section ->
             assertTrue("docs/DATABASE.md is missing $section", text.contains(section))
         }
-        assertTrue(text.contains("Version 3"))
+        assertTrue(text.contains("Version 7"))
+        assertTrue(text.contains("## Document intelligence (Prompt 09)"))
     }
 
     @Test
@@ -46,6 +47,7 @@ class DatabaseDocsTest {
         val text = File("../../../PROJECT_STATUS.md").readText()
         assertTrue(text.contains("**M4** Extraction"))
         assertTrue(text.contains("## Prompt 05 limitations"))
+        assertTrue(text.contains("## Prompt 09 limitations"))
     }
 
     @Test
