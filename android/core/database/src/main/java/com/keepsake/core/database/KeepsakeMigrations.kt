@@ -81,6 +81,28 @@ object KeepsakeMigrations {
         }
     }
 
-    val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    /** Prompt 09 records every analysis attempt with its versions and counts. */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `extraction_runs` (`id` TEXT NOT NULL, " +
+                    "`documentId` TEXT NOT NULL, `extractionVersion` INTEGER NOT NULL, " +
+                    "`extractorVersion` TEXT NOT NULL, `status` TEXT NOT NULL, " +
+                    "`fieldCount` INTEGER NOT NULL, `eventCount` INTEGER NOT NULL, " +
+                    "`entityCount` INTEGER NOT NULL, `errorCategory` TEXT, " +
+                    "`startedAt` INTEGER NOT NULL, `completedAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), FOREIGN KEY(`documentId`) REFERENCES " +
+                    "`documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_extraction_runs_documentId_extractionVersion` " +
+                    "ON `extraction_runs` (`documentId`, `extractionVersion`)",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(
+        MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+    )
 }
