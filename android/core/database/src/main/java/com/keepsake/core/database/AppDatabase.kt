@@ -13,6 +13,7 @@ import androidx.room.TypeConverters
         ExtractedPageEntity::class,
         DocumentAnalysisEntity::class,
         ExtractedFieldEntity::class,
+        ExtractionRunEntity::class,
         EntityRecord::class,
         DocumentEntityRelation::class,
         EventEntity::class,
@@ -42,6 +43,6 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 5
+        const val VERSION = 6
     }
 }
