@@ -60,4 +60,15 @@ internal class ExtractedFieldDaoTest {
         assertEquals(listOf("INV-1"), fields.byDocument("d1").map { it.value })
         assertEquals(1, fields.byDocument("d1").size)
     }
+
+    @Test
+    fun `a user edit changes the value and status`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        fields.upsertAll(listOf(field()))
+        fields.updateValue("d1:f:total_amount:1", "EDITED", "1300.00", "1300.00", 2_000L)
+        val stored = fields.byId("d1:f:total_amount:1")!!
+        assertEquals("EDITED", stored.status)
+        assertEquals("1300.00", stored.value)
+        assertTrue(stored.updatedAt == 2_000L)
+    }
 }
