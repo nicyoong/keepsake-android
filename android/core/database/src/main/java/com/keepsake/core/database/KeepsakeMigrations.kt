@@ -42,5 +42,21 @@ object KeepsakeMigrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    /** Prompt 09 stores the document classification and its review state. */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `document_analysis` (`documentId` TEXT NOT NULL, " +
+                    "`category` TEXT NOT NULL, `categoryConfidence` TEXT NOT NULL, " +
+                    "`categoryMethod` TEXT NOT NULL, `categoryStatus` TEXT NOT NULL, " +
+                    "`reviewRequired` INTEGER NOT NULL, `issuesJson` TEXT NOT NULL, " +
+                    "`extractorVersion` TEXT NOT NULL, `extractionVersion` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`documentId`), FOREIGN KEY(`documentId`) REFERENCES " +
+                    "`documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 }
