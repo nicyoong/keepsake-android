@@ -17,6 +17,7 @@ data class DocumentDetailUiState(
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val isRetrying: Boolean = false,
+    val focus: SearchFocus? = null,
 ) {
     val isMissing: Boolean
         get() = !isLoading && errorMessage == null && document == null

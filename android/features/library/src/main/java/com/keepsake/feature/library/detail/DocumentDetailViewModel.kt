@@ -47,6 +47,11 @@ class DocumentDetailViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val id: String = savedStateHandle[ARGUMENT_ID] ?: error("documentId is required")
+    private val focus = SearchFocus(
+        page = savedStateHandle.get<Int>(ARGUMENT_PAGE),
+        chunkId = savedStateHandle[ARGUMENT_CHUNK],
+        phrase = savedStateHandle[ARGUMENT_HIGHLIGHT],
+    )
     private val failed = MutableStateFlow<String?>(null)
     private val retrying = MutableStateFlow(false)
     private val analyzing = MutableStateFlow(false)
@@ -71,6 +76,7 @@ class DocumentDetailViewModel @Inject constructor(
             pages = pageList,
             chunks = chunkList,
             isLoading = false,
+            focus = focus,
             errorMessage = loadError
                 ?: failure?.takeIf { it !is NoSuchElementException }?.message,
         )
@@ -137,5 +143,8 @@ class DocumentDetailViewModel @Inject constructor(
     }
 }
 
-/** Navigation argument name shared with the route definition. */
+/** Navigation argument names shared with the route definition. */
 const val ARGUMENT_ID = "documentId"
+const val ARGUMENT_PAGE = "page"
+const val ARGUMENT_CHUNK = "chunkId"
+const val ARGUMENT_HIGHLIGHT = "highlight"

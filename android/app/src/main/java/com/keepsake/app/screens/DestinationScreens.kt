@@ -6,18 +6,6 @@ import com.keepsake.core.ui.KeepsakeIcons
 
 /** Destination screens exist as honest structure until their milestone lands. */
 @Composable
-fun SearchScreen(modifier: Modifier = Modifier) {
-    PlaceholderScreen(
-        icon = KeepsakeIcons.Search,
-        summary = "Find anything you kept.",
-        detail = "Search by phrase, person, or date once documents are indexed.",
-        emptyTitle = "Nothing to search yet",
-        emptyHint = "Indexed documents will make search results possible.",
-        modifier = modifier,
-    )
-}
-
-@Composable
 fun TimelineScreen(modifier: Modifier = Modifier) {
     PlaceholderScreen(
         icon = KeepsakeIcons.Timeline,

@@ -11,11 +11,17 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.keepsake.core.ui.Dimens
 import com.keepsake.core.ui.components.KeepsakeLoadingIndicator
 import com.keepsake.domain.processing.PageText
@@ -64,6 +70,7 @@ fun DocumentDetailScreen(
                     DetailRow("Tags", state.tags.joinToString { it.name })
                 }
                 DetailRow("Added", formatDate(document.createdAt))
+                state.focus?.takeIf { !it.phrase.isNullOrBlank() }?.let { SearchMatchBanner(it) }
                 if (state.isFileUnavailable) {
                     Text("The file is not available on this device")
                 }
@@ -86,7 +93,11 @@ fun DocumentDetailScreen(
                     )
                 }
                 state.pages.filter { it.text.isNotBlank() }.forEach { page ->
-                    PageSection(page, state.chunks.count { it.page == page.pageNumber })
+                    PageSection(
+                        page = page,
+                        chunkCount = state.chunks.count { it.page == page.pageNumber },
+                        focus = state.focus,
+                    )
                 }
                 TextButton(onClick = onDelete) { Text("Delete document") }
             }
@@ -113,16 +124,62 @@ private fun ProcessingSection(state: DocumentDetailUiState, onRetry: () -> Unit)
 }
 
 @Composable
-private fun PageSection(page: PageText, chunkCount: Int) {
+private fun SearchMatchBanner(focus: SearchFocus) {
+    val phrase = focus.phrase.orEmpty()
+    val where = focus.page?.let { " on page $it" }.orEmpty()
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = MaterialTheme.shapes.small,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(Dimens.SpacingSm),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpacingXs),
+        ) {
+            Text("From search", style = MaterialTheme.typography.labelLarge)
+            Text(
+                "Highlighting \"$phrase\"$where in the extracted text.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageSection(page: PageText, chunkCount: Int, focus: SearchFocus?) {
     val label = if (page.source == TextSource.OCR) {
         "Page ${page.pageNumber}, OCR"
     } else {
         "Page ${page.pageNumber}"
     }
     Text("$label, $chunkCount chunks", style = MaterialTheme.typography.labelLarge)
+    val phrase = focus?.takeIf { it.appliesTo(page.pageNumber) }?.phrase
     SelectionContainer {
-        Text(page.text, style = MaterialTheme.typography.bodyMedium)
+        Text(highlighted(page.text, phrase), style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/** Marks every match of the search phrase without changing the text itself. */
+@Composable
+private fun highlighted(text: String, phrase: String?): AnnotatedString = buildAnnotatedString {
+    val ranges = matchRanges(text, phrase)
+    if (ranges.isEmpty()) {
+        append(text)
+        return@buildAnnotatedString
+    }
+    var cursor = 0
+    ranges.forEach { range ->
+        append(text.substring(cursor, range.first))
+        withStyle(
+            SpanStyle(
+                background = MaterialTheme.colorScheme.primaryContainer,
+                fontWeight = FontWeight.SemiBold,
+            ),
+        ) {
+            append(text.substring(range.first, range.last + 1))
+        }
+        cursor = range.last + 1
+    }
+    append(text.substring(cursor))
 }
 
 @Composable

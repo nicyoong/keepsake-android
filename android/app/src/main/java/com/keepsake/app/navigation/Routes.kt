@@ -19,6 +19,15 @@ data object TimelineRoute
 @Serializable
 data object AssistantRoute
 
-/** One stored document, opened from the library. */
+/**
+ * One stored document, optionally opened at the page a search matched. The
+ * highlight is the phrase to mark in the extracted text, never a PDF viewer
+ * position: only extracted text navigation exists.
+ */
 @Serializable
-data class DocumentDetailRoute(val documentId: String)
+data class DocumentDetailRoute(
+    val documentId: String,
+    val page: Int? = null,
+    val chunkId: String? = null,
+    val highlight: String? = null,
+)

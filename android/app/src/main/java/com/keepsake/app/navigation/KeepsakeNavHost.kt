@@ -16,8 +16,8 @@ import com.keepsake.app.home.HomeEntry
 import com.keepsake.feature.library.LibraryEntry
 import com.keepsake.feature.library.detail.DocumentDetailEntry
 import com.keepsake.app.screens.AssistantScreen
-import com.keepsake.app.screens.SearchScreen
 import com.keepsake.app.screens.TimelineScreen
+import com.keepsake.feature.search.SearchEntry
 
 /** Main navigation host. Each tab keeps and restores its own saved state. */
 @Composable
@@ -30,6 +30,9 @@ fun KeepsakeNavHost(
     },
     documentDetail: @Composable (onBack: () -> Unit) -> Unit = { back ->
         DocumentDetailEntry(onBack = back)
+    },
+    search: @Composable (onOpenDocument: (String, Int?, String?, String?) -> Unit) -> Unit = { open ->
+        SearchEntry(onOpenDocument = open)
     },
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -56,7 +59,13 @@ fun KeepsakeNavHost(
             composable<DocumentDetailRoute> {
                 documentDetail { navController.popBackStack() }
             }
-            composable<SearchRoute> { SearchScreen() }
+            composable<SearchRoute> {
+                search { documentId, page, chunkId, highlight ->
+                    navController.navigate(
+                        DocumentDetailRoute(documentId, page, chunkId, highlight),
+                    )
+                }
+            }
             composable<TimelineRoute> { TimelineScreen() }
             composable<AssistantRoute> { AssistantScreen() }
         }
