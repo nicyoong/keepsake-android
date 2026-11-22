@@ -102,7 +102,22 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 09 gives events their meaning, confidence and evidence. */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE events ADD COLUMN eventType TEXT")
+            db.execSQL("ALTER TABLE events ADD COLUMN confidence TEXT")
+            db.execSQL(
+                "ALTER TABLE events ADD COLUMN verificationStatus TEXT NOT NULL DEFAULT 'UNVERIFIED'",
+            )
+            listOf(
+                "evidencePage INTEGER", "evidenceChunkId TEXT", "evidenceStart INTEGER",
+                "evidenceEnd INTEGER", "evidenceText TEXT", "extractionVersion INTEGER",
+            ).forEach { db.execSQL("ALTER TABLE events ADD COLUMN $it") }
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
-        MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+        MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
     )
 }
