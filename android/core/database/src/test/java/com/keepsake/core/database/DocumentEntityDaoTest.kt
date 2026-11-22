@@ -50,6 +50,15 @@ internal class DocumentEntityDaoTest {
     }
 
     @Test
+    fun `all links of a document can be cleared for reprocessing`() = runTest {
+        seed()
+
+        links.deleteForDocument("d1")
+
+        assertEquals(0, links.countForDocument("d1"))
+    }
+
+    @Test
     fun `a link can be removed without deleting the entity`() = runTest {
         seed()
 
