@@ -1,6 +1,5 @@
 package com.keepsake.core.database
 
-import androidx.room.withTransaction
 import com.keepsake.core.model.Chunk
 import com.keepsake.domain.processing.ExtractionRepository
 import com.keepsake.domain.processing.PageText
@@ -34,12 +33,14 @@ class RoomExtractionRepository @Inject constructor(
         pages: List<PageText>,
         chunks: List<Chunk>,
         at: Long,
-    ): Boolean = database.withTransaction {
-        this.pages.deleteForDocument(documentId)
-        this.chunks.deleteForDocument(documentId)
-        this.pages.insertAll(pages.map { it.toEntity(documentId, at) })
-        this.chunks.insertAll(chunks.map { it.toEntity() })
-        true
+    ): Boolean {
+        database.writeTransaction {
+            this.pages.deleteForDocument(documentId)
+            this.chunks.deleteForDocument(documentId)
+            this.pages.insertAll(pages.map { it.toEntity(documentId, at) })
+            this.chunks.insertAll(chunks.map { it.toEntity() })
+        }
+        return true
     }
 }
 

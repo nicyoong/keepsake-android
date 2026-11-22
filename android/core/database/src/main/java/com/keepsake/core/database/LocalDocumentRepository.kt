@@ -5,9 +5,10 @@ import com.keepsake.core.model.DocType
 import com.keepsake.core.model.Document
 import com.keepsake.core.model.IngestState
 import com.keepsake.core.model.SyncStatus
-import androidx.room.withTransaction
 import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.library.LibraryQuery
+import com.keepsake.domain.search.DocumentIndexer
+import com.keepsake.domain.search.NoDocumentIndexer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -18,6 +19,7 @@ import javax.inject.Singleton
 class LocalDocumentRepository @Inject constructor(
     private val database: AppDatabase,
     private val documentDao: DocumentDao,
+    private val index: DocumentIndexer = NoDocumentIndexer,
 ) : DocumentRepository {
 
     override suspend fun import(path: String): Document {
@@ -79,16 +81,21 @@ class LocalDocumentRepository @Inject constructor(
         documentDao.byState(IngestState.QUEUED.name, limit.coerceIn(1, MAX_PAGE_SIZE))
             .map { it.toModel() }
 
-    override suspend fun softDelete(id: String, at: Long): Boolean =
-        documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
+    override suspend fun softDelete(id: String, at: Long): Boolean {
+        val deleted = documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
+        if (deleted) index.remove(id)
+        return deleted
+    }
 
     override suspend fun softDeleteMany(ids: List<String>, at: Long): Int =
         if (ids.isEmpty()) {
             0
         } else {
-            database.withTransaction {
+            val deleted = database.transactionDao().runForCount {
                 documentDao.softDeleteMany(ids, at, SyncStatus.PENDING.name)
             }
+            ids.forEach { index.remove(it) }
+            deleted
         }
 
     override suspend fun updateMetadata(
@@ -96,8 +103,11 @@ class LocalDocumentRepository @Inject constructor(
         title: String,
         summary: String?,
         at: Long,
-    ): Boolean =
-        documentDao.updateMetadata(id, title, summary, at, SyncStatus.PENDING.name) > 0
+    ): Boolean {
+        val updated = documentDao.updateMetadata(id, title, summary, at, SyncStatus.PENDING.name) > 0
+        if (updated) index.reindex(id)
+        return updated
+    }
 
     companion object {
         /** Upper bound for one library page so a caller cannot read the whole table. */

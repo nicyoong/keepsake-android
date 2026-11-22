@@ -1,6 +1,5 @@
 package com.keepsake.core.database
 
-import androidx.room.withTransaction
 import com.keepsake.domain.intelligence.DocumentIntelligence
 import com.keepsake.domain.intelligence.ReviewStatus
 
@@ -13,7 +12,8 @@ internal class IntelligencePublisher(
     private val links: DocumentEntityDao,
     private val runs: ExtractionRunDao,
 ) {
-    suspend fun publish(result: DocumentIntelligence): Boolean = database.withTransaction {
+    suspend fun publish(result: DocumentIntelligence): Boolean {
+        database.writeTransaction {
         val id = result.documentId
         val existing = analyses.byDocument(id)
         val userFields = fields.byDocument(id)
@@ -44,6 +44,7 @@ internal class IntelligencePublisher(
                 completedAt = at,
             ),
         )
-        true
+        }
+        return true
     }
 }

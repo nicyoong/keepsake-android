@@ -3,12 +3,15 @@ import com.keepsake.domain.intelligence.DocumentCategory
 import com.keepsake.domain.intelligence.FieldAction
 import com.keepsake.domain.intelligence.IntelligenceReviewRepository
 import com.keepsake.domain.intelligence.ReviewStatus
+import com.keepsake.domain.search.DocumentIndexer
+import com.keepsake.domain.search.NoDocumentIndexer
 import javax.inject.Inject
 import javax.inject.Singleton
 @Singleton
 class RoomIntelligenceReviewRepository @Inject constructor(
     private val analyses: DocumentAnalysisDao,
     private val fields: ExtractedFieldDao,
+    private val index: DocumentIndexer = NoDocumentIndexer,
 ) : IntelligenceReviewRepository {
     override suspend fun reviewField(
         documentId: String,
@@ -26,18 +29,23 @@ class RoomIntelligenceReviewRepository @Inject constructor(
         } else {
             fields.updateStatus(fieldId, action.status().name, at)
         }
+        if (changed > 0) index.reindex(documentId)
         return changed > 0
     }
     override suspend fun correctCategory(
         documentId: String,
         category: DocumentCategory,
         at: Long,
-    ): Boolean = analyses.updateCategory(
-        documentId,
-        category.name,
-        ReviewStatus.CONFIRMED.name,
-        at,
-    ) > 0
+    ): Boolean {
+        val changed = analyses.updateCategory(
+            documentId,
+            category.name,
+            ReviewStatus.CONFIRMED.name,
+            at,
+        ) > 0
+        if (changed) index.reindex(documentId)
+        return changed
+    }
     private fun FieldAction.status(): ReviewStatus = when (this) {
         FieldAction.CONFIRM -> ReviewStatus.CONFIRMED
         FieldAction.EDIT -> ReviewStatus.EDITED
