@@ -24,7 +24,7 @@ internal class RoomIntelligenceReviewRepositoryTest {
     @After
     fun tearDown() = db.close()
     private suspend fun seed() {
-        db.documentDao().upsert(doc("d1"))
+        db.documentDao().upsertAll(listOf(doc("d1"), doc("d2")))
         db.extractedFieldDao().upsertAll(
             listOf(
                 ExtractionFixture.field("d1:f:total_amount:1"),
@@ -46,5 +46,16 @@ internal class RoomIntelligenceReviewRepositoryTest {
         seed()
         assertFalse(repository.reviewField("d1", "d1:f:invoice_number:1", FieldAction.REJECT, at = 2))
         assertFalse(repository.reviewField("d1", "d1:f:total_amount:1", FieldAction.EDIT, " ", 2))
+    }
+
+    @Test
+    fun `a category correction is stored as user reviewed`() = runTest {
+        seed()
+        db.documentAnalysisDao().upsert(ExtractionFixture.analysis("d1"))
+        assertTrue(repository.correctCategory("d1", DocumentCategory.RECEIPT, 4))
+        val stored = db.documentAnalysisDao().byDocument("d1")!!
+        assertEquals("RECEIPT", stored.category)
+        assertEquals("USER", stored.categoryMethod)
+        assertEquals(false, stored.reviewRequired)
     }
 }
