@@ -19,7 +19,7 @@ internal class ExtractionRunDaoTest {
         Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),
             AppDatabase::class.java,
-        ).build()
+        ).allowMainThreadQueries().build()
     }
     private val runs get() = db.extractionRunDao()
 

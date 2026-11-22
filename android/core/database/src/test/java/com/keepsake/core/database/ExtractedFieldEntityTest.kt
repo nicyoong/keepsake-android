@@ -18,7 +18,7 @@ internal class ExtractedFieldEntityTest {
         Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),
             AppDatabase::class.java,
-        ).build()
+        ).allowMainThreadQueries().build()
     }
 
     @After

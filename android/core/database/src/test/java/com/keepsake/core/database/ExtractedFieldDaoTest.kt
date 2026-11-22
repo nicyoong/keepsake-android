@@ -20,7 +20,7 @@ internal class ExtractedFieldDaoTest {
         Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),
             AppDatabase::class.java,
-        ).build()
+        ).allowMainThreadQueries().build()
     }
     private val fields get() = db.extractedFieldDao()
 
