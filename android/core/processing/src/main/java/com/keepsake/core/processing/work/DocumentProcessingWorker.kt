@@ -9,6 +9,7 @@ import com.keepsake.domain.intelligence.AnalyzeDocument
 import com.keepsake.domain.processing.ProcessingCoordinator
 import com.keepsake.domain.processing.ProcessingError
 import com.keepsake.domain.processing.ProcessingOutcome
+import com.keepsake.domain.search.DocumentIndexer
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -24,6 +25,7 @@ class DocumentProcessingWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val coordinator: ProcessingCoordinator,
     private val analyzeDocument: AnalyzeDocument,
+    private val index: DocumentIndexer,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -46,6 +48,7 @@ class DocumentProcessingWorker @AssistedInject constructor(
         return when (nextProcessingAttempt(outcome, runAttemptCount)) {
             ProcessingAttempt.SUCCEEDED -> {
                 analyzeDocument(documentId)
+                index.reindex(documentId)
                 Result.success()
             }
             ProcessingAttempt.RETRY -> Result.retry()
