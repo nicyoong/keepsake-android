@@ -36,6 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
     abstract fun processingJobDao(): ProcessingJobDao
     abstract fun syncOperationDao(): SyncOperationDao
+    abstract fun documentAnalysisDao(): DocumentAnalysisDao
     abstract fun chunkDao(): ChunkDao
     abstract fun extractedPageDao(): ExtractedPageDao
 
