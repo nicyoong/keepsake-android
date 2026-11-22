@@ -34,6 +34,11 @@
   text with per-page ML Kit OCR for scanned pages and images, a unique WorkManager
   worker with retry and startup reconciliation, and a detail screen that shows the real
   extracted text, the processing status, errors and a retry.
+- **Prompt 09** Document intelligence: a local evidence backed classifier and metadata
+  extractor for 14 categories, exact values with source spans and field confidence,
+  date and amount parsing, conservative entity recognition, schema versions 4 to 7,
+  atomic publication that preserves user review across reprocessing, and a detail
+  intelligence section with evidence and review actions.
 
 ## Persistence decisions (Prompt 05)
 
@@ -81,6 +86,44 @@
 - **One state object per screen.** `LibraryUiState` holds documents, total, query,
   view mode and selection, and `LibraryUiEvent` carries outcomes that must be shown
   once. Compose reads a single immutable value.
+
+## Intelligence decisions (Prompt 09)
+
+- **Pure domain engine.** Classification, extraction, validation, events and entity
+  recognition live in `:domain` with no Android dependency. Room mapping and
+  publication live in `:core:database`, so the same engine can run in a JVM test.
+- **Evidence or nothing.** A field keeps its exact text, a normalized value, the page,
+  chunk id, offsets and the source line. If the span cannot be mapped the field is
+  UNVERIFIED and the screen says so; no offset is invented.
+- **Confidence is a category.** HIGH, MEDIUM, LOW and UNVERIFIED follow fixed rules,
+  not a calibrated probability. Category HIGH additionally needs a score of at least
+  8, a margin of at least 4 and two signals. A provider result is capped at MEDIUM and
+  always requires review.
+- **Money and dates.** Amounts use BigDecimal and reject more than two decimals. Date
+  only values stay `LocalDate`; ambiguous numeric dates such as `04/05/2026` are marked
+  for review and parsed day first only as a fallback.
+- **No entity merging by similarity.** A normalized exact name and kind is reused from
+  the existing `entities` table. Similar names create separate records, and no second
+  entity representation was added.
+- **Atomic publication.** One transaction deletes machine fields and events, rebuilds
+  document entity links and writes the analysis and a run row. Rows with a user review
+  status are kept and a colliding machine field is skipped, so confirming a value and
+  reprocessing does not lose the confirmation.
+- **Failures keep history.** A failed analysis appends an `extraction_runs` row with a
+  stable error code and leaves the previous published result untouched.
+
+## Prompt 09 limitations
+
+1. Classification and extraction are deterministic heuristics. There is no trained or
+   downloaded model, and the provider seam is not connected to a provider.
+2. Entity evidence is not persisted per entity. Entities keep a canonical name, a
+   mention count and confidence; field and event evidence is stored per row.
+3. The intelligence section lists values and supports review, but it has no filter,
+   search or grouped amount view.
+4. Validation covers date order, amount consistency, completeness and duplicate
+   values. Cross field rules beyond those categories are not implemented.
+5. Analysis runs on the device after text extraction. A very large document increases
+   the worker duration because no incremental or background-only analysis queue exists.
 
 ## Ingestion decisions (Prompt 07)
 
