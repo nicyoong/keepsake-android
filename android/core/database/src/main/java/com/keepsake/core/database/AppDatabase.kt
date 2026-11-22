@@ -22,6 +22,7 @@ import androidx.room.TypeConverters
         DocumentTagCrossRef::class,
         ProcessingJobEntity::class,
         SyncOperationEntity::class,
+        SearchHistoryEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -41,11 +42,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun extractedFieldDao(): ExtractedFieldDao
     abstract fun chunkDao(): ChunkDao
     abstract fun extractedPageDao(): ExtractedPageDao
+    abstract fun transactionDao(): TransactionDao
+    abstract fun searchIndexDao(): SearchIndexDao
+    abstract fun searchHistoryDao(): SearchHistoryDao
 
     companion object {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 7
+        const val VERSION = 9
     }
 }
