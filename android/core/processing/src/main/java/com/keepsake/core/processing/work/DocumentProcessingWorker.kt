@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.keepsake.domain.intelligence.AnalyzeDocument
 import com.keepsake.domain.processing.ProcessingCoordinator
 import com.keepsake.domain.processing.ProcessingError
 import com.keepsake.domain.processing.ProcessingOutcome
@@ -22,6 +23,7 @@ class DocumentProcessingWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val coordinator: ProcessingCoordinator,
+    private val analyzeDocument: AnalyzeDocument,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -42,7 +44,10 @@ class DocumentProcessingWorker @AssistedInject constructor(
             ProcessingOutcome.Failed(ProcessingError.Unknown(e.message))
         }
         return when (nextProcessingAttempt(outcome, runAttemptCount)) {
-            ProcessingAttempt.SUCCEEDED -> Result.success()
+            ProcessingAttempt.SUCCEEDED -> {
+                analyzeDocument(documentId)
+                Result.success()
+            }
             ProcessingAttempt.RETRY -> Result.retry()
             ProcessingAttempt.FAILED -> Result.failure()
         }
