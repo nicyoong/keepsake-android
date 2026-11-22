@@ -16,4 +16,10 @@ interface EventDao {
 
     @Query("SELECT * FROM events WHERE documentId = :documentId AND deletedAt IS NULL ORDER BY eventDate, startAt")
     fun observeForDocument(documentId: String): Flow<List<EventEntity>>
+
+    @Query("SELECT * FROM events WHERE documentId = :documentId AND deletedAt IS NULL ORDER BY eventDate, startAt")
+    suspend fun byDocument(documentId: String): List<EventEntity>
+
+    @Query("DELETE FROM events WHERE documentId = :documentId AND verificationStatus = 'MACHINE'")
+    suspend fun deleteMachineForDocument(documentId: String): Int
 }

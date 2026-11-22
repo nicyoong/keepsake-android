@@ -47,4 +47,13 @@ data class EventEntity(
     val deletedAt: Long?,
     val syncStatus: String,
     val version: Long,
+    val eventType: String? = null,
+    val confidence: String? = null,
+    val verificationStatus: String = "UNVERIFIED",
+    val evidencePage: Int? = null,
+    val evidenceChunkId: String? = null,
+    val evidenceStart: Int? = null,
+    val evidenceEnd: Int? = null,
+    val evidenceText: String? = null,
+    val extractionVersion: Int? = null,
 )

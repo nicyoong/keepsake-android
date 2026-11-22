@@ -47,6 +47,23 @@ internal class EventDaoTest {
     }
 
     @Test
+    fun `machine events can be replaced while a confirmed event is kept`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        events.upsert(
+            event("ev1", LocalDate.of(2024, 1, 15), null, documentId = "d1")
+                .copy(verificationStatus = "MACHINE"),
+        )
+        events.upsert(
+            event("ev2", LocalDate.of(2025, 2, 1), null, documentId = "d1")
+                .copy(verificationStatus = "CONFIRMED"),
+        )
+
+        events.deleteMachineForDocument("d1")
+
+        assertEquals(listOf("ev2"), events.byDocument("d1").map { it.id })
+    }
+
+    @Test
     fun `deleting a document keeps the event and clears its link`() = runTest {
         db.documentDao().upsert(doc("d1"))
         events.upsert(event("ev1", LocalDate.of(2024, 1, 15), null, documentId = "d1"))
