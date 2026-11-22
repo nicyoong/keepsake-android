@@ -37,4 +37,18 @@ class IntelligenceAnalysisMappingTest {
         assertEquals("missing_total", stored.issues.single().code)
         assertEquals(true, stored.reviewRequired)
     }
+
+    @Test
+    fun `a user corrected category survives a later analysis`() {
+        val corrected = result().toEntity(null).copy(
+            category = "RECEIPT",
+            categoryStatus = ReviewStatus.CONFIRMED.name,
+            reviewRequired = false,
+        )
+        val stored = result(DocumentCategory.INVOICE).toEntity(corrected)
+        assertEquals("RECEIPT", stored.category)
+        assertEquals(ReviewStatus.CONFIRMED.name, stored.categoryStatus)
+        assertEquals(false, stored.reviewRequired)
+        assertEquals(5_000L, stored.createdAt)
+    }
 }
