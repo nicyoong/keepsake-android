@@ -34,6 +34,7 @@ ksp {
 dependencies {
     api(libs.room.runtime)
     api(libs.room.ktx)
+    api(libs.sqlite.bundled)
     ksp(libs.room.compiler)
     api(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -45,5 +46,6 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.room.testing)
+    testImplementation("androidx.sqlite:sqlite-bundled-jvm:2.5.1")
     testImplementation("androidx.test:core:1.6.1")
 }
