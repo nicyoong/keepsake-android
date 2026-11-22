@@ -47,4 +47,16 @@ internal class IntelligencePublisherTest {
         assertEquals(2, db.extractionRunDao().latestVersion("d1"))
         assertEquals("SUCCEEDED", db.extractionRunDao().byDocument("d1").single().status)
     }
+
+    @Test
+    fun `a confirmed field survives a later machine analysis`() = runTest {
+        db.documentDao().upsert(doc("d1"))
+        val field = ExtractionFixture.field("d1:f:total_amount:1").toDomain()
+        publisher.publish(result(1).copy(fields = listOf(field)))
+        db.extractedFieldDao().updateStatus(field.id, "CONFIRMED", 2_000L)
+        publisher.publish(result(2))
+        val stored = db.extractedFieldDao().byDocument("d1").single()
+        assertEquals("CONFIRMED", stored.status)
+        assertEquals(2, db.documentAnalysisDao().byDocument("d1")!!.extractionVersion)
+    }
 }
