@@ -40,5 +40,21 @@ class RoomIntelligenceRepository @Inject constructor(
         extractorVersion: String,
         error: String,
         at: Long,
-    ): Boolean = false
+    ): Boolean = runCatching {
+        runs.upsert(
+            ExtractionRunEntity(
+                id = "$documentId:run:$version",
+                documentId = documentId,
+                extractionVersion = version,
+                extractorVersion = extractorVersion,
+                status = "FAILED",
+                fieldCount = 0,
+                eventCount = 0,
+                entityCount = 0,
+                errorCategory = error,
+                startedAt = at,
+                completedAt = at,
+            ),
+        )
+    }.isSuccess
 }
