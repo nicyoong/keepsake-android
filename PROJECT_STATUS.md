@@ -39,6 +39,52 @@
   date and amount parsing, conservative entity recognition, schema versions 4 to 7,
   atomic publication that preserves user review across reprocessing, and a detail
   intelligence section with evidence and review actions.
+- **Prompt 10** Full text search: SQLite FTS5 through a bundled SQLite driver because
+  the platform build has no FTS5, a derived index of document text and metadata, a safe
+  query parser with phrases, prefixes and exclusions, BM25 ranking with bounded
+  snippets, SQL filters, keyset pagination, query history, index maintenance on every
+  content change, a debounced search screen, and navigation to the matching page with
+  a highlighted phrase.
+
+## Search decisions (Prompt 10)
+
+- **Bundled SQLite is the only way to get FTS5.** The Android platform SQLite build
+  rejects `USING fts5`, which was confirmed against the provider. Room 2.7.1 opens the
+  database with `BundledSQLiteDriver` (SQLite 3.46.0), and host tests use the JVM build
+  of the same library so the same engine runs in unit tests.
+- **The index is derived, not canonical.** `search_index` stores its own copy of chunk
+  text because `snippet` needs the values. It can always be rebuilt from `text_chunks`
+  and `documents`, and `rebuild()` does that.
+- **No FTS triggers.** Metadata text is generated in Kotlin, which a SQL trigger cannot
+  do, so `DocumentIndexer` is called by the repositories and the processing worker after
+  every change to searchable content. A soft deleted document leaves the index.
+- **One row per chunk plus metadata rows.** Ranking is per index row, so a document can
+  match through several chunks or its title. The repository collapses rows to one result
+  per document over a bounded ordered window, and the SQL order is the visible order.
+- **Quoted terms only.** The parser never passes user text into SQL syntax; every term
+  is quoted, every value is bound, and the supported syntax is phrase, prefix, exclusion
+  and implicit AND. A rejection is a message, not a database error.
+- **Keyset pagination.** The cursor is `(score, rowid)` and the query asks for rows after
+  it, so no `OFFSET` scan grows with the result count. A document can repeat across a
+  page boundary through a different chunk and is deduplicated in the ViewModel.
+- **History is text only.** It stores the query and a normalized form so a repeat moves
+  to the front, and it stores no result, snippet or document id.
+- **Room stays at 2.7.1.** Room 2.8.5 crashes its KSP processor under Kotlin 2.0.20 and
+  KSP 1.0.25, so upgrading Room is a separate task, not part of this milestone.
+
+## Prompt 10 limitations
+
+1. Ranking is BM25 only. There is no recency boost, personalization or semantic search.
+2. A document edited between two pages can shift its score, so a page boundary can skip
+   or repeat a row. Repeats are removed; a skip is possible.
+3. Metadata is one generated searchable line. Tags, people and dates are searchable as
+   words, not as structured filterable fields.
+4. Prefix indexes exist for two and three characters only.
+5. Index maintenance runs on the calling coroutine, so a large import or edit pays for
+   its own indexing. There is no separate index queue.
+6. No emulator was available for this milestone. The search UI and the detail highlight
+   are covered by Robolectric Compose tests and a debug build, not by an on-device run.
+7. The bundled SQLite library adds several megabytes to the APK.
 
 ## Persistence decisions (Prompt 05)
 
@@ -265,7 +311,8 @@
 | Android Gradle Plugin | 8.7.3 |
 | Jetpack Compose BOM | 2024.12.01 |
 | Hilt | 2.53.1 (via KSP) |
-| Room | 2.6.1 |
+| Room | 2.7.1 |
+| SQLite (bundled driver) | 3.46.0 via androidx.sqlite 2.5.1 |
 | Spring Boot | 3.4.1 |
 | PostgreSQL | 16 |
 | pgvector | 0.1.6 |
@@ -327,9 +374,9 @@
    AGP expects `android-37`. A copy of the folder was created and its `package.xml`
    patched so both names resolve. A clean SDK Manager install of the platform would
    normalize this permanently.
-3. **FTS5 search deferred.** The hand-managed FTS5 DAO was removed from the Room
-   database because it broke Room KSP validation. Full-text search returns in
-   milestone 2 with a proper `@Fts5` entity.
+3. **FTS5 needs the bundled driver.** The platform SQLite build has no FTS5, so the
+   app ships `androidx.sqlite:sqlite-bundled` and `SearchIndexSchema` owns the virtual
+   table DDL. Room still cannot describe an FTS5 table as an entity.
 4. **No Docker installed.** The Testcontainers-based Postgres integration test skips
    cleanly; the compose file in `infrastructure/` is valid but not executed here.
 5. The `tools/` directory (portable JDK 17, Gradle 9.0.0, and `run-tests.ps1`) is
@@ -340,8 +387,27 @@
 
 ## Next milestone
 
-**M4** Extraction and entity normalization per `docs/11-milestones.md`, delivered as
-Prompt 06. The tables it writes into already exist in the version 1 schema.
+Prompt 11 per the project plan. Prompt 10 stopped at search: there is no question
+answering, no embeddings and no cloud index.
+
+## Search verification (Prompt 10)
+
+- **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 303 tests, 0
+  failures, including the parser, snippet parser, filter, request and use case suites.
+- **Database tests: PASS on JDK 17.** `:core:database` runs 173 tests, 0 failures,
+  including FTS creation, writing, ranking, filters, keyset pagination, history,
+  maintenance, migrations 7 to 8 and 8 to 9, and the benchmark.
+- **Search feature tests: PASS on JDK 17.** `:features:search` runs 16 tests, 0
+  failures, covering the ViewModel and Robolectric Compose screen tests.
+- **Library tests: PASS on JDK 17.** `:features:library` runs 49 tests, 0 failures,
+  including the new match range suite.
+- **Debug build: PASS on JDK 17.** `:app:assembleDebug` succeeds with the AAR metadata
+  excludes recorded above.
+- **Benchmark, host JVM with bundled SQLite:** 1,000 documents and 3,000 chunks
+  produced 6,000 records in 1,349 ms; 20 mixed queries averaged 6 ms; 20 keyset pages
+  took 77 ms; a rebuild took 1,308 ms.
+- **Not verified on a device.** No emulator was available, so search was not tapped
+  through on a phone and the benchmark is a host number.
 
 ## Prompt 05 limitations
 

@@ -283,5 +283,38 @@ database as built: tables, indexes, sync metadata and the migration policy.
   attempt. The detail screen can run it again, which publishes under the next
   extraction version and keeps user reviewed values.
 - Known limits: the classifier and extractors are deterministic heuristics with no
-  trained model, entity evidence is not stored per entity, and the UI does not filter
-  or search extracted fields yet.
+trained model, entity evidence is not stored per entity, and the UI does not filter
+or search extracted fields yet.
+
+### 9.6 Full text search as built (Prompt 10)
+
+- Search contracts live in `com.keepsake.domain.search` with no Android dependency:
+  `SearchQueryParser` and `SearchTokenizer` build a `ParsedSearchQuery`, `SearchFilter`
+  holds the filter dimensions, `SearchDocuments` validates a request, `SearchPage`
+  carries results plus a keyset cursor, `SnippetParser` turns marked source text into
+  `SnippetSegment` values, and `SearchRepository` and `SearchHistoryRepository` are the
+  data seams. `DocumentIndexer` lets a writer signal that a document changed.
+- The engine is SQLite FTS5 through `BundledSQLiteDriver`, because the Android platform
+  provider does not compile FTS5. `SearchIndexSchema` owns the virtual table and the key
+  map; `SearchQueryBuilder` quotes every term and binds every value, so no user text
+  reaches SQL syntax. `RoomSearchRepository` runs the page query, collapses duplicate
+  documents over a bounded candidate window and paginates by `(score, rowid)`.
+- Ranking is `bm25` with body, title, filename and metadata weights of 1, 8, 4 and 3,
+  ascending, with rowid as the tie break. Snippets come from `snippet` bounded to twelve
+  tokens, and Compose renders the parsed segments rather than HTML.
+- `SearchIndexWriter` maintains the derived index from document text and metadata and
+  is called after import, extraction, rename, tag changes, field review, category
+  correction and soft delete. The processing worker depends on the interface, whose
+  default implementation does nothing.
+- `features:search` is a stateless `SearchScreen` over an immutable `SearchUiState`. The
+  ViewModel debounces typing by 250 ms, cancels an outdated query with `collectLatest`,
+  keeps paging state and forwards one event per opened result. The screen renders
+  initial, history, invalid, error, loading, no result and result states, a filter
+  dialog and a load more control.
+- Opening a result navigates to `DocumentDetailRoute(documentId, page, chunkId,
+  highlight)`. The detail screen shows a banner and marks the phrase in the extracted
+  text of that page with `matchRanges`, which is pure and tested for case, repeats and
+  Unicode offsets. There is no PDF viewer and no highlight is invented.
+- Known limits: BM25 only, no recency or semantic boost, a page boundary can skip a row
+  when the index changes, the candidate window is bounded, and no device measurement
+  exists. The benchmark and its numbers are recorded in `docs/SEARCH.md`.

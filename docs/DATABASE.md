@@ -6,11 +6,12 @@ and the `:domain` interfaces expose flows and suspend functions.
 
 ## Schema version
 
-- Version 7, from `AppDatabase.VERSION`. Version 2 added the processing columns, version 3 `extracted_pages`, version 4 `document_analysis`, version 5 `extracted_fields`, version 6 `extraction_runs` and version 7 the event provenance columns. Each step is a forward migration.
+- Version 9, from `AppDatabase.VERSION`. Version 2 added the processing columns, version 3 `extracted_pages`, version 4 `document_analysis`, version 5 `extracted_fields`, version 6 `extraction_runs`, version 7 the event provenance columns, version 8 the FTS5 search index and version 9 `search_history`. Each step is a forward migration.
+- The database is opened with `BundledSQLiteDriver` (SQLite 3.46.0) because the Android platform build does not compile FTS5. Room cannot describe a virtual table, so `SearchIndexSchema` owns the index DDL.
 - Schema export is on. The generated JSON lives in `android/core/database/schemas/`
   and is git ignored, because generated JSON is large and rebuilt by every build.
 - There is no destructive fallback. `KeepsakeMigrations.ALL` is the only migration
-  source and covers every step from version 1 to 7.
+  source and covers every step from version 1 to 9.
 - A development device that stored a pre-milestone database must clear storage or
   uninstall the app before installing this build.
 
@@ -33,6 +34,9 @@ and the `:domain` interfaces expose flows and suspend functions.
 | `extracted_fields` | one occurrence of one field with value, evidence offsets and review status |
 | `extraction_runs` | every analysis attempt with extractor version, counts and error category |
 | `events` (version 7) | event type, confidence, verification status and evidence columns |
+| `search_index` (version 8) | FTS5 table with a body row per chunk and title, filename and metadata rows per document |
+| `search_index_keys` (version 8) | stable record id to FTS rowid map used for cheap per document deletion |
+| `search_history` (version 9) | recent queries, one row per normalized query |
 
 ## Indexes
 
@@ -55,6 +59,10 @@ and the `:domain` interfaces expose flows and suspend functions.
   extraction replaces the same occurrence instead of duplicating it.
 - `extraction_runs`: `(documentId, extractionVersion)` is unique, so history keeps one
   row per version and reprocessing increments the version.
+- `search_history`: `normalizedQuery` is unique, so a repeated search moves the
+  existing row to the front.
+- `search_index_keys`: `recordId` is unique and `documentId` is indexed, so a
+  document reindex deletes its rows through a lookup.
 - The document content hash index is not unique. Deduplication is a repository
   concern, so a soft deleted document does not block a fresh import of the same file.
 
@@ -141,11 +149,36 @@ deleted document therefore does not block a fresh import of the same file.
   kind and normalized name is reused; a similar but different name creates a new
   record. No duplicate entity table exists.
 
+## Search index (Prompt 10)
+
+- `search_index` is a regular FTS5 table, not an external content table, because
+  `snippet` needs the column values. It stores one `body` row per `text_chunks` row
+  and one `title`, `filename` and `metadata` row per document. The unindexed payload
+  columns are `record_id`, `document_id`, `chunk_id`, `page`, `category` and
+  `created_at`.
+- Tokenizer: `unicode61 remove_diacritics 2` with prefix indexes for two and three
+  characters. Ranking is `bm25` with weights 1.0 for body, 8.0 for title, 4.0 for
+  filename and 3.0 for metadata, ascending because BM25 is lower is better.
+- `search_index_keys` maps a stable string id such as `documentId:text:chunkId` to
+  the FTS rowid. Deleting one document's records is a lookup plus a delete instead of
+  a scan.
+- `search_history` stores the raw query, a normalized query and a timestamp. It never
+  stores a result, snippet or document id.
+- The index is derived data. `SearchIndexSchema.populateStatements` fills it from
+  `text_chunks` and `documents` during migration 7 to 8, and `rebuild()` truncates and
+  repopulates it. `DocumentIndexer` writes the index after import, extraction, rename,
+  tag changes, field review, category correction and soft delete.
+- Migration 8 creates and populates the FTS tables in one transaction. Migration 9
+  creates `search_history`. Both override `migrate(SupportSQLiteDatabase)` and
+  `migrate(SQLiteConnection)` because Room 2.7's driver default throws instead of
+  running SQL.
+
 ## Limitations
 
-1. Room 2.6.1 has no partial indexes, so a content hash lookup filters tombstones in
-   SQL instead of relying on an index predicate.
-2. There is no full-text index in version 1. FTS5 arrives with the search milestone.
+1. Room 2.7.1 has no partial index annotation, so a content hash lookup filters
+   tombstones in SQL instead of relying on an index predicate.
+2. The full text index is derived and updated by `DocumentIndexer`. A write that
+   bypasses the repositories will not update it until `rebuild()` runs.
 3. Embeddings are not stored yet. Chunks record only the model name that will produce
    them, so re-embedding stays possible.
 4. Documents that predate this milestone cannot be migrated, because no earlier
@@ -154,6 +187,8 @@ deleted document therefore does not block a fresh import of the same file.
    name, mention count and confidence; the field and event evidence is stored per row.
 6. The issue JSON is an internal format with no schema version. It is read
    defensively: unreadable content yields an empty issue list.
+7. Room 2.8.5 cannot be used yet: its KSP processor crashes with Kotlin 2.0.20 and
+   KSP 1.0.25, so the project stays on 2.7.1 with the bundled SQLite driver.
 
 ## Processing output (Prompt 08)
 
