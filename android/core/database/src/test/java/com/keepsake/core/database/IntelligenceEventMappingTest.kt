@@ -2,6 +2,7 @@ package com.keepsake.core.database
 
 import com.keepsake.domain.intelligence.Confidence
 import com.keepsake.domain.intelligence.Evidence
+import com.keepsake.domain.intelligence.DocumentCategory
 import com.keepsake.domain.intelligence.EventType
 import com.keepsake.domain.intelligence.ExtractedEvent
 import java.time.LocalDate
@@ -20,13 +21,14 @@ class IntelligenceEventMappingTest {
 
     @Test
     fun `an event keeps its date type and evidence`() {
-        val stored = event.toEntity("d1", 2, 5_000L).toDomain()
+        val stored = event.toEntity("d1", DocumentCategory.INVOICE, 2, 5_000L).toDomain()
 
         assertEquals(EventType.PAYMENT_DUE, stored.type)
         assertEquals(LocalDate.of(2026, 1, 31), stored.date)
         assertEquals(null, stored.startAt)
         assertEquals(Confidence.MEDIUM, stored.confidence)
         assertEquals("Due 31 January 2026", stored.evidence?.quote)
-        assertEquals("d1", event.toEntity("d1", 2, 5_000L).documentId)
+        assertEquals("d1", event.toEntity("d1", DocumentCategory.INVOICE, 2, 5_000L).documentId)
+        assertEquals("PAYMENT_DUE", event.toEntity("d1", DocumentCategory.INVOICE, 2, 5_000L).category)
     }
 }

@@ -24,8 +24,10 @@ internal class IntelligencePublisher(
         fields.deleteMachineForDocument(id)
         fields.upsertAll(result.fields.filter { it.id !in userFields }.map { it.toEntity(at) })
         events.deleteMachineForDocument(id)
-        result.events.filter { it.id !in userEvents }
-            .forEach { events.upsert(it.toEntity(id, result.extractionVersion, at)) }
+        result.events.filter { it.id !in userEvents }.forEach { event ->
+            events.upsert(event.toEntity(id, result.category, result.extractionVersion, at))
+            events.insertLinks(listOf(event.toLink(event.id, id, at)))
+        }
         links.deleteForDocument(id)
         result.entities.forEach { publishRecognizedEntity(entities, links, id, it, at) }
         analyses.upsert(result.toEntity(existing))

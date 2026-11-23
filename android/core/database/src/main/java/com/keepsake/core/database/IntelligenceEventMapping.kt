@@ -1,12 +1,20 @@
 package com.keepsake.core.database
 
 import com.keepsake.domain.intelligence.Confidence
+import com.keepsake.domain.intelligence.DocumentCategory
 import com.keepsake.domain.intelligence.Evidence
 import com.keepsake.domain.intelligence.EventType
 import com.keepsake.domain.intelligence.ExtractedEvent
 import com.keepsake.domain.intelligence.ReviewStatus
+import com.keepsake.domain.timeline.EventCategory
+import com.keepsake.domain.timeline.EventSourceRole
 
-internal fun ExtractedEvent.toEntity(documentId: String, version: Int, at: Long) = EventEntity(
+internal fun ExtractedEvent.toEntity(
+    documentId: String,
+    document: DocumentCategory,
+    version: Int,
+    at: Long,
+) = EventEntity(
     id = id,
     documentId = documentId,
     entityId = null,
@@ -29,7 +37,23 @@ internal fun ExtractedEvent.toEntity(documentId: String, version: Int, at: Long)
     evidenceEnd = evidence?.end,
     evidenceText = evidence?.quote,
     extractionVersion = version,
+    category = EventCategory.from(type, document).name,
+    allDay = date != null,
 )
+
+/** The explicit source link for one extracted event, including its proof span. */
+internal fun ExtractedEvent.toLink(eventId: String, documentId: String, at: Long) =
+    EventDocumentEntity(
+        eventId = eventId,
+        documentId = documentId,
+        role = EventSourceRole.PRIMARY.name,
+        pageNumber = evidence?.pageNumber,
+        chunkId = evidence?.chunkId,
+        startOffset = evidence?.start,
+        endOffset = evidence?.end,
+        evidenceText = evidence?.quote,
+        createdAt = at,
+    )
 
 internal fun EventEntity.toDomain() = ExtractedEvent(
     id = id,

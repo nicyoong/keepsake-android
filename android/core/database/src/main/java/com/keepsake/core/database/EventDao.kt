@@ -22,4 +22,7 @@ interface EventDao {
 
     @Query("DELETE FROM events WHERE documentId = :documentId AND verificationStatus = 'MACHINE'")
     suspend fun deleteMachineForDocument(documentId: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLinks(links: List<EventDocumentEntity>)
 }
