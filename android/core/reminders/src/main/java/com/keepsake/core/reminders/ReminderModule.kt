@@ -21,6 +21,11 @@ object ReminderModule {
 
     @Provides
     @Singleton
+    fun provideReminderVisibility(preferences: NotificationPreferences): ReminderVisibility =
+        preferences
+
+    @Provides
+    @Singleton
     fun provideReminderNotifier(notifications: ReminderNotifications): ReminderNotifier =
         notifications
 

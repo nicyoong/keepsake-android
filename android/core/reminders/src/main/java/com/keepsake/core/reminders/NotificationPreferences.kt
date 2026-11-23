@@ -5,6 +5,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** The notification visibility choice, read by the feature layer. */
+interface ReminderVisibility {
+    fun showEventDetails(): Boolean
+
+    fun setShowEventDetails(show: Boolean)
+}
+
 /**
  * Notification visibility is off by default, so a lock screen never shows an event title
  * or a document name unless the user asks for it.
@@ -12,12 +19,12 @@ import javax.inject.Singleton
 @Singleton
 class NotificationPreferences @Inject constructor(
     @ApplicationContext context: Context,
-) {
+) : ReminderVisibility {
     private val preferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun showEventDetails(): Boolean = preferences.getBoolean(KEY_DETAILS, false)
+    override fun showEventDetails(): Boolean = preferences.getBoolean(KEY_DETAILS, false)
 
-    fun setShowEventDetails(show: Boolean) {
+    override fun setShowEventDetails(show: Boolean) {
         preferences.edit().putBoolean(KEY_DETAILS, show).apply()
     }
 
