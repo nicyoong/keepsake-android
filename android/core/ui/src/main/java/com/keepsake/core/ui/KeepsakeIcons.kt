@@ -4,8 +4,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.outlined.FilterList
@@ -15,8 +19,12 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Search
@@ -53,4 +61,12 @@ object KeepsakeIcons {
     val List = Icons.AutoMirrored.Outlined.ViewList
     val Filter = Icons.Outlined.FilterList
     val Sort = Icons.Outlined.Sort
+    val Add = Icons.Filled.Add
+    val Check = Icons.Filled.Check
+    val Edit = Icons.Outlined.Edit
+    val Previous = Icons.Filled.ChevronLeft
+    val Next = Icons.Filled.ChevronRight
+    val Alarm = Icons.Outlined.Alarm
+    val Notifications = Icons.Outlined.Notifications
+    val Calendar = Icons.Outlined.CalendarMonth
 }
