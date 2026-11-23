@@ -318,3 +318,30 @@ or search extracted fields yet.
 - Known limits: BM25 only, no recency or semantic boost, a page boundary can skip a row
   when the index changes, the candidate window is bounded, and no device measurement
   exists. The benchmark and its numbers are recorded in `docs/SEARCH.md`.
+
+### 9.7 Timeline and reminders as built (Prompt 11)
+
+- **Two new modules.** `:core:reminders` holds the Android delivery layer and
+  `:features:timeline` holds the screen and its ViewModel. `:domain` owns the timeline
+  rules and has no Android dependency; `:app` wires both modules and routes reminder
+  intents into navigation.
+- **Aggregation is a read model.** `TimelineEventDao` returns the rows of a bounded
+  window and `EventAggregator` merges those whose category, local day, local time and
+  normalized title agree. Stored events stay one per document, so a re-run cannot
+  duplicate them and conflicting dates remain visible.
+- **Date only events never become instants.** `EventTiming` distinguishes date only,
+  timed, duration and uncertain timings. Date only events keep a civil date, a timed
+  event keeps its zone, and a duration keeps its own end columns.
+- **Reminders are rows plus unique work.** `ReminderPlanner` derives triggers from the
+  policy and the event, `SyncEventReminders` replaces the rows and enqueues unique work
+  per reminder, and `ReconcileReminders` repairs the database and the scheduler after
+  startup, boot, a time change or a time zone change.
+- **Delivery never overclaims.** A reminder is `SCHEDULED` only after WorkManager
+  accepts the enqueue, `DELIVERED` only after the notification was posted, and a
+  rejection becomes `FAILED` with its reason. Without notification permission the app
+  still works and the reminders stay wanted but unscheduled.
+- **Immutable state and an injected clock.** `TimelineUiState` is immutable,
+  composables only render it, filtering and sorting happen in SQL, and `TimelineClock`
+  makes every date decision testable.
+- The full subsystem is described in `docs/TIMELINE.md`; its tables are in
+  `docs/DATABASE.md`.

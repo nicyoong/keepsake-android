@@ -6,7 +6,7 @@ and the `:domain` interfaces expose flows and suspend functions.
 
 ## Schema version
 
-- Version 9, from `AppDatabase.VERSION`. Version 2 added the processing columns, version 3 `extracted_pages`, version 4 `document_analysis`, version 5 `extracted_fields`, version 6 `extraction_runs`, version 7 the event provenance columns, version 8 the FTS5 search index and version 9 `search_history`. Each step is a forward migration.
+- Version 10, from `AppDatabase.VERSION`. Version 2 added the processing columns, version 3 `extracted_pages`, version 4 `document_analysis`, version 5 `extracted_fields`, version 6 `extraction_runs`, version 7 the event provenance columns, version 8 the FTS5 search index, version 9 `search_history` and version 10 `event_documents`, `reminders` and `reminder_policies` plus the timeline columns on `events`. Each step is a forward migration.
 - The database is opened with `BundledSQLiteDriver` (SQLite 3.46.0) because the Android platform build does not compile FTS5. Room cannot describe a virtual table, so `SearchIndexSchema` owns the index DDL.
 - Schema export is on. The generated JSON lives in `android/core/database/schemas/`
   and is git ignored, because generated JSON is large and rebuilt by every build.
@@ -169,9 +169,41 @@ deleted document therefore does not block a fresh import of the same file.
   repopulates it. `DocumentIndexer` writes the index after import, extraction, rename,
   tag changes, field review, category correction and soft delete.
 - Migration 8 creates and populates the FTS tables in one transaction. Migration 9
-  creates `search_history`. Both override `migrate(SupportSQLiteDatabase)` and
+  creates   `search_history`. Both override `migrate(SupportSQLiteDatabase)` and
   `migrate(SQLiteConnection)` because Room 2.7's driver default throws instead of
   running SQL.
+- Migration 9 to 10 adds the timeline and reminder tables and the event columns in one
+  transaction. The new event columns are nullable except the flags and timestamps that
+  have defaults, so existing rows stay readable. No row is dropped and no event is
+  rewritten.
+
+## Timeline and reminders (Prompt 11)
+
+- `events` keeps one row per extracted event. It gained `category`, `ends_on`, `end_at`,
+  `all_day`, `event_timezone`, `completed_at`, `dismissed_at`, `user_created` and
+  `reminder_lead_days`. `ends_on` and `end_at` keep a duration distinct from the start,
+  `event_date` stays the local civil date for a date-only event, and timestamp columns
+  are null when the document gave no time of day. A date-only event is never written as
+  a UTC midnight instant.
+- `event_documents` links one event to every document that supports it: event id,
+  document id, role (`PRIMARY` or `SUPPORTING`), the evidence span and the creation
+  time. Both foreign keys cascade, and a unique index on `(event_id, document_id)` keeps
+  a repeated publication idempotent. The link rows are written by the intelligence
+  publisher in the same transaction as the event.
+- `reminders` stores one row per planned reminder: id, event id, trigger instant,
+  status (`SCHEDULED`, `DELIVERED`, `CANCELLED`, `FAILED`), the lead in days, the work
+  name, the last attempt and the failure reason. The status records what the app asked
+  for and what the platform accepted, so a reminder the OS never accepted is never
+  reported as scheduled.
+- `reminder_policies` stores a per-category override of the lead days and the enabled
+  flag. Absence means the default in `ReminderPolicy`, so a default change reaches every
+  category the user did not edit.
+- Indexes: `event_documents(document_id)`, `reminders(event_id)`, `reminders` on
+  `(status, trigger_at)` for the due sweep, and `reminder_policies(category)`. The event
+  timeline query uses `events(document_id)` and the `events(event_date)` index.
+- Room reads and writes these rows through `TimelineEventDao`, `ReminderDao` and
+  `ReminderPolicyDao`. Events are filtered and ordered in SQL; the aggregator only
+  merges the bounded result window in memory.
 
 ## Limitations
 
@@ -189,6 +221,12 @@ deleted document therefore does not block a fresh import of the same file.
    defensively: unreadable content yields an empty issue list.
 7. Room 2.8.5 cannot be used yet: its KSP processor crashes with Kotlin 2.0.20 and
    KSP 1.0.25, so the project stays on 2.7.1 with the bundled SQLite driver.
+8. Aggregated events are a read model. `events` still holds one row per document, and
+   the merge is computed per query window, so no aggregate id is stable across edits.
+9. A reminder row describes intent, not delivery. The notification itself lives in the
+   system tray and is not stored.
+10. There is no schema for recurring events. The columns describe one occurrence; a
+   recurrence rule would need its own table.
 
 ## Processing output (Prompt 08)
 

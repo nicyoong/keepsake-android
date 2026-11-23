@@ -45,6 +45,13 @@
   snippets, SQL filters, keyset pagination, query history, index maintenance on every
   content change, a debounced search screen, and navigation to the matching page with
   a highlighted phrase.
+- **Prompt 11** Timeline and event intelligence: a read model that aggregates the
+  events of several documents in a bounded window, four distinct timing shapes so a
+  date only event never becomes an instant, temporal SQL queries, a month calendar and
+  event list with detail, editor, filter and settings sheets, persisted reminders with
+  per category lead policies, WorkManager scheduling with unique work, notifications
+  that hide details by default, reconciliation at startup, boot, time and time zone
+  changes, schema version 10, migration 9 to 10, and tests at every layer.
 
 ## Search decisions (Prompt 10)
 
@@ -71,6 +78,35 @@
   to the front, and it stores no result, snippet or document id.
 - **Room stays at 2.7.1.** Room 2.8.5 crashes its KSP processor under Kotlin 2.0.20 and
   KSP 1.0.25, so upgrading Room is a separate task, not part of this milestone.
+
+## Timeline decisions (Prompt 11)
+
+- **Aggregation is a read model.** `events` keeps one row per document event. The
+  aggregator merges rows by category, local day, local time and normalized title over a
+  bounded query window, so a re-run cannot duplicate an event, an edit to one document
+  cannot rewrite another, and two documents that disagree about a date stay two rows.
+- **Dates stay civil dates.** `EventTiming` has date only, timed, duration and uncertain
+  shapes. A date only event is stored as a local civil date and is never turned into a
+  UTC midnight instant, and a timed event records its zone.
+- **Event links are explicit.** `event_documents` records every document that supports
+  an event with its role and evidence span, written by the intelligence publisher in the
+  same transaction as the event, and cascading on delete.
+- **Reminders are persisted intent, not delivery.** The `reminders` table records
+  `SCHEDULED`, `DELIVERED`, `CANCELLED` or `FAILED`, and a row becomes `SCHEDULED` only
+  after WorkManager accepts the unique work. Without notification permission the rows
+  stay `SCHEDULED` and are reconciled when permission arrives, so the app never claims
+  the OS accepted something it did not.
+- **WorkManager, not exact alarms.** Unique work named `keepsake.reminder.<id>` with a
+  per event tag, a six hour grace period for a late trigger, and reconciliation at
+  startup and on boot, time change, time zone change and package replacement.
+- **Policy defaults live in code.** `reminder_policies` stores only a per category
+  override, so changing a default reaches every category the user did not edit.
+  Appointments lead by one day and on the day; other deadlines by 30, 14, 7 and 1 days
+  at 09:00 local. A timed event fires at its own time of day and a past trigger is never
+  planned.
+- **Notifications hide details by default.** `ReminderVisibility` reads
+  `NotificationPreferences`, the collapsed text only says a reminder is due, and the
+  pending intent is immutable and explicit.
 
 ## Prompt 10 limitations
 
@@ -385,10 +421,23 @@
    levels below 37. `android.suppressUnsupportedCompileSdk=37` keeps the warning out
    of builds while the host SDK platform is normalized. Remove it after upgrading AGP.
 
+## Prompt 11 limitations
+
+1. There is no emulator or device on this host. Notification delivery, reboot, time
+   zone change and permission revocation are covered by unit tests over the WorkManager
+   test harness, the worker and the receiver, not by an on device run.
+2. An aggregate event has no stable id, so a reminder always belongs to the canonical
+   event row that produced it.
+3. There is no recurrence rule. A monthly obligation needs a new event each month.
+4. There is no external calendar integration in either direction.
+5. Reminder leads are whole days. Hour level precision is not offered.
+6. A notification only opens the event. There is no inline complete action.
+7. Reconciliation runs at startup and on platform broadcasts, not continuously.
+
 ## Next milestone
 
-Prompt 11 per the project plan. Prompt 10 stopped at search: there is no question
-answering, no embeddings and no cloud index.
+Prompt 12 per the project plan. Prompt 11 stopped at the timeline: there is no calendar
+sync, no recurrence and no assistant over events.
 
 ## Search verification (Prompt 10)
 
