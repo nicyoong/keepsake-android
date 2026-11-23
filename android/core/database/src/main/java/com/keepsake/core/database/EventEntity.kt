@@ -31,6 +31,10 @@ import java.time.LocalDate
         Index(value = ["entityId"]),
         Index(value = ["eventDate"]),
         Index(value = ["startAt"]),
+        Index(value = ["category"]),
+        Index(value = ["verificationStatus"]),
+        Index(value = ["completedAt"]),
+        Index(value = ["dismissedAt"]),
     ],
 )
 data class EventEntity(
@@ -56,4 +60,13 @@ data class EventEntity(
     val evidenceEnd: Int? = null,
     val evidenceText: String? = null,
     val extractionVersion: Int? = null,
+    val category: String? = null,
+    val endsOn: LocalDate? = null,
+    val endAt: Long? = null,
+    val allDay: Boolean = true,
+    val eventTimeZone: String? = null,
+    val completedAt: Long? = null,
+    val dismissedAt: Long? = null,
+    val userCreated: Boolean = false,
+    val reminderLeadDays: String? = null,
 )

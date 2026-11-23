@@ -159,8 +159,62 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 11 adds event sources, reminders and per category reminder policy. */
+    val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE events ADD COLUMN category TEXT")
+            db.execSQL("ALTER TABLE events ADD COLUMN endsOn TEXT")
+            db.execSQL("ALTER TABLE events ADD COLUMN endAt INTEGER")
+            db.execSQL("ALTER TABLE events ADD COLUMN allDay INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE events ADD COLUMN eventTimeZone TEXT")
+            db.execSQL("ALTER TABLE events ADD COLUMN completedAt INTEGER")
+            db.execSQL("ALTER TABLE events ADD COLUMN dismissedAt INTEGER")
+            db.execSQL("ALTER TABLE events ADD COLUMN userCreated INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE events ADD COLUMN reminderLeadDays TEXT")
+            listOf("category", "verificationStatus", "completedAt", "dismissedAt").forEach {
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_events_$it` ON `events` (`$it`)")
+            }
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `event_documents` (`eventId` TEXT NOT NULL, " +
+                    "`documentId` TEXT NOT NULL, `role` TEXT NOT NULL, `pageNumber` INTEGER, " +
+                    "`chunkId` TEXT, `startOffset` INTEGER, `endOffset` INTEGER, " +
+                    "`evidenceText` TEXT, `createdAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`eventId`, `documentId`, `role`), " +
+                    "FOREIGN KEY(`eventId`) REFERENCES `events`(`id`) ON UPDATE NO ACTION " +
+                    "ON DELETE CASCADE, FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_event_documents_documentId` " +
+                    "ON `event_documents` (`documentId`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `reminders` (`id` TEXT NOT NULL, " +
+                    "`eventId` TEXT NOT NULL, `triggerAt` INTEGER NOT NULL, `type` TEXT NOT NULL, " +
+                    "`enabled` INTEGER NOT NULL, `state` TEXT NOT NULL, " +
+                    "`notificationId` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                    "`lastScheduledAt` INTEGER, `deliveredAt` INTEGER, `failureReason` TEXT, " +
+                    "`updatedAt` INTEGER NOT NULL, `version` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`), FOREIGN KEY(`eventId`) REFERENCES `events`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_reminders_eventId` ON `reminders` (`eventId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_reminders_state_triggerAt` " +
+                    "ON `reminders` (`state`, `triggerAt`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `reminder_policies` (`category` TEXT NOT NULL, " +
+                    "`leadDays` TEXT NOT NULL, `enabled` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`category`))",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-        MIGRATION_7_8, MIGRATION_8_9,
+        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     )
 }

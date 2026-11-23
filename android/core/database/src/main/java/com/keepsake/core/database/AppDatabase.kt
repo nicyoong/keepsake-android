@@ -23,6 +23,9 @@ import androidx.room.TypeConverters
         ProcessingJobEntity::class,
         SyncOperationEntity::class,
         SearchHistoryEntity::class,
+        EventDocumentEntity::class,
+        ReminderEntity::class,
+        ReminderPolicyEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -45,11 +48,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun searchIndexDao(): SearchIndexDao
     abstract fun searchHistoryDao(): SearchHistoryDao
+    abstract fun timelineEventDao(): TimelineEventDao
+    abstract fun reminderDao(): ReminderDao
 
     companion object {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 9
+        const val VERSION = 10
     }
 }
