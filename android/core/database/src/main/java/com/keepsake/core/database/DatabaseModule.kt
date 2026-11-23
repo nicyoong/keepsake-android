@@ -8,6 +8,12 @@ import com.keepsake.domain.ProcessingJobRepository
 import com.keepsake.domain.SyncOutboxRepository
 import com.keepsake.domain.TagRepository
 import com.keepsake.domain.processing.ExtractionRepository
+import com.keepsake.domain.timeline.ReminderPolicyRepository
+import com.keepsake.domain.timeline.ReminderRepository
+import com.keepsake.domain.timeline.SystemTimelineClock
+import com.keepsake.domain.timeline.TimelineClock
+import com.keepsake.domain.timeline.TimelineEventEditor
+import com.keepsake.domain.timeline.TimelineRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,6 +54,39 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideEventDao(db: AppDatabase): EventDao = db.eventDao()
+
+    @Provides
+    @Singleton
+    fun provideTimelineClock(): TimelineClock = SystemTimelineClock()
+
+    @Provides
+    @Singleton
+    fun provideTimelineEventDao(db: AppDatabase): TimelineEventDao = db.timelineEventDao()
+
+    @Provides
+    @Singleton
+    fun provideReminderDao(db: AppDatabase): ReminderDao = db.reminderDao()
+
+    @Provides
+    @Singleton
+    fun provideTimelineRepository(db: AppDatabase): TimelineRepository =
+        RoomTimelineRepository(db.timelineEventDao(), SystemTimelineClock())
+
+    @Provides
+    @Singleton
+    fun provideTimelineEventEditor(db: AppDatabase): TimelineEventEditor =
+        RoomTimelineEventEditor(db, db.timelineEventDao())
+
+    @Provides
+    @Singleton
+    fun provideReminderRepository(db: AppDatabase): ReminderRepository =
+        RoomReminderRepository(db.reminderDao())
+
+    @Provides
+    @Singleton
+    fun provideReminderPolicyRepository(db: AppDatabase): ReminderPolicyRepository =
+        RoomReminderPolicyRepository(db.reminderDao())
+
 
     @Provides
     @Singleton
