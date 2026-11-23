@@ -28,3 +28,6 @@ interface TransactionDao {
 internal suspend fun AppDatabase.writeTransaction(block: suspend () -> Unit) {
     transactionDao().run(block)
 }
+
+internal suspend fun AppDatabase.writeTransactionResult(block: suspend () -> Boolean): Boolean =
+    transactionDao().runForBoolean(block)
