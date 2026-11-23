@@ -50,7 +50,8 @@ class ReminderSyncTest {
         assertEquals(0, result.scheduled)
         assertEquals(4, result.failed)
         assertEquals(listOf("event1"), scheduler.cancelledEvents)
-        assertTrue(reminders.stored.all { it.state == ReminderState.FAILED })
+        assertTrue(reminders.stored.all { it.state == ReminderState.SCHEDULED })
+        assertTrue(scheduler.scheduled.isEmpty())
     }
 
     @Test

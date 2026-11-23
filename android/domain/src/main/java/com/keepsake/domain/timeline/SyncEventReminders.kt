@@ -40,10 +40,9 @@ class SyncEventReminders(
                     accepted += reminder.id
                     scheduled++
                 }
-                ScheduleOutcome.NOTIFICATIONS_DISABLED -> {
-                    reminders.markFailed(reminder.id, REASON_DISABLED, at)
-                    failed++
-                }
+                // Nothing is scheduled, but the reminder stays wanted so granting the
+                // permission later lets reconciliation schedule it.
+                ScheduleOutcome.NOTIFICATIONS_DISABLED -> failed++
                 ScheduleOutcome.FAILED -> {
                     reminders.markFailed(reminder.id, REASON_FAILED, at)
                     failed++

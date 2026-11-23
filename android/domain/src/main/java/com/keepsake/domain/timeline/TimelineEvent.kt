@@ -15,6 +15,8 @@ data class EventSource(
     val documentId: String,
     val role: EventSourceRole = EventSourceRole.PRIMARY,
     val evidence: Evidence? = null,
+    val documentTitle: String? = null,
+    val documentType: String? = null,
 )
 
 /**
