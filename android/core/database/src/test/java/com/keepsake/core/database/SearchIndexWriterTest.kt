@@ -60,7 +60,7 @@ internal class SearchIndexWriterTest {
         db.extractedFieldDao().upsertAll(listOf(field("d1", "vendor", "Globex")))
         db.entityDao().upsert(entity("e1", "PERSON", "Jane Doe"))
         db.documentEntityDao().upsert(DocumentEntityRelation("d1", "e1", 1, 1f, 1_000L))
-        db.eventDao().upsert(event("d1", "Renewal"))
+        db.eventDao().upsert(event("d1", "Renewal").copy(category = "POLICY_RENEWAL"))
         db.tagDao().insert(TagEntity("t1", "Finance", "finance", 1_000L, 1_000L, null, "LOCAL", 1L))
         db.tagDao().link(DocumentTagCrossRef("d1", "t1", 1_000L))
 
@@ -69,6 +69,7 @@ internal class SearchIndexWriterTest {
         assertEquals("d1", searchRows("globex").single().documentId)
         assertEquals("d1", searchRows("jane").single().documentId)
         assertEquals("d1", searchRows("renewal").single().documentId)
+        assertEquals("d1", searchRows("policy").single().documentId)
         assertEquals("d1", searchRows("finance").single().documentId)
     }
 

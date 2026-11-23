@@ -1,6 +1,7 @@
 package com.keepsake.core.database
 
 import com.keepsake.domain.search.SnippetParser
+import com.keepsake.domain.timeline.EventCategory
 
 /**
  * Builds the derived text of one document metadata record. It is deliberately
@@ -16,6 +17,10 @@ internal object SearchIndexText {
     fun filenameRecordId(documentId: String): String = "$documentId:filename"
 
     fun metadataRecordId(documentId: String): String = "$documentId:meta"
+
+    /** The category is indexed by its readable label, and unknown values stay searchable. */
+    private fun categoryLabel(raw: String): String =
+        runCatching { EventCategory.valueOf(raw).label }.getOrDefault(raw)
 
     fun clean(text: String): String =
         text.replace(SnippetParser.OPEN.toString(), " ")
@@ -37,7 +42,12 @@ internal object SearchIndexText {
         }
         if (events.isNotEmpty()) {
             add(events.joinToString(separator = "\n") { event ->
-                listOfNotNull(event.title, event.eventDate?.toString(), event.location)
+                listOfNotNull(
+                    event.title,
+                    event.category?.let(::categoryLabel),
+                    event.eventDate?.toString(),
+                    event.location,
+                )
                     .filter { it.isNotBlank() }
                     .joinToString(separator = " ")
             })
