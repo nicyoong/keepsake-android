@@ -16,8 +16,8 @@ import com.keepsake.app.home.HomeEntry
 import com.keepsake.feature.library.LibraryEntry
 import com.keepsake.feature.library.detail.DocumentDetailEntry
 import com.keepsake.app.screens.AssistantScreen
-import com.keepsake.app.screens.TimelineScreen
 import com.keepsake.feature.search.SearchEntry
+import com.keepsake.feature.timeline.TimelineEntry
 
 /** Main navigation host. Each tab keeps and restores its own saved state. */
 @Composable
@@ -34,8 +34,18 @@ fun KeepsakeNavHost(
     search: @Composable (onOpenDocument: (String, Int?, String?, String?) -> Unit) -> Unit = { open ->
         SearchEntry(onOpenDocument = open)
     },
+    timeline: @Composable (openEventId: String?, onOpenDocument: (String) -> Unit) -> Unit =
+        { openEventId, open -> TimelineEntry(openEventId = openEventId, onOpenDocument = open) },
+    openEventId: String? = null,
+    openDocumentId: String? = null,
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
+    androidx.compose.runtime.LaunchedEffect(openEventId, openDocumentId) {
+        when {
+            openDocumentId != null -> navController.navigate(DocumentDetailRoute(openDocumentId))
+            openEventId != null -> navController.navigate(TimelineRoute(openEventId))
+        }
+    }
     KeepsakeShell(
         destination = backStackEntry?.destination.topDestination(),
         onDestinationSelected = navController::navigateToTopLevel,
@@ -66,7 +76,12 @@ fun KeepsakeNavHost(
                     )
                 }
             }
-            composable<TimelineRoute> { TimelineScreen() }
+            composable<TimelineRoute> { entry ->
+                val route = entry.toRoute<TimelineRoute>()
+                timeline(route.openEventId ?: openEventId) { documentId ->
+                    navController.navigate(DocumentDetailRoute(documentId))
+                }
+            }
             composable<AssistantRoute> { AssistantScreen() }
         }
     }

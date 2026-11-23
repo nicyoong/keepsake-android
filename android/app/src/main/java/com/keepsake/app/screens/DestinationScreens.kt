@@ -6,18 +6,6 @@ import com.keepsake.core.ui.KeepsakeIcons
 
 /** Destination screens exist as honest structure until their milestone lands. */
 @Composable
-fun TimelineScreen(modifier: Modifier = Modifier) {
-    PlaceholderScreen(
-        icon = KeepsakeIcons.Timeline,
-        summary = "See your documents in time.",
-        detail = "Renewals, appointments, and milestones line up here.",
-        emptyTitle = "No dates yet",
-        emptyHint = "Dates found in your documents will build this timeline.",
-        modifier = modifier,
-    )
-}
-
-@Composable
 fun AssistantScreen(modifier: Modifier = Modifier) {
     PlaceholderScreen(
         icon = KeepsakeIcons.Assistant,

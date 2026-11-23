@@ -13,8 +13,9 @@ data class LibraryRoute(val openImport: Boolean = false)
 @Serializable
 data object SearchRoute
 
+/** The timeline, optionally opening one event from a reminder notification. */
 @Serializable
-data object TimelineRoute
+data class TimelineRoute(val openEventId: String? = null)
 
 @Serializable
 data object AssistantRoute

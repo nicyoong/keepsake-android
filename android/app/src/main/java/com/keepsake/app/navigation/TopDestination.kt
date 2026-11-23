@@ -22,7 +22,7 @@ enum class TopDestination(
     ),
     Search(SearchRoute, "Search", KeepsakeIcons.SearchSelected, KeepsakeIcons.Search),
     Timeline(
-        TimelineRoute,
+        TimelineRoute(),
         "Timeline",
         KeepsakeIcons.TimelineSelected,
         KeepsakeIcons.Timeline,

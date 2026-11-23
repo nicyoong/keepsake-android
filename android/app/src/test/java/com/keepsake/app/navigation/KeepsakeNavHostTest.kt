@@ -32,16 +32,21 @@ class KeepsakeNavHostTest {
     fun switchesBetweenPrimaryDestinations() {
         compose.setContent {
             KeepsakeTheme(darkTheme = false) {
-                KeepsakeNavHost(startDestination = LibraryRoute(), library = { _, open -> LibrarySlot(open) })
+                KeepsakeNavHost(
+                    startDestination = LibraryRoute(),
+                    library = { _, open -> LibrarySlot(open) },
+                    search = { Text("Search placeholder") },
+                    timeline = { _, _ -> Text("Timeline placeholder") },
+                )
             }
         }
 
         compose.onNodeWithText("Saved knowledge lives here.").assertIsDisplayed()
         compose.onNodeWithText("Search").performClick()
-        compose.onNodeWithText("Find anything you kept.").assertIsDisplayed()
+        compose.onNodeWithText("Search placeholder").assertIsDisplayed()
         compose.onNodeWithText("Search").assertIsSelected()
         compose.onNodeWithText("Timeline").performClick()
-        compose.onNodeWithText("See your documents in time.").assertIsDisplayed()
+        compose.onNodeWithText("Timeline placeholder").assertIsDisplayed()
         compose.onNodeWithText("Assistant").performClick()
         compose.onNodeWithText("Ask your archive.").assertIsDisplayed()
     }
@@ -70,7 +75,12 @@ class KeepsakeNavHostTest {
     fun backReturnsToThePreviousDestination() {
         compose.setContent {
             KeepsakeTheme(darkTheme = true) {
-                KeepsakeNavHost(startDestination = LibraryRoute(), library = { _, open -> LibrarySlot(open) })
+                KeepsakeNavHost(
+                    startDestination = LibraryRoute(),
+                    library = { _, open -> LibrarySlot(open) },
+                    search = { Text("Search placeholder") },
+                    timeline = { _, _ -> Text("Timeline placeholder") },
+                )
             }
         }
         compose.onNodeWithText("Search").performClick()
