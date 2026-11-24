@@ -79,6 +79,35 @@ internal class RoomGraphRepositoryTest {
     }
 
     @Test
+    fun `a slice is bounded and can hide node types`() = runTest {
+        seed()
+
+        val slice = repository.slice(
+            GraphNodeIds.document("d1"),
+            com.keepsake.domain.graph.GraphLimits(
+                maxDepth = 2,
+                maxNodes = 10,
+                maxEdges = 10,
+            ),
+        )!!
+        val filtered = repository.slice(
+            GraphNodeIds.document("d1"),
+            com.keepsake.domain.graph.GraphLimits(
+                maxDepth = 2,
+                maxNodes = 10,
+                maxEdges = 10,
+            ),
+            com.keepsake.domain.graph.GraphFilter(
+                nodeTypes = setOf(com.keepsake.domain.graph.GraphNodeType.ORGANIZATION),
+            ),
+        )!!
+
+        assertEquals(setOf("document:d1", "ent_org", "document:d2", "ent_loc"), slice.nodeIds)
+        assertEquals(setOf("ent_org"), filtered.nodeIds)
+        assertTrue(filtered.relationships.isEmpty())
+    }
+
+    @Test
     fun `related documents are explainable and bounded`() = runTest {
         seed()
 

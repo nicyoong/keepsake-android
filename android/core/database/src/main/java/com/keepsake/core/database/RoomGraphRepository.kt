@@ -5,6 +5,7 @@ import com.keepsake.domain.graph.EntityMergeSuggestion
 import com.keepsake.domain.graph.EntityResolver
 import com.keepsake.domain.graph.GraphDirection
 import com.keepsake.domain.graph.GraphEventRef
+import com.keepsake.domain.graph.GraphFilter
 import com.keepsake.domain.graph.GraphIntegrityReport
 import com.keepsake.domain.graph.GraphLimits
 import com.keepsake.domain.graph.GraphNeighborhood
@@ -16,6 +17,8 @@ import com.keepsake.domain.graph.GraphProfileBuilder
 import com.keepsake.domain.graph.GraphRelationship
 import com.keepsake.domain.graph.GraphRelationshipType
 import com.keepsake.domain.graph.GraphRepository
+import com.keepsake.domain.graph.GraphSlice
+import com.keepsake.domain.graph.GraphTraversal
 import com.keepsake.domain.graph.NodeSource
 import com.keepsake.domain.graph.RelatedDocument
 import com.keepsake.domain.graph.RelatedDocumentDiscovery
@@ -101,6 +104,28 @@ class RoomGraphRepository @Inject constructor(
             events = eventsFor(node),
             mergedFrom = rows.filter { it.status == "APPLIED" }.map { it.sourceEntityId },
             truncated = edges.size >= GraphRepository.MAX_LIMIT,
+        )
+    }
+
+    override suspend fun slice(
+        nodeId: String,
+        limits: GraphLimits,
+        filter: GraphFilter,
+    ): GraphSlice? {
+        val slice = GraphTraversal(this).explore(
+            nodeId,
+            limits,
+            GraphDirection.BOTH,
+            filter.relationshipTypes,
+        ) ?: return null
+        if (filter.nodeTypes.isEmpty()) return slice
+        val steps = slice.steps.filter { it.node.type in filter.nodeTypes }
+        val visible = steps.map { it.node.id }.toSet()
+        return slice.copy(
+            steps = steps,
+            relationships = slice.relationships.filter {
+                it.sourceNodeId in visible && it.targetNodeId in visible
+            },
         )
     }
 

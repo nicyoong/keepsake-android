@@ -130,6 +130,13 @@ interface GraphRepository {
 
     suspend fun profile(nodeId: String, limits: GraphLimits = GraphLimits.Profile): GraphProfile?
 
+    /** A bounded, filtered slice for the explorer. The repository stays authoritative. */
+    suspend fun slice(
+        nodeId: String,
+        limits: GraphLimits = GraphLimits.Profile,
+        filter: GraphFilter = GraphFilter(),
+    ): GraphSlice?
+
     suspend fun relatedDocuments(
         nodeId: String,
         limits: GraphLimits = GraphLimits.Explorer,
