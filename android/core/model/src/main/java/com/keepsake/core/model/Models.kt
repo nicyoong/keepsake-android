@@ -96,7 +96,7 @@ data class ProcessingJob(
 /** Normalized entity kinds. */
 @Serializable
 enum class EntityKind {
-    PERSON, ORG, DATE, AMOUNT, LOCATION, PRODUCT, EVENT, GENERIC
+    PERSON, ORG, DATE, AMOUNT, LOCATION, PRODUCT, EVENT, ASSET, FINANCIAL_ACCOUNT, CUSTOM, GENERIC
 }
 
 /** A normalized, canonical entity. */
