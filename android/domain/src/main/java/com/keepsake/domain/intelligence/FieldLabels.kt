@@ -42,4 +42,7 @@ val FieldLabels: Map<String, String> = mapOf(
     FieldNames.COVERAGE_START to "Coverage start",
     FieldNames.COVERAGE_END to "Coverage end",
     FieldNames.PREMIUM to "Premium",
+    FieldNames.ASSET_NAME to "Asset name",
+    FieldNames.ASSET_OWNER to "Asset owner",
+    FieldNames.COVERED_ASSET to "Covered asset",
 )
