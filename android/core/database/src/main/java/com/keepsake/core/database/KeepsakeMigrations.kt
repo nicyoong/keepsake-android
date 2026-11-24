@@ -213,8 +213,112 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 12 replaces the entity only relation table with a graph relationship table. */
+    val MIGRATION_10_11 = object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `graph_relationships` (`id` TEXT NOT NULL, " +
+                    "`sourceNodeId` TEXT NOT NULL, `sourceNodeType` TEXT NOT NULL, " +
+                    "`targetNodeId` TEXT NOT NULL, `targetNodeType` TEXT NOT NULL, " +
+                    "`relationType` TEXT NOT NULL, `description` TEXT, `documentId` TEXT, " +
+                    "`evidencePage` INTEGER, `evidenceChunkId` TEXT, `evidenceStart` INTEGER, " +
+                    "`evidenceEnd` INTEGER, `evidenceQuote` TEXT, `confidence` REAL NOT NULL, " +
+                    "`verificationStatus` TEXT NOT NULL, `extractionMethod` TEXT NOT NULL, " +
+                    "`provenance` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, `syncStatus` TEXT NOT NULL, " +
+                    "`version` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`documentId`) " +
+                    "REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            listOf(
+                "sourceNodeId",
+                "targetNodeId",
+                "relationType",
+                "documentId",
+                "verificationStatus",
+            ).forEach { column ->
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_graph_relationships_$column` " +
+                        "ON `graph_relationships` (`$column`)",
+                )
+            }
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_graph_relationships_sourceNodeId_targetNodeId_relationType` " +
+                    "ON `graph_relationships` (`sourceNodeId`, `targetNodeId`, `relationType`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `entity_aliases` (`id` TEXT NOT NULL, " +
+                    "`entityId` TEXT NOT NULL, `alias` TEXT NOT NULL, " +
+                    "`normalizedAlias` TEXT NOT NULL, `source` TEXT NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`entityId`) " +
+                    "REFERENCES `entities`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_entity_aliases_entityId` " +
+                    "ON `entity_aliases` (`entityId`)",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_entity_aliases_entityId_normalizedAlias` " +
+                    "ON `entity_aliases` (`entityId`, `normalizedAlias`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_entity_aliases_normalizedAlias` " +
+                    "ON `entity_aliases` (`normalizedAlias`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `entity_merges` (`id` TEXT NOT NULL, " +
+                    "`sourceEntityId` TEXT NOT NULL, `targetEntityId` TEXT NOT NULL, " +
+                    "`sourceType` TEXT NOT NULL, `sourceName` TEXT NOT NULL, " +
+                    "`targetName` TEXT NOT NULL, `planJson` TEXT NOT NULL, " +
+                    "`status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `undoneAt` INTEGER, " +
+                    "PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_entity_merges_targetEntityId` " +
+                    "ON `entity_merges` (`targetEntityId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_entity_merges_status` " +
+                    "ON `entity_merges` (`status`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `graph_audit` (`id` TEXT NOT NULL, " +
+                    "`action` TEXT NOT NULL, `entityType` TEXT NOT NULL, " +
+                    "`entityId` TEXT NOT NULL, `detail` TEXT, `createdAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`))",
+            )
+            listOf("entityId", "action", "createdAt").forEach { column ->
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_graph_audit_$column` " +
+                        "ON `graph_audit` (`$column`)",
+                )
+            }
+            db.execSQL(
+                "INSERT OR IGNORE INTO graph_relationships (id, sourceNodeId, " +
+                    "sourceNodeType, targetNodeId, targetNodeType, relationType, documentId, " +
+                    "confidence, verificationStatus, extractionMethod, provenance, createdAt, " +
+                    "updatedAt, syncStatus, version) SELECT r.id, r.sourceEntityId, " +
+                    "CASE COALESCE(s.entityType, 'CUSTOM') WHEN 'ORG' THEN 'ORGANIZATION' " +
+                    "WHEN 'GENERIC' THEN 'CUSTOM' WHEN 'DATE' THEN 'CUSTOM' " +
+                    "WHEN 'AMOUNT' THEN 'CUSTOM' ELSE COALESCE(s.entityType, 'CUSTOM') END, " +
+                    "r.targetEntityId, CASE COALESCE(t.entityType, 'CUSTOM') " +
+                    "WHEN 'ORG' THEN 'ORGANIZATION' WHEN 'GENERIC' THEN 'CUSTOM' " +
+                    "WHEN 'DATE' THEN 'CUSTOM' WHEN 'AMOUNT' THEN 'CUSTOM' " +
+                    "ELSE COALESCE(t.entityType, 'CUSTOM') END, " +
+                    "CASE r.relationType WHEN 'works_at' THEN 'EMPLOYED_BY' " +
+                    "ELSE UPPER(r.relationType) END, r.documentId, r.confidence, " +
+                    "'MACHINE', 'RULE', 'MACHINE', r.createdAt, r.updatedAt, r.syncStatus, " +
+                    "r.version FROM relationships r " +
+                    "LEFT JOIN entities s ON s.id = r.sourceEntityId " +
+                    "LEFT JOIN entities t ON t.id = r.targetEntityId",
+            )
+            db.execSQL("DROP TABLE IF EXISTS `relationships`")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
+        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
     )
 }

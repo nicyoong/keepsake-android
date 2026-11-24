@@ -26,6 +26,9 @@ import androidx.room.TypeConverters
         EventDocumentEntity::class,
         ReminderEntity::class,
         ReminderPolicyEntity::class,
+        EntityAliasEntity::class,
+        EntityMergeEntity::class,
+        GraphAuditEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -36,7 +39,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun entityDao(): EntityDao
     abstract fun documentEntityDao(): DocumentEntityDao
     abstract fun eventDao(): EventDao
-    abstract fun relationshipDao(): RelationshipDao
+    abstract fun graphRelationshipDao(): GraphRelationshipDao
+
+    abstract fun entityAliasDao(): EntityAliasDao
+
+    abstract fun entityMergeDao(): EntityMergeDao
+
+    abstract fun graphAuditDao(): GraphAuditDao
     abstract fun tagDao(): TagDao
     abstract fun processingJobDao(): ProcessingJobDao
     abstract fun syncOperationDao(): SyncOperationDao
@@ -55,6 +64,6 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 10
+        const val VERSION = 11
     }
 }
