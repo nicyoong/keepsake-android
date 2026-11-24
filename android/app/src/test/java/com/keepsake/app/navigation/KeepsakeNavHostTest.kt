@@ -58,7 +58,7 @@ class KeepsakeNavHostTest {
                 KeepsakeNavHost(
                     startDestination = LibraryRoute(),
                     library = { _, open -> LibrarySlot(open) },
-                    documentDetail = { back ->
+                    documentDetail = { back, _ ->
                         TextButton(onClick = back) { Text("Back to library") }
                     },
                 )
@@ -69,6 +69,22 @@ class KeepsakeNavHostTest {
         compose.onNodeWithText("Back to library").assertIsDisplayed()
         compose.onNodeWithText("Back to library").performClick()
         compose.onNodeWithText("Saved knowledge lives here.").assertIsDisplayed()
+    }
+
+    @Test
+    fun opensTheRelationshipExplorerForADocument() {
+        compose.setContent {
+            KeepsakeTheme(darkTheme = false) {
+                KeepsakeNavHost(
+                    startDestination = GraphRoute(documentId = "d1"),
+                    graph = { documentId, _, _, _ ->
+                        Text("Relationships for $documentId")
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Relationships for d1").assertIsDisplayed()
     }
 
     @Test

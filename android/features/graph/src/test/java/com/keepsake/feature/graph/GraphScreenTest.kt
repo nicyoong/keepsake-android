@@ -100,6 +100,7 @@ internal class GraphScreenTest {
         toggleRelationshipType = {},
         clearFilters = {},
         openDocument = {},
+        openEvent = {},
         openEntity = {},
         confirmEdge = {},
         rejectEdge = {},

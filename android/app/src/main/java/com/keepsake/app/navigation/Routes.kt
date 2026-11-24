@@ -20,6 +20,13 @@ data class TimelineRoute(val openEventId: String? = null)
 @Serializable
 data object AssistantRoute
 
+/** The relationship explorer, rooted at one document or one entity. */
+@Serializable
+data class GraphRoute(
+    val documentId: String? = null,
+    val entityId: String? = null,
+)
+
 /**
  * One stored document, optionally opened at the page a search matched. The
  * highlight is the phrase to mark in the extracted text, never a PDF viewer

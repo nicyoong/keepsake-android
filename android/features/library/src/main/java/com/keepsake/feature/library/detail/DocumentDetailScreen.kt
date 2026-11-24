@@ -40,6 +40,7 @@ fun DocumentDetailScreen(
     onAnalyze: () -> Unit = {},
     onReview: (String, com.keepsake.domain.intelligence.FieldAction, String?) -> Unit = { _, _, _ -> },
     onCorrectCategory: (com.keepsake.domain.intelligence.DocumentCategory) -> Unit = {},
+    onRelationships: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -64,6 +65,7 @@ fun DocumentDetailScreen(
             document == null -> Text("This document is no longer in your library")
             else -> {
                 Text(document.title, style = MaterialTheme.typography.headlineSmall)
+                TextButton(onClick = onRelationships) { Text("Relationships") }
                 DetailRow("Type", docTypeLabel(document.type))
                 DetailRow("Size", formatFileSize(document.fileSize))
                 if (state.tags.isNotEmpty()) {

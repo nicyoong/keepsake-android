@@ -125,6 +125,10 @@ class GraphViewModel @Inject constructor(
         viewModelScope.launch { _events.send(GraphUiEvent.OpenDocument(documentId)) }
     }
 
+    fun openEvent(eventId: String) {
+        viewModelScope.launch { _events.send(GraphUiEvent.OpenEvent(eventId)) }
+    }
+
     fun openEntity(entityId: String) {
         _state.update {
             it.copy(rootId = entityId, depth = 1, selected = null, selectedEdge = null)

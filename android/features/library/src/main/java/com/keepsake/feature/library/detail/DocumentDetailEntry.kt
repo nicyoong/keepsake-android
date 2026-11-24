@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun DocumentDetailEntry(
     onBack: () -> Unit,
+    onRelationships: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: DocumentDetailViewModel = hiltViewModel(),
 ) {
@@ -25,6 +26,7 @@ fun DocumentDetailEntry(
         onBack = onBack,
         onDelete = viewModel::delete,
         onRetry = viewModel::retry,
+        onRelationships = onRelationships,
         modifier = modifier,
     )
 }

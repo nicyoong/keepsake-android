@@ -91,6 +91,7 @@ data class GraphUiState(
 /** One shot navigation requests. */
 sealed interface GraphUiEvent {
     data class OpenDocument(val documentId: String) : GraphUiEvent
+    data class OpenEvent(val eventId: String) : GraphUiEvent
 }
 
 /** All user intent the screen can send. */
@@ -106,6 +107,7 @@ data class GraphActions(
     val toggleRelationshipType: (GraphRelationshipType) -> Unit,
     val clearFilters: () -> Unit,
     val openDocument: (String) -> Unit,
+    val openEvent: (String) -> Unit,
     val openEntity: (String) -> Unit,
     val confirmEdge: (String) -> Unit,
     val rejectEdge: (String) -> Unit,

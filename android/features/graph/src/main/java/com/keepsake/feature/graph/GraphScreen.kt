@@ -147,7 +147,9 @@ fun GraphScreen(
                 item("events") {
                     ProfileSection("Events", profile.events.map { event ->
                         listOfNotNull(event.title, event.date).joinToString(" - ")
-                    }) { }
+                    }) { index ->
+                        profile.events.getOrNull(index)?.let { actions.openEvent(it.id) }
+                    }
                 }
                 item("related") {
                     ProfileSection("Related documents", profile.relatedDocuments.map { document ->

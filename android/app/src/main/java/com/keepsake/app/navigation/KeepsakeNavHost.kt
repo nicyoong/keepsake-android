@@ -13,6 +13,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.keepsake.app.home.HomeEntry
+import com.keepsake.feature.graph.GraphEntry
 import com.keepsake.feature.library.LibraryEntry
 import com.keepsake.feature.library.detail.DocumentDetailEntry
 import com.keepsake.app.screens.AssistantScreen
@@ -28,8 +29,22 @@ fun KeepsakeNavHost(
     library: @Composable (openImport: Boolean, onOpenDocument: (String) -> Unit) -> Unit = { openImport, open ->
         LibraryEntry(onOpenDocument = open, openImport = openImport)
     },
-    documentDetail: @Composable (onBack: () -> Unit) -> Unit = { back ->
-        DocumentDetailEntry(onBack = back)
+    documentDetail: @Composable (onBack: () -> Unit, onRelationships: () -> Unit) -> Unit =
+        { back, relationships ->
+            DocumentDetailEntry(onBack = back, onRelationships = relationships)
+        },
+    graph: @Composable (
+        documentId: String?,
+        entityId: String?,
+        onOpenDocument: (String) -> Unit,
+        onOpenEvent: (String) -> Unit,
+    ) -> Unit = { documentId, entityId, openDocument, openEvent ->
+        GraphEntry(
+            onOpenDocument = openDocument,
+            onOpenEvent = openEvent,
+            documentId = documentId,
+            entityId = entityId,
+        )
     },
     search: @Composable (onOpenDocument: (String, Int?, String?, String?) -> Unit) -> Unit = { open ->
         SearchEntry(onOpenDocument = open)
@@ -66,8 +81,21 @@ fun KeepsakeNavHost(
                 val openImport = entry.toRoute<LibraryRoute>().openImport
                 library(openImport) { id -> navController.navigate(DocumentDetailRoute(id)) }
             }
-            composable<DocumentDetailRoute> {
-                documentDetail { navController.popBackStack() }
+            composable<DocumentDetailRoute> { entry ->
+                val route = entry.toRoute<DocumentDetailRoute>()
+                documentDetail(
+                    { navController.popBackStack() },
+                    { navController.navigate(GraphRoute(documentId = route.documentId)) },
+                )
+            }
+            composable<GraphRoute> { entry ->
+                val route = entry.toRoute<GraphRoute>()
+                graph(
+                    route.documentId,
+                    route.entityId,
+                    { documentId -> navController.navigate(DocumentDetailRoute(documentId)) },
+                    { eventId -> navController.navigate(TimelineRoute(eventId)) },
+                )
             }
             composable<SearchRoute> {
                 search { documentId, page, chunkId, highlight ->

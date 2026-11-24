@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun GraphEntry(
     onOpenDocument: (String) -> Unit,
+    onOpenEvent: (String) -> Unit = {},
     documentId: String? = null,
     entityId: String? = null,
     modifier: Modifier = Modifier,
@@ -25,6 +26,7 @@ fun GraphEntry(
         viewModel.events.collect { event ->
             when (event) {
                 is GraphUiEvent.OpenDocument -> onOpenDocument(event.documentId)
+                is GraphUiEvent.OpenEvent -> onOpenEvent(event.eventId)
             }
         }
     }
@@ -43,6 +45,7 @@ fun GraphEntry(
             toggleRelationshipType = viewModel::toggleRelationshipType,
             clearFilters = viewModel::clearFilters,
             openDocument = viewModel::openDocument,
+            openEvent = viewModel::openEvent,
             openEntity = viewModel::openEntity,
             confirmEdge = viewModel::confirmEdge,
             rejectEdge = viewModel::rejectEdge,
