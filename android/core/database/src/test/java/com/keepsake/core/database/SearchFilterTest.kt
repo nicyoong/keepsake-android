@@ -2,6 +2,7 @@ package com.keepsake.core.database
 
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.IngestState
+import com.keepsake.domain.graph.GraphRelationshipType
 import com.keepsake.domain.search.ParsedSearchQuery
 import com.keepsake.domain.search.SearchCategory
 import com.keepsake.domain.search.SearchFilter
@@ -68,6 +69,35 @@ internal class SearchFilterTest {
         assertEquals(listOf("d1"), ids(SearchFilter(personEntityId = "p1")))
         assertEquals(listOf("d2"), ids(SearchFilter(organizationEntityId = "o1")))
         assertTrue(ids(SearchFilter(personEntityId = "o1")).isEmpty())
+    }
+
+    @Test
+    fun `a graph entity and relationship filter select connected documents`() = runTest {
+        seed()
+        db.entityDao().upsert(entity("o1", "ORG", "Globex"))
+        db.documentEntityDao().upsert(DocumentEntityRelation("d1", "o1", 1, 1f, 1L))
+        db.graphRelationshipDao().upsert(
+            RelationshipEntity(
+                id = "r1",
+                sourceNodeId = "document:d1",
+                sourceNodeType = "DOCUMENT",
+                targetNodeId = "o1",
+                targetNodeType = "ORGANIZATION",
+                relationType = "ISSUED_BY",
+                documentId = "d1",
+                confidence = 0.9f,
+                verificationStatus = "MACHINE",
+                createdAt = 1L,
+                updatedAt = 1L,
+            ),
+        )
+
+        assertEquals(listOf("d1"), ids(SearchFilter(entityId = "o1")))
+        assertEquals(
+            listOf("d1"),
+            ids(SearchFilter(relationshipType = GraphRelationshipType.ISSUED_BY)),
+        )
+        assertTrue(ids(SearchFilter(relationshipType = GraphRelationshipType.OWNED_BY)).isEmpty())
     }
 
     @Test

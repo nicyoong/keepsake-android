@@ -53,6 +53,17 @@ internal object SearchQueryBuilder {
                 args += it
                 args += EntityKind.ORG.name
             }
+            entityId?.let {
+                filters += "EXISTS (SELECT 1 FROM document_entities de " +
+                    "WHERE de.documentId = d.id AND de.entityId = ?)"
+                args += it
+            }
+            relationshipType?.let {
+                filters += "EXISTS (SELECT 1 FROM graph_relationships gr " +
+                    "WHERE gr.documentId = d.id AND gr.relationType = ? " +
+                    "AND gr.verificationStatus <> 'REJECTED')"
+                args += it.name
+            }
             if (categories.isNotEmpty()) {
                 filters += "search_index.category IN (" + placeholders(categories.size) + ")"
                 categories.map { it.name }.sorted().forEach { args += it }

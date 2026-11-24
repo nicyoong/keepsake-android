@@ -2,6 +2,7 @@ package com.keepsake.domain.search
 
 import com.keepsake.core.model.DocType
 import com.keepsake.core.model.IngestState
+import com.keepsake.domain.graph.GraphRelationshipType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +31,14 @@ class SearchFilterTest {
 
         assertTrue(filter.isActive)
         assertEquals(6, filter.activeCount)
+    }
+
+    @Test
+    fun `a graph entity and relationship narrow the filter`() {
+        val filter = SearchFilter(entityId = "e1", relationshipType = GraphRelationshipType.ISSUED_BY)
+
+        assertTrue(filter.isActive)
+        assertEquals(2, filter.activeCount)
     }
 
     @Test
