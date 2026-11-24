@@ -11,6 +11,9 @@ interface DocumentEntityDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(relation: DocumentEntityRelation)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(relations: List<DocumentEntityRelation>)
+
     @Query(
         "SELECT e.* FROM entities e INNER JOIN document_entities de ON de.entityId = e.id " +
             "WHERE de.documentId = :documentId AND e.deletedAt IS NULL ORDER BY e.canonicalName",
