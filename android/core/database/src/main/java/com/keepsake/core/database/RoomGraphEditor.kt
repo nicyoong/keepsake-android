@@ -220,7 +220,7 @@ class RoomGraphEditor @Inject constructor(
 
     private suspend fun identityOf(record: EntityRecord): EntityIdentity {
         val stored = aliases.byEntity(record.id).map { it.alias }
-        val legacy = record.aliases.split(',').map { it.trim() }.filter { it.isNotBlank() }
+        val legacy = record.legacyAliases()
         return EntityIdentity(
             id = record.id,
             type = GraphNodeType.fromStorage(record.entityType),

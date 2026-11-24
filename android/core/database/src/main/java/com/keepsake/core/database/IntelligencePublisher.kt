@@ -11,6 +11,8 @@ internal class IntelligencePublisher(
     private val entities: EntityDao,
     private val links: DocumentEntityDao,
     private val runs: ExtractionRunDao,
+    private val documents: DocumentDao,
+    private val graph: GraphRelationshipPublisher,
 ) {
     suspend fun publish(result: DocumentIntelligence): Boolean {
         database.writeTransaction {
@@ -30,6 +32,7 @@ internal class IntelligencePublisher(
         }
         links.deleteForDocument(id)
         result.entities.forEach { publishRecognizedEntity(entities, links, id, it, at) }
+        graph.publish(result, documents.byId(id)?.title ?: id, at)
         analyses.upsert(result.toEntity(existing))
         runs.upsert(
             ExtractionRunEntity(

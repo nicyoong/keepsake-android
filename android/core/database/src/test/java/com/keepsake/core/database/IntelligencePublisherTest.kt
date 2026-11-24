@@ -23,7 +23,8 @@ internal class IntelligencePublisherTest {
     }
     private val publisher get() = IntelligencePublisher(
         db, db.documentAnalysisDao(), db.extractedFieldDao(), db.eventDao(),
-        db.entityDao(), db.documentEntityDao(), db.extractionRunDao(),
+        db.entityDao(), db.documentEntityDao(), db.extractionRunDao(), db.documentDao(),
+        GraphRelationshipPublisher(db.graphRelationshipDao(), db.entityDao(), db.documentEntityDao()),
     )
     @After
     fun tearDown() = db.close()

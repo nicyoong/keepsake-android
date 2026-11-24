@@ -11,6 +11,9 @@ interface EntityDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun upsert(entity: EntityRecord)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnoring(entity: EntityRecord): Long
+
     @Query("SELECT * FROM entities WHERE id = :id")
     suspend fun byId(id: String): EntityRecord?
 

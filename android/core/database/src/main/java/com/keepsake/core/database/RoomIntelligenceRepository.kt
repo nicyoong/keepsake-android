@@ -19,7 +19,15 @@ class RoomIntelligenceRepository @Inject constructor(
     private val index: DocumentIndexer = NoDocumentIndexer,
 ) : IntelligenceRepository {
     private val publisher = IntelligencePublisher(
-        database, analyses, fields, events, entities, links, runs,
+        database,
+        analyses,
+        fields,
+        events,
+        entities,
+        links,
+        runs,
+        database.documentDao(),
+        GraphRelationshipPublisher(database.graphRelationshipDao(), entities, links),
     )
     override fun observe(documentId: String): Flow<DocumentIntelligence?> = combine(
         analyses.observeByDocument(documentId),

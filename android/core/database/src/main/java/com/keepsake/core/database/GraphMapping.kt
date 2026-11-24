@@ -57,6 +57,14 @@ internal fun EventEntity.toGraphNode(): GraphNode = GraphNode(
 
 internal fun EntityAliasEntity.toDomain(): EntityAlias = EntityAlias(alias, normalizedAlias, source)
 
+/** Legacy alias text is a bracketed list or empty. A bare placeholder yields no alias. */
+internal fun EntityRecord.legacyAliases(): List<String> = aliases.trim()
+    .removePrefix("[")
+    .removeSuffix("]")
+    .split(',')
+    .map { it.trim().trim('"') }
+    .filter { it.isNotBlank() }
+
 internal fun RelationshipEntity.toDomain(): GraphRelationship? {
     val type = GraphRelationshipType.fromStorage(relationType) ?: return null
     return GraphRelationship(
