@@ -168,6 +168,22 @@ interface GraphEditor {
     suspend fun deleteDocumentRelationships(documentId: String): Int
 }
 
+/** A no-op editor for callers and tests that do not own a graph store. */
+object NoGraphEditor : GraphEditor {
+    override suspend fun createRelationship(draft: RelationshipDraft, at: Long): String? = null
+    override suspend fun updateRelationshipType(
+        relationshipId: String,
+        type: GraphRelationshipType,
+        at: Long,
+    ): Boolean = false
+    override suspend fun deleteRelationship(relationshipId: String, at: Long): Boolean = false
+    override suspend fun confirmRelationship(relationshipId: String, at: Long): Boolean = false
+    override suspend fun rejectRelationship(relationshipId: String, at: Long): Boolean = false
+    override suspend fun mergeEntities(sourceId: String, targetId: String, at: Long): String? = null
+    override suspend fun undoMerge(mergeId: String, at: Long): Boolean = false
+    override suspend fun deleteDocumentRelationships(documentId: String): Int = 0
+}
+
 /** Builds profile views from already loaded rows, so the mapping stays testable. */
 object GraphProfileBuilder {
 

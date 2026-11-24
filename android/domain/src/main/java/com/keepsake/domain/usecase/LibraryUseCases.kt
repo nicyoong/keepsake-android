@@ -3,6 +3,8 @@ package com.keepsake.domain.usecase
 import com.keepsake.core.common.Result
 import com.keepsake.core.model.Document
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.graph.GraphEditor
+import com.keepsake.domain.graph.NoGraphEditor
 import com.keepsake.domain.library.LibraryQuery
 import kotlinx.coroutines.flow.Flow
 
@@ -30,7 +32,10 @@ class ObserveLibraryCount(private val documents: DocumentRepository) {
 }
 
 /** Tombstones every selected document in one transaction. */
-class DeleteDocuments(private val documents: DocumentRepository) {
+class DeleteDocuments(
+    private val documents: DocumentRepository,
+    private val graph: GraphEditor = NoGraphEditor,
+) {
     @Suppress("UNCHECKED_CAST")
     suspend operator fun invoke(ids: Collection<String>, at: Long): Result<Int> {
         if (ids.isEmpty()) {
@@ -39,6 +44,7 @@ class DeleteDocuments(private val documents: DocumentRepository) {
             ) as Result<Int>
         }
         val deleted = documents.softDeleteMany(ids.toList(), at)
+        if (deleted > 0) ids.forEach { graph.deleteDocumentRelationships(it) }
         return if (deleted > 0) {
             Result.Success(deleted)
         } else {
