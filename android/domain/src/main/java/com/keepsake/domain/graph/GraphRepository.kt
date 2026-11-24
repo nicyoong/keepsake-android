@@ -53,6 +53,13 @@ data class RelatedDocument(
     }
 }
 
+/** One completed merge that produced this record, with the id needed to undo it. */
+data class MergedRecord(
+    val mergeId: String,
+    val sourceEntityId: String,
+    val label: String,
+)
+
 /** Everything a profile screen renders, assembled in one repository call. */
 data class GraphProfile(
     val node: GraphNode,
@@ -61,7 +68,7 @@ data class GraphProfile(
     val relatedNodes: List<GraphNode> = emptyList(),
     val documents: List<GraphDocumentRef> = emptyList(),
     val events: List<GraphEventRef> = emptyList(),
-    val mergedFrom: List<String> = emptyList(),
+    val mergedFrom: List<MergedRecord> = emptyList(),
     val truncated: Boolean = false,
 ) {
     val incoming: List<GraphRelationship>
@@ -200,7 +207,7 @@ object GraphProfileBuilder {
         relatedNodes: List<GraphNode>,
         aliases: List<EntityAlias> = emptyList(),
         events: List<GraphEventRef> = emptyList(),
-        mergedFrom: List<String> = emptyList(),
+        mergedFrom: List<MergedRecord> = emptyList(),
         truncated: Boolean = false,
     ): GraphProfile {
         val others = relatedNodes.filter { it.id != node.id }.associateBy { it.id }

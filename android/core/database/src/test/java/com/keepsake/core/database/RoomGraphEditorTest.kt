@@ -154,7 +154,10 @@ internal class RoomGraphEditorTest {
         assertNull(db.graphRelationshipDao().byId("r2"))
         assertNull(repository.node("ent_person"))
         assertEquals("Ada Lovelace", db.entityAliasDao().byEntity("ent_dup").single().alias)
-        assertEquals(listOf("ent_person"), repository.profile("ent_dup")!!.mergedFrom)
+        assertEquals(
+            listOf("ent_person"),
+            repository.profile("ent_dup")!!.mergedFrom.map { it.sourceEntityId },
+        )
 
         assertTrue(editor.undoMerge(mergeId, 21L))
 

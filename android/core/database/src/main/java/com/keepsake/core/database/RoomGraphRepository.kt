@@ -102,7 +102,9 @@ class RoomGraphRepository @Inject constructor(
             relatedNodes = related + node,
             aliases = aliases.byEntity(nodeId).map { it.toDomain() },
             events = eventsFor(node),
-            mergedFrom = rows.filter { it.status == "APPLIED" }.map { it.sourceEntityId },
+            mergedFrom = rows.filter { it.status == "APPLIED" }.map {
+                com.keepsake.domain.graph.MergedRecord(it.id, it.sourceEntityId, it.sourceName)
+            },
             truncated = edges.size >= GraphRepository.MAX_LIMIT,
         )
     }
