@@ -345,3 +345,40 @@ or search extracted fields yet.
   makes every date decision testable.
 - The full subsystem is described in `docs/TIMELINE.md`; its tables are in
   `docs/DATABASE.md`.
+
+### 9.8 Knowledge graph as built (Prompt 12)
+
+- **No graph store.** `:domain/graph` defines the node and relationship model, and
+  `:core:database` maps it onto the existing entity, document and event rows plus four
+  new tables. There is no second entity registry and no separate graph database.
+- **Stable node ids.** Entities keep their storage id; documents and events use
+  `document:<id>` and `event:<id>` from `GraphNodeIds`, so navigation needs no mapping
+  table and a deleted row cannot leave an ambiguous node behind.
+- **Reads and writes are separate.** `GraphRepository` owns node, edge, slice, profile
+  and related document reads; `GraphEditor` owns creation, verification, deletion and
+  merges. `NoGraphEditor` is the default for read only surfaces.
+- **Bounded traversal.** `GraphTraversal` walks breadth first from one root with a
+  visited set, a depth cap, node and edge caps, deterministic ordering and a truncation
+  flag. A screen never loads the whole graph.
+- **Evidence backed extraction.** `RelationshipExtraction` turns the published field
+  occurrences and event links of one document into typed edges. Co-occurrence alone
+  produces nothing, and every machine edge keeps its document id and confidence.
+- **Conservative resolution, reversible merges.** Exact names and aliases resolve;
+  similar names are suggestions. A merge writes an `entity_merges` row with the full
+  previous plan, rewrites endpoints, moves aliases, soft deletes the source and appends
+  a `graph_audit` row, so undo restores the earlier graph.
+- **User decisions survive.** Publication deletes only machine edges and inserts the
+  new ones in the existing transaction. Confirming, rejecting, editing or creating an
+  edge writes provenance `USER`, which the next publication preserves.
+- **Schema version 11.** Migration 10 to 11 copies `relationships` into
+  `graph_relationships`, creates `entity_aliases`, `entity_merges` and `graph_audit`,
+  and drops the old table only after the copy.
+- **Accessible visualization.** `GraphLayoutEngine` produces a deterministic radial
+  layout, `GraphCanvas` draws it once per state change, and a synchronized relationship
+  list names both ends, the direction, the evidence and the document for assistive
+  technology. Selection opens profiles and edge actions; every write reloads the slice.
+- **Search and timeline reuse it.** `SearchFilter.entityId` and `relationshipType`
+  compile to `EXISTS` subqueries over `graph_relationships` and `document_entities`, and
+  a graph event opens the existing timeline event. No parallel search or event model.
+- The full subsystem, its benchmark numbers and its limits are recorded in
+  `docs/KNOWLEDGE_GRAPH.md`; its tables are in `docs/DATABASE.md`.

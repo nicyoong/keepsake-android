@@ -53,6 +53,40 @@
   that hide details by default, reconciliation at startup, boot, time and time zone
   changes, schema version 10, migration 9 to 10, and tests at every layer.
 
+- **Prompt 12** Local knowledge graph: a domain model that reuses entities, documents
+  and events, typed directed relationships with endpoint types and provenance, evidence
+  backed extraction from published fields and events, conservative resolution with
+  aliases and reversible audited merges, bounded cycle safe traversal, node profiles
+  and explained related documents, a Compose canvas with a synchronized accessible
+  relationship list, search filters by entity and relationship type, timeline cross
+  links, schema version 11 and migration 10 to 11, and a host benchmark.
+
+## Knowledge graph decisions (Prompt 12)
+
+- **The graph is a view, not a store.** Entities, documents and events keep their rows
+  and ids; only relationship and audit tables are new. This keeps the existing entity
+  registry, search index and timeline as the single source of truth.
+- **Endpoint ids carry their kind.** `document:<id>` and `event:<id>` are prefixes from
+  `GraphNodeIds`; an entity id is unchanged. A selection can therefore open a document,
+  an entity profile or a timeline event without a lookup table.
+- **Direction is explicit and typed.** Source and target plus an enum type describe the
+  sentence. `RELATED_TO` is the only symmetric meaning, and it still stores an ordered
+  pair, so the unique triple index prevents duplicates.
+- **Machine and user provenance are separate columns.** A reprocessing run deletes only
+  machine rows, and confirming or rejecting flips the row to `USER`, which is why a user
+  decision survives the next publication.
+- **Merges are plans, not destructive edits.** The serialized `MergeRecord` stores every
+  previous endpoint and the dropped rows, so undo restores the graph and the audit trail
+  records both actions. Nothing is auto-merged.
+- **Traversal is bounded and deterministic.** A visited set, depth, node and edge caps,
+  and a stable sort mean a cycle cannot loop and the same database draws the same graph.
+  Profiles and related documents use direct queries, not a full graph load.
+- **The layout is computed, not simulated.** A deterministic radial layout replaces a
+  physics loop, so the main thread never runs an animation and the list is always the
+  complete accessible view.
+- **The graph stays local.** No graph database, no cloud processing, no model generated
+  explanation and no sync payload in this milestone.
+
 ## Search decisions (Prompt 10)
 
 - **Bundled SQLite is the only way to get FTS5.** The Android platform SQLite build
@@ -480,3 +514,43 @@ sync, no recurrence and no assistant over events.
    without a Hilt test application; home rendering is tested stateless instead.
 3. **Quick actions.** Import and Capture are intentionally disabled until the
    capture milestone; the settings action is likewise marked coming soon.
+
+## Prompt 12 verification
+
+- **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 390 tests, 0
+  failures, including the graph model, traversal, extraction, resolution, profile,
+  related document and layout suites.
+- **Database tests: PASS on JDK 17.** `:core:database:testDebugUnitTest` runs 221 tests,
+  0 failures, including the graph DAOs, the 10 to 11 migration, repository reads,
+  editor writes, merge and undo, publisher preservation and the graph benchmark.
+- **Graph feature tests: PASS on JDK 17.** `:features:graph:testDebugUnitTest` runs 12
+  tests, 0 failures, covering the ViewModel and Robolectric Compose screen.
+- **Library tests: PASS on JDK 17.** `:features:library:testDebugUnitTest` runs 49
+  tests, 0 failures, including the document detail action.
+- **App tests: PASS on JDK 17.** `:app:testDebugUnitTest` runs 32 tests, 0 failures,
+  including the new graph navigation route.
+- **Debug build: PASS on JDK 17.** `:app:assembleDebug` succeeds.
+- **Benchmark, host JVM with bundled SQLite:** 500 documents, 300 entities and 1,800
+  stored edges gave 500 node lookups in 446 ms, 100 direct edge reads in 57 ms, 20
+  bounded depth 3 traversals in 257 ms, 20 related document reads in 925 ms and 20
+  layouts in 2 ms.
+- **Not verified on a device.** No emulator was available, so the canvas was not tapped
+  through and the benchmark is a host number.
+
+## Prompt 12 limitations
+
+1. **No device run.** The canvas, touch targets, frame time and the relationship
+   actions were verified by Robolectric Compose tests and a debug build only.
+2. **Rule based extraction only.** Only the relationship types named in
+   `RelationshipExtraction` are produced; there is no model, no learning and no
+   general relation extraction.
+3. **Related documents are recomputed.** The bounded explanation search is the slowest
+   read in the benchmark and has no cache.
+4. **Polymorphic endpoints cannot use a foreign key.** Integrity depends on the
+   publisher, the delete hook, the unique triple index and the integrity report, not on
+   a database constraint.
+5. **Layout density.** The deterministic layout is readable at the default caps but a
+   dense neighbourhood is crowded, so the accessible list is the complete view.
+6. **Local only.** Relationships, aliases, merges and audits are not synced or shared.
+7. **Search uses the graph as a filter only.** There is no ranking by graph distance
+   and no graph wide query language.

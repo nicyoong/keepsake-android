@@ -150,6 +150,16 @@ the instant that was enqueued earlier.
 - A deleted document cascades to its event links, so the timeline loses a source and
   keeps the event if another document supports it.
 
+## Graph links (Prompt 12)
+
+Events are graph nodes with the id `event:<eventId>` and edges to their documents and
+participants. The graph screen opens an event with `TimelineRoute(openEventId)`, which
+lands on the same event detail the timeline uses, so there is no second event view.
+The graph event profile reads the event and its document links directly; it does not
+re-aggregate the timeline, and an aggregated event still belongs to its canonical row.
+A deleted document removes its graph edges in the same transaction as its event links,
+so the event survives with its remaining sources in both views.
+
 ## Privacy
 
 Events, reminders and notification preferences are stored locally. Logs record ids and

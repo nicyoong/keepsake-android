@@ -132,6 +132,20 @@ The FTS5 auxiliary functions cannot run in a query with window functions or
 bm25 in the requested context". The query therefore has no window function and no
 grouping; deduplication happens in Kotlin over the ordered candidate rows.
 
+## Graph filters (Prompt 12)
+
+Two filters connect search to the relationship graph and stay in SQL:
+
+- `entityId` keeps documents with a `document_entities` row for that entity or with a
+  `graph_relationships` edge whose endpoint is that entity. It compiles to an `EXISTS`
+  subquery, so a search never loads a graph.
+- `relationshipType` keeps documents with at least one edge of that type. It also uses
+  `EXISTS`, and an unknown or empty value is ignored rather than matched literally.
+
+Both compose with the existing type, tag, date and category filters. A document that
+matches by graph still returns its own ranked chunk, not a generated explanation. The
+filters rank exactly like any other filter: BM25, then the same tie breakers.
+
 ## Pagination
 
 Pagination is keyset, not `OFFSET`: the cursor is `(score, rowId)` from the last
