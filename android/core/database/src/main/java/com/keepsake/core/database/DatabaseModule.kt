@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.graph.GraphEditor
 import com.keepsake.domain.graph.GraphRepository
 import com.keepsake.domain.ProcessingJobRepository
 import com.keepsake.domain.SyncOutboxRepository
@@ -100,6 +101,20 @@ object DatabaseModule {
         merges = db.entityMergeDao(),
         links = db.documentEntityDao(),
     )
+
+    @Provides
+    @Singleton
+    fun provideGraphEditor(db: AppDatabase, reader: GraphRepository): GraphEditor =
+        RoomGraphEditor(
+            db = db,
+            reader = reader,
+            relationships = db.graphRelationshipDao(),
+            audit = db.graphAuditDao(),
+            entities = db.entityDao(),
+            aliases = db.entityAliasDao(),
+            merges = db.entityMergeDao(),
+            links = db.documentEntityDao(),
+        )
 
     @Provides
     @Singleton

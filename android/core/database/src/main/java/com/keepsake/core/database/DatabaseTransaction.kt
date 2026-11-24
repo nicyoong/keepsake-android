@@ -23,6 +23,9 @@ interface TransactionDao {
 
     @Transaction
     suspend fun runForCount(block: suspend () -> Int): Int = block()
+
+    @Transaction
+    suspend fun runForString(block: suspend () -> String?): String? = block()
 }
 
 internal suspend fun AppDatabase.writeTransaction(block: suspend () -> Unit) {
@@ -31,3 +34,9 @@ internal suspend fun AppDatabase.writeTransaction(block: suspend () -> Unit) {
 
 internal suspend fun AppDatabase.writeTransactionResult(block: suspend () -> Boolean): Boolean =
     transactionDao().runForBoolean(block)
+
+internal suspend fun AppDatabase.writeTransactionCount(block: suspend () -> Int): Int =
+    transactionDao().runForCount(block)
+
+internal suspend fun AppDatabase.writeTransactionValue(block: suspend () -> String?): String? =
+    transactionDao().runForString(block)
