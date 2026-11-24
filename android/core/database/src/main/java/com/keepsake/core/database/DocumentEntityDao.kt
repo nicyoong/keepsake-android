@@ -20,6 +20,9 @@ interface DocumentEntityDao {
     @Query("SELECT COUNT(*) FROM document_entities WHERE documentId = :documentId")
     suspend fun countForDocument(documentId: String): Int
 
+    @Query("SELECT documentId FROM document_entities WHERE entityId = :entityId")
+    suspend fun documentIds(entityId: String): List<String>
+
     @Query("DELETE FROM document_entities WHERE documentId = :documentId AND entityId = :entityId")
     suspend fun unlink(documentId: String, entityId: String): Int
 

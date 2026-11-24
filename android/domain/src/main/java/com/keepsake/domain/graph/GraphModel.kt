@@ -33,9 +33,15 @@ enum class GraphNodeType {
             EntityKind.DATE, EntityKind.AMOUNT, EntityKind.GENERIC -> CUSTOM
         }
 
-        /** Parses a stored entity type, falling back to [CUSTOM] for unknown values. */
-        fun fromStorage(raw: String): GraphNodeType =
-            entries.firstOrNull { it.name == raw.uppercase() } ?: CUSTOM
+        /**
+         * Parses a stored type. Entity rows keep the historical ORG and GENERIC names, so
+         * both spellings and the date and amount kinds map onto the graph vocabulary.
+         */
+        fun fromStorage(raw: String): GraphNodeType = when (raw.uppercase()) {
+            "ORG", "ORGANIZATION" -> ORGANIZATION
+            "GENERIC", "CUSTOM", "DATE", "AMOUNT" -> CUSTOM
+            else -> entries.firstOrNull { it.name == raw.uppercase() } ?: CUSTOM
+        }
     }
 }
 

@@ -25,4 +25,13 @@ interface EntityDao {
             "AND deletedAt IS NULL LIMIT 1",
     )
     suspend fun findByNormalizedName(type: String, name: String): EntityRecord?
+
+    @Query("SELECT * FROM entities WHERE entityType IN (:types) AND deletedAt IS NULL ORDER BY canonicalName")
+    suspend fun byTypes(types: List<String>): List<EntityRecord>
+
+    @Query("UPDATE entities SET deletedAt = :at, updatedAt = :at WHERE id = :id")
+    suspend fun softDelete(id: String, at: Long): Int
+
+    @Query("UPDATE entities SET deletedAt = NULL, updatedAt = :at WHERE id = :id")
+    suspend fun restore(id: String, at: Long): Int
 }

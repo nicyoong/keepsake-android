@@ -52,6 +52,12 @@ interface GraphRelationshipDao {
     )
     suspend fun incoming(nodeId: String, limit: Int): List<RelationshipEntity>
 
+    @Query(
+        "SELECT * FROM graph_relationships WHERE sourceNodeId = :source " +
+            "AND targetNodeId = :target AND relationType = :type LIMIT 1",
+    )
+    suspend fun byTriple(source: String, target: String, type: String): RelationshipEntity?
+
     @Query("SELECT * FROM graph_relationships WHERE documentId = :documentId ORDER BY id")
     suspend fun byDocument(documentId: String): List<RelationshipEntity>
 

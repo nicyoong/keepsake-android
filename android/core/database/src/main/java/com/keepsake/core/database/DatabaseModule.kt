@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.graph.GraphRepository
 import com.keepsake.domain.ProcessingJobRepository
 import com.keepsake.domain.SyncOutboxRepository
 import com.keepsake.domain.TagRepository
@@ -87,6 +88,18 @@ object DatabaseModule {
     fun provideReminderPolicyRepository(db: AppDatabase): ReminderPolicyRepository =
         RoomReminderPolicyRepository(db.reminderDao())
 
+
+    @Provides
+    @Singleton
+    fun provideGraphRepository(db: AppDatabase): GraphRepository = RoomGraphRepository(
+        relationships = db.graphRelationshipDao(),
+        entities = db.entityDao(),
+        documents = db.documentDao(),
+        events = db.eventDao(),
+        aliases = db.entityAliasDao(),
+        merges = db.entityMergeDao(),
+        links = db.documentEntityDao(),
+    )
 
     @Provides
     @Singleton

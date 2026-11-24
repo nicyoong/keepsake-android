@@ -21,6 +21,8 @@ internal class GraphModelTest {
         )
         assertEquals(GraphNodeType.CUSTOM, GraphNodeType.fromEntityKind(EntityKind.AMOUNT))
         assertEquals(GraphNodeType.CUSTOM, GraphNodeType.fromStorage("unknown"))
+        assertEquals(GraphNodeType.ORGANIZATION, GraphNodeType.fromStorage("ORG"))
+        assertEquals(GraphNodeType.CUSTOM, GraphNodeType.fromStorage("GENERIC"))
     }
 
     @Test

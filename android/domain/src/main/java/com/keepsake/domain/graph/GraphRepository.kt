@@ -137,6 +137,16 @@ interface GraphRepository {
 
     suspend fun mergeSuggestions(nodeId: String): List<EntityMergeSuggestion>
 
+    suspend fun integrityReport(): GraphIntegrityReport
+
+    companion object {
+        const val DEFAULT_LIMIT = 100
+        const val MAX_LIMIT = 400
+    }
+}
+
+/** Every mutation the user can make. Writes are transactional and audited by the implementation. */
+interface GraphEditor {
     suspend fun createRelationship(draft: RelationshipDraft, at: Long): String?
 
     suspend fun updateRelationshipType(
@@ -155,14 +165,7 @@ interface GraphRepository {
 
     suspend fun undoMerge(mergeId: String, at: Long): Boolean
 
-    suspend fun integrityReport(): GraphIntegrityReport
-
     suspend fun deleteDocumentRelationships(documentId: String): Int
-
-    companion object {
-        const val DEFAULT_LIMIT = 100
-        const val MAX_LIMIT = 400
-    }
 }
 
 /** Builds profile views from already loaded rows, so the mapping stays testable. */
