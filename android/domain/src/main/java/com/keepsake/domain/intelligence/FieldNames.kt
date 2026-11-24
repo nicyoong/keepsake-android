@@ -42,4 +42,7 @@ object FieldNames {
     const val COVERAGE_START = "coverage_start"
     const val COVERAGE_END = "coverage_end"
     const val PREMIUM = "premium"
+    const val ASSET_NAME = "asset_name"
+    const val ASSET_OWNER = "asset_owner"
+    const val COVERED_ASSET = "covered_asset"
 }
