@@ -23,3 +23,11 @@ class EntityServiceTest {
 
         override fun findByNormalizedName(ownerId: UUID, kind: EntityKind, normalizedName: String): EntityRecord? =
             rows.values.firstOrNull {
+                it.ownerId == ownerId && it.kind == kind && it.normalizedName == normalizedName && it.deletedAt == null
+            }
+
+        override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<EntityRecord> {
+            val all = rows.values.filter { it.ownerId == ownerId && it.deletedAt == null }
+            return PageResult(all.drop(page * size).take(size), page, size, all.size.toLong())
+        }
+

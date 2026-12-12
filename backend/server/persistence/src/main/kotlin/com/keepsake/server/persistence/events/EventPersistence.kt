@@ -88,3 +88,17 @@ private fun EventJpaEntity.toDomain() = EventRecord(
 private fun EventRecord.toEntity() = EventJpaEntity(
     id = id,
     ownerId = ownerId,
+    documentId = documentId,
+    title = title,
+    description = description,
+    category = category.name,
+    eventDate = eventDate,
+    startAt = startAt,
+    endAt = endAt,
+    timezone = timezone,
+    allDay = allDay,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt,
+    version = version,
+)
