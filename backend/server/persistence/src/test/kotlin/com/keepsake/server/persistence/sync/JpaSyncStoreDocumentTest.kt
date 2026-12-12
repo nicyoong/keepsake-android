@@ -6,6 +6,8 @@ import com.keepsake.server.domain.sync.SyncResourceType
 import com.keepsake.server.persistence.documents.DocumentJpaEntity
 import com.keepsake.server.persistence.entities.EntityJpaEntity
 import com.keepsake.server.persistence.entities.EntityJpaRepository
+import com.keepsake.server.persistence.events.EventJpaEntity
+import com.keepsake.server.persistence.events.EventJpaRepository
 import com.keepsake.server.persistence.documents.DocumentJpaRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -19,9 +21,10 @@ class JpaSyncStoreDocumentTest {
     private val mapper = ObjectMapper().registerKotlinModule()
     private val documents = mockk<DocumentJpaRepository>()
     private val entityRows = mockk<EntityJpaRepository>()
+    private val eventRows = mockk<EventJpaRepository>()
     private val store = JpaSyncStore(
         mockk(), mockk(), mockk(), SyncOutcomeCodec(mapper), mapper, documents,
-        entityRows, mockk(), mockk(), mockk(),
+        entityRows, eventRows, mockk(), mockk(),
     )
     private val owner = UUID.randomUUID()
     private val id = UUID.randomUUID()
@@ -49,6 +52,19 @@ class JpaSyncStoreDocumentTest {
             mapOf("kind" to "ORG", "canonicalName" to "Acme Corp"), Instant.EPOCH,
         )!!
         assertEquals("acme corp", created.payload["normalizedName"])
+        assertEquals(1L, created.version)
+    }
+
+    @Test
+    fun `an event create keeps a date only value`() {
+        every { eventRows.existsById(id) } returns false
+        every { eventRows.save(any()) } answers { firstArg<EventJpaEntity>() }
+        val created = store.create(
+            owner, SyncResourceType.EVENT, id,
+            mapOf("title" to "Rent", "category" to "PAYMENT_DUE", "allDay" to "true", "eventDate" to "2026-04-01"),
+            Instant.EPOCH,
+        )!!
+        assertEquals("2026-04-01", created.payload["eventDate"])
         assertEquals(1L, created.version)
     }
 

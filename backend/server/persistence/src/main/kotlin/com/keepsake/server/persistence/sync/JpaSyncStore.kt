@@ -11,6 +11,7 @@ import com.keepsake.server.persistence.entities.EntityJpaEntity
 import com.keepsake.server.persistence.entities.EntityJpaRepository
 import com.keepsake.server.persistence.documents.DocumentJpaEntity
 import com.keepsake.server.persistence.documents.DocumentJpaRepository
+import com.keepsake.server.persistence.events.EventJpaEntity
 import com.keepsake.server.persistence.events.EventJpaRepository
 import com.keepsake.server.persistence.relationships.RelationshipJpaRepository
 import jakarta.persistence.EntityManager
@@ -41,6 +42,9 @@ class JpaSyncStore(
         SyncResourceType.ENTITY -> entities.findByIdAndOwnerId(id, ownerId)?.let {
             ResourceSnapshot(type, id, it.version, it.deletedAt != null, EntitySyncMapper.payload(it))
         }
+        SyncResourceType.EVENT -> events.findByIdAndOwnerId(id, ownerId)?.let {
+            ResourceSnapshot(type, id, it.version, it.deletedAt != null, EventSyncMapper.payload(it))
+        }
         else -> null
     }
 
@@ -56,6 +60,12 @@ class JpaSyncStore(
             val row = EntitySyncMapper.newRow(ownerId, id, now, payload)
             row.version = 1
             return entities.save(row).let { ResourceSnapshot(type, id, it.version, false, EntitySyncMapper.payload(it)) }
+        }
+        if (type == SyncResourceType.EVENT) {
+            if (events.existsById(id)) return null
+            val row = EventSyncMapper.newRow(ownerId, id, now, payload)
+            row.version = 1
+            return events.save(row).let { ResourceSnapshot(type, id, it.version, false, EventSyncMapper.payload(it)) }
         }
         return null
     }
@@ -74,6 +84,13 @@ class JpaSyncStore(
             EntitySyncMapper.apply(row, payload, now)
             row.version = expected + 1
             return entities.save(row).let { ResourceSnapshot(type, id, it.version, false, EntitySyncMapper.payload(it)) }
+        }
+        if (type == SyncResourceType.EVENT) {
+            val row = events.findByIdAndOwnerId(id, ownerId) ?: return null
+            if (row.deletedAt != null || row.version != expected) return null
+            EventSyncMapper.apply(row, payload, now)
+            row.version = expected + 1
+            return events.save(row).let { ResourceSnapshot(type, id, it.version, false, EventSyncMapper.payload(it)) }
         }
         return null
     }
@@ -95,12 +112,21 @@ class JpaSyncStore(
             row.version = expected + 1
             return entities.save(row).let { ResourceSnapshot(type, id, it.version, true, EntitySyncMapper.payload(it)) }
         }
+        if (type == SyncResourceType.EVENT) {
+            val row = events.findByIdAndOwnerId(id, ownerId) ?: return null
+            if (row.deletedAt != null || row.version != expected) return null
+            row.deletedAt = now
+            row.updatedAt = now
+            row.version = expected + 1
+            return events.save(row).let { ResourceSnapshot(type, id, it.version, true, EventSyncMapper.payload(it)) }
+        }
         return null
     }
 
     fun dependencyExists(ownerId: UUID, type: SyncResourceType, id: UUID): Boolean = when (type) {
         SyncResourceType.DOCUMENT -> documents.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
         SyncResourceType.ENTITY -> entities.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
+        SyncResourceType.EVENT -> events.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
         else -> false
     }
 
