@@ -47,3 +47,11 @@ class EntityServiceTest {
         kind = EntityKind.ORG,
         canonicalName = name,
         aliases = listOf("ACME", "acme"),
+        confidence = 0.9f,
+    )
+
+    @Test
+    fun normalizeFoldsCaseDiacriticsAndWhitespace() {
+        assertEquals("jose garcia", EntityService.normalize("  José   Garcia "))
+    }
+

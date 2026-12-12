@@ -88,3 +88,12 @@ private fun RelationshipRecord.toEntity() = RelationshipJpaEntity(
     ownerId = ownerId,
     sourceType = sourceType.name,
     sourceId = sourceId,
+    targetType = targetType.name,
+    targetId = targetId,
+    relationshipType = relationshipType.name,
+    confidence = confidence,
+    documentId = documentId,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    version = version,
+)
