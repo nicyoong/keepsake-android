@@ -340,6 +340,12 @@ object KeepsakeMigrations {
                 "CREATE INDEX IF NOT EXISTS `index_sync_conflicts_resourceType_resourceId` " +
                     "ON `sync_conflicts` (`resourceType`, `resourceId`)",
             )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `device_registrations` (`id` TEXT NOT NULL, " +
+                    "`accountId` TEXT NOT NULL, `name` TEXT NOT NULL, `platform` TEXT NOT NULL, " +
+                    "`appVersion` TEXT NOT NULL, `registeredAt` INTEGER NOT NULL, " +
+                    "`lastSyncAt` INTEGER, `active` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
         }
     }
 

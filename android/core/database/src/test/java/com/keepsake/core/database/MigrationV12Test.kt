@@ -40,7 +40,7 @@ internal class MigrationV12Test {
     @Test
     fun `the state, conflict and device tables exist`() {
         KeepsakeMigrations.MIGRATION_11_12.migrate(db)
-        listOf("sync_state", "sync_conflicts").forEach { table ->
+        listOf("sync_state", "sync_conflicts", "device_registrations").forEach { table ->
             assertEquals("missing $table", 1, count("SELECT COUNT(*) FROM sqlite_master WHERE name = '$table'"))
         }
     }
