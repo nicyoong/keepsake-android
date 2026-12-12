@@ -149,3 +149,11 @@ class EmbeddedPostgresApplicationTest {
         val entity = post(
             "/api/v1/entities",
             """{"kind":"ORG","canonicalName":"Acme"}""",
+            firstToken,
+        )
+        val entityId = json(entity.body!!)["id"].asText()
+
+        val attempt = post(
+            "/api/v1/relationships",
+            """{"sourceType":"DOCUMENT","sourceId":"$documentId","targetType":"ENTITY","targetId":"$entityId","relationshipType":"REFERENCES"}""",
+            secondToken,
