@@ -48,3 +48,15 @@ class DownloadServiceTest {
         for (number in 1..session.session.expectedParts) {
             val start = ((number - 1) * policy.partSize).toInt()
             val end = minOf(bytes.size, start + policy.partSize.toInt())
+            val slice = bytes.copyOfRange(start, end)
+            uploads.putPart(owner, session.session.id, number, sha256(slice), slice.inputStream())
+        }
+        uploads.complete(owner, session.session.id)
+    }
+
+    @Test
+    fun theWholeObjectStreamsBackByteForByte() {
+        val session = downloads.createSession(owner, documentId, null, "device-2")
+        val output = ByteArrayOutputStream()
+        val result = downloads.write(owner, session.id, null, output)
+        assertArrayEquals(bytes, output.toByteArray())

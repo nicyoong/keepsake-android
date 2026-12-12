@@ -223,3 +223,13 @@ scoped. `docs/SYNC_PROTOCOL.md` has the envelopes, limits and cursor rules.
 All routes need the bearer access token and are scoped to its account. A foreign
 document or upload id returns 404.
 
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| POST | `/api/v1/documents/{documentId}/uploads` | 201 | start a resumable upload session |
+| GET | `/api/v1/uploads/{uploadId}` | 200 | read session state and stored parts |
+| POST | `/api/v1/uploads/{uploadId}/parts?partNumber=n` | 200 | send one part as raw bytes |
+| POST | `/api/v1/uploads/{uploadId}/complete` | 200 | verify the object and create a version |
+| DELETE | `/api/v1/uploads/{uploadId}` | 204 | cancel and release the reservation |
+| GET | `/api/v1/documents/{documentId}/versions` | 200 | list binary versions |
+| POST | `/api/v1/documents/{documentId}/downloads` | 201 | create a short lived download |
+| GET | `/api/v1/downloads/{downloadId}` | 200 or 206 | stream the bytes, one range allowed |

@@ -179,3 +179,44 @@ class JpaStorageRepository(
 
     override fun versions(ownerId: UUID, documentId: UUID) =
         versions.findAllByOwnerIdAndDocumentIdOrderByVersionNumberAsc(ownerId, documentId).map { it.toDomain() }
+
+    @Transactional
+    override fun saveVersion(version: DocumentVersion): DocumentVersion {
+        val saved = versions.save(version.toEntity())
+        val row = documents.findById(version.documentId).orElse(null)
+            ?: StoredDocumentJpaEntity(documentId = version.documentId, ownerId = version.ownerId)
+        row.storageState = version.state.name
+        row.currentVersionId = version.id
+        row.updatedAt = version.createdAt
+        documents.save(row)
+        return saved.toDomain()
+    }
+
+    override fun documentState(ownerId: UUID, documentId: UUID): DocumentState? =
+        documents.findById(documentId).orElse(null)
+            ?.takeIf { it.ownerId == ownerId }
+            ?.let { runCatching { DocumentState.valueOf(it.storageState) }.getOrNull() }
+
+    @Transactional
+    override fun setDocumentState(ownerId: UUID, documentId: UUID, state: DocumentState, now: Instant) {
+        val row = documents.findById(documentId).orElse(null)
+            ?: StoredDocumentJpaEntity(documentId = documentId, ownerId = ownerId)
+        row.storageState = state.name
+        row.updatedAt = now
+        documents.save(row)
+    }
+
+    override fun session(ownerId: UUID, sessionId: UUID) =
+        uploads.findByIdAndOwnerId(sessionId, ownerId)?.toDomain()
+
+    override fun findActiveSession(ownerId: UUID, documentId: UUID, expectedSize: Long, expectedSha256: String) =
+        uploads.findFirstByOwnerIdAndDocumentIdAndExpectedSizeAndExpectedSha256AndState(
+            ownerId, documentId, expectedSize, expectedSha256, UploadState.ACTIVE.name,
+        )?.toDomain()
+
+    override fun saveSession(session: UploadSession) = uploads.save(session.toEntity()).toDomain()
+
+    override fun parts(sessionId: UUID) =
+        parts.findAllBySessionIdOrderByPartNumberAsc(sessionId).map { it.toDomain() }
+
+    @Transactional
