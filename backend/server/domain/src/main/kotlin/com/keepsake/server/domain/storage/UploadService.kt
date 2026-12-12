@@ -213,3 +213,43 @@ class UploadService(
 
     private fun requireSession(ownerId: UUID, sessionId: UUID): UploadSession =
         repository.session(ownerId, sessionId)
+            ?: throw NotFoundException("UPLOAD_NOT_FOUND", "Upload not found")
+
+    private fun requireActive(ownerId: UUID, sessionId: UUID): UploadSession {
+        val session = requireSession(ownerId, sessionId)
+        if (session.state != UploadState.ACTIVE) {
+            throw ConflictException("UPLOAD_NOT_ACTIVE", "The upload is not active")
+        }
+        if (now().isAfter(session.expiresAt)) {
+            expire(session)
+            throw ConflictException("UPLOAD_EXPIRED", "The upload session has expired")
+        }
+        return session
+    }
+
+    private fun expire(session: UploadSession) {
+        runCatching { storage.cancelMultipart(session.providerUploadId, session.objectKey) }
+        repository.release(session.ownerId, session.id, session.expectedSize, now())
+        repository.saveSession(session.copy(state = UploadState.EXPIRED, updatedAt = now()))
+    }
+
+    private fun fail(session: UploadSession, parts: List<UploadPart>) {
+        runCatching { storage.delete(session.objectKey) }
+        repository.release(session.ownerId, session.id, session.expectedSize, now())
+        repository.saveSession(session.copy(state = UploadState.FAILED, updatedAt = now()))
+    }
+
+    private fun requireAllParts(session: UploadSession, parts: List<UploadPart>) {
+        val numbers = parts.map { it.partNumber }.sorted()
+        if (numbers != (1..session.expectedParts).toList()) {
+            throw BadRequestException("UPLOAD_INCOMPLETE", "Not every part has been uploaded")
+        }
+        if (parts.sumOf { it.plainSize } != session.expectedSize) {
+            throw BadRequestException("UPLOAD_INCOMPLETE", "The uploaded size does not match")
+        }
+        parts.forEach {
+            if (it.plainSize != expectedPartSize(session, it.partNumber)) {
+                throw BadRequestException("PART_SIZE_MISMATCH", "A part has the wrong size")
+            }
+        }
+    }

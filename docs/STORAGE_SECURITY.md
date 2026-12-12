@@ -49,3 +49,16 @@ full disk encryption for its local copies.
 - No key material is written to a database row, a log line or an API response.
 - A lost key makes existing objects unreadable. This is stated, not recovered by a
   fallback.
+
+## 5. Input validation
+
+- MIME type must be on the allow list. `application/pdf`, PNG, JPEG, WebP, plain text,
+  Markdown, CSV and the three OOXML document types are allowed.
+- The filename extension never decides the type.
+- The stored bytes are checked against a leading signature for PDF, PNG, JPEG and WebP
+  during finalization.
+- File size must be positive and within the configured maximum.
+- Part count is bounded. Part size and part number are checked per request.
+- Part checksums and the final SHA-256 are checked. A mismatch fails the upload.
+- Filenames are stripped of path separators, control characters and leading dots before
+  they are stored or returned.
