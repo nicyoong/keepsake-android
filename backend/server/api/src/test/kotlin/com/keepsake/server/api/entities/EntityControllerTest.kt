@@ -32,3 +32,11 @@ class EntityControllerTest {
     private val now = Instant.parse("2026-01-01T10:00:00Z")
     private val entity = EntityRecord(
         id = id,
+        ownerId = owner,
+        kind = EntityKind.ORG,
+        canonicalName = "Acme Ltd",
+        normalizedName = "acme ltd",
+        aliases = listOf("ACME"),
+        confidence = 0.9f,
+        createdAt = now,
+        updatedAt = now,
