@@ -63,3 +63,11 @@ class EntityServiceTest {
         assertEquals(listOf("ACME"), entity.aliases)
     }
 
+    @Test
+    fun sameKindAndNormalizedNameConflictButAnotherKindDoesNot() {
+        val service = EntityService(FakeEntities())
+        service.create(owner, command(), now)
+        assertThrows(ConflictException::class.java) { service.create(owner, command("ACME LTD"), now) }
+        val other = service.create(owner, command().copy(kind = EntityKind.PERSON), now)
+        assertEquals(EntityKind.PERSON, other.kind)
+    }

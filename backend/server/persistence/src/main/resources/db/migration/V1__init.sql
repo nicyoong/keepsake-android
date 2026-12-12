@@ -43,3 +43,48 @@ CREATE TABLE documents (
     creation_date      DATE,
     last_modified_at   TIMESTAMPTZ,
     processing_status  VARCHAR(20) NOT NULL,
+    tags               JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at         TIMESTAMPTZ NOT NULL,
+    updated_at         TIMESTAMPTZ NOT NULL,
+    deleted_at         TIMESTAMPTZ,
+    version            BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_documents_owner_client UNIQUE (owner_id, client_id),
+    CONSTRAINT ck_documents_file_size CHECK (file_size IS NULL OR file_size >= 0)
+);
+
+CREATE INDEX idx_documents_owner_created ON documents (owner_id, created_at DESC);
+CREATE INDEX idx_documents_owner_status ON documents (owner_id, processing_status);
+
+CREATE TABLE entities (
+    id               UUID PRIMARY KEY,
+    owner_id         UUID NOT NULL REFERENCES users (id),
+    kind             VARCHAR(30) NOT NULL,
+    canonical_name   VARCHAR(200) NOT NULL,
+    normalized_name  VARCHAR(200) NOT NULL,
+    aliases          JSONB NOT NULL DEFAULT '[]'::jsonb,
+    confidence       REAL NOT NULL,
+    created_at       TIMESTAMPTZ NOT NULL,
+    updated_at       TIMESTAMPTZ NOT NULL,
+    deleted_at       TIMESTAMPTZ,
+    version          BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT ck_entities_confidence CHECK (confidence >= 0 AND confidence <= 1)
+);
+
+CREATE UNIQUE INDEX uq_entities_owner_kind_name
+    ON entities (owner_id, kind, normalized_name)
+    WHERE deleted_at IS NULL;
+CREATE INDEX idx_entities_owner_created ON entities (owner_id, created_at DESC);
+
+CREATE TABLE events (
+    id           UUID PRIMARY KEY,
+    owner_id     UUID NOT NULL REFERENCES users (id),
+    document_id  UUID REFERENCES documents (id) ON DELETE SET NULL,
+    title        VARCHAR(300) NOT NULL,
+    description  VARCHAR(2000),
+    category     VARCHAR(40) NOT NULL,
+    event_date   DATE,
+    start_at     TIMESTAMPTZ,
+    end_at       TIMESTAMPTZ,
+    timezone     VARCHAR(64),
+    all_day      BOOLEAN NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL,
