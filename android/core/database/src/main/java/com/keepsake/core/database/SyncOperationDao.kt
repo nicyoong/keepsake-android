@@ -44,6 +44,9 @@ interface SyncOperationDao {
     @Query("SELECT COUNT(*) FROM sync_operations WHERE status = :status")
     suspend fun countByStatus(status: String): Int
 
+    @Query("SELECT COUNT(*) FROM sync_operations WHERE status IN ('PENDING', 'FAILED')")
+    fun observeUnfinishedCount(): Flow<Int>
+
     @Query(
         "UPDATE sync_operations SET status = :status, attemptCount = attemptCount + 1, " +
             "lastError = :lastError, updatedAt = :updatedAt WHERE id = :id",
