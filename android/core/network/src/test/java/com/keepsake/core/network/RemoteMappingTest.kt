@@ -53,3 +53,12 @@ class RemoteMappingTest {
     fun entityKindMapsByNameAndFallsBackToGeneric() {
         val dto = EntityDto(
             id = "e1",
+            kind = "ORG",
+            canonicalName = "Acme",
+            aliases = listOf("ACME"),
+            confidence = 0.9f,
+            createdAt = "2026-01-01T10:00:00Z",
+            updatedAt = "2026-01-01T10:00:00Z",
+            version = 1,
+        )
+        assertEquals(EntityKind.ORG, dto.toDomain().kind)
