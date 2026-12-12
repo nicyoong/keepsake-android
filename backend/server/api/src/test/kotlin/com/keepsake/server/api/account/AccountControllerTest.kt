@@ -38,3 +38,12 @@ class AccountControllerTest {
 
     @BeforeEach
     fun setUp() {
+        mvc = TestMvc.build(AccountController(accounts))
+    }
+
+    private fun principal() = UsernamePasswordAuthenticationToken(user.id.toString(), null)
+
+    @Test
+    fun profileReturnsOnlyTheTokenOwner() {
+        every { accounts.profile(user.id) } returns user
+        mvc.perform(get("/api/v1/account").principal(principal()))

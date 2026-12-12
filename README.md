@@ -43,3 +43,48 @@ implemented yet.
 - Docker for the backend PostgreSQL stack (see `infrastructure/README.md`).
 - A network connection so Gradle can download the wrapper and dependencies.
 
+## Android app
+
+    cd android
+    ./gradlew assembleDebug
+    ./gradlew test
+
+The app builds to `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Backend
+
+    cd backend
+    ./gradlew build
+
+Start PostgreSQL and the backend with one command:
+
+    cd infrastructure
+    cp .env.example .env
+    docker compose up -d
+
+The backend runs on port 8080. Health endpoint:
+
+    curl http://localhost:8080/api/v1/health
+
+Swagger UI is at http://localhost:8080/swagger-ui.html in the local profile.
+The API contract, security model and module boundaries are in `docs/API.md`,
+`docs/SECURITY.md` and `docs/BACKEND_ARCHITECTURE.md`. See `backend/README.md` for the
+environment variables and the test commands.
+
+The Android app does not need the backend. It stays usable offline and no feature
+calls the network client in this milestone.
+
+## Project status
+
+See `PROJECT_STATUS.md` for completed milestones, current structure, technology
+versions, build verification results, known issues, and the next milestone.
+
+## Code quality
+
+- Kotlin formatting follows `android/.editorconfig` and `backend/.editorconfig`.
+- The backend uses ktlint and detekt.
+- Dependency management uses Gradle version catalogs in both `android` and `backend`.
+
+## Security
+
+Do not commit real secrets or passwords. The backend reads credentials from the
