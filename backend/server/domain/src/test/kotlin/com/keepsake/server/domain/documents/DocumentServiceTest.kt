@@ -71,3 +71,11 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun anotherOwnerCannotReadOrChangeTheDocument() {
+        val repo = FakeDocuments()
+        val service = DocumentService(repo)
+        val created = service.create(owner, command(), now)
+        val stranger = UUID.randomUUID()
+        assertThrows(NotFoundException::class.java) { service.get(stranger, created.id) }
+        assertThrows(NotFoundException::class.java) { service.update(stranger, created.id, UpdateDocumentCommand(null, null, null, null, null, null, null, null, null), now) }
+        assertThrows(NotFoundException::class.java) { service.softDelete(stranger, created.id, now) }

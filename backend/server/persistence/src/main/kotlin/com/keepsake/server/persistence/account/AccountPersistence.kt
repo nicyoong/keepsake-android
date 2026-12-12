@@ -88,3 +88,48 @@ class JpaRefreshTokenRepository(private val rows: RefreshTokenJpaRepository) : R
 
     override fun revokeAllForUser(userId: UUID, at: Instant) {
         val rowsToRevoke = rows.findAllByUserIdAndRevokedAtIsNull(userId)
+        rowsToRevoke.forEach { it.revokedAt = at }
+        rows.saveAll(rowsToRevoke)
+    }
+}
+
+private fun UserJpaEntity.toDomain() = User(
+    id = id,
+    email = email,
+    normalizedEmail = normalizedEmail,
+    passwordHash = passwordHash,
+    displayName = displayName,
+    status = AccountStatus.valueOf(status),
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deactivatedAt = deactivatedAt,
+    version = version,
+)
+
+private fun User.toEntity() = UserJpaEntity(
+    id = id,
+    email = email,
+    normalizedEmail = normalizedEmail,
+    passwordHash = passwordHash,
+    displayName = displayName,
+    status = status.name,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deactivatedAt = deactivatedAt,
+    version = version,
+)
+
+private fun RefreshTokenJpaEntity.toDomain() = RefreshToken(
+    id = id,
+    userId = userId,
+    tokenHash = tokenHash,
+    expiresAt = expiresAt,
+    createdAt = createdAt,
+    revokedAt = revokedAt,
+    replacedBy = replacedBy,
+)
+
+private fun RefreshToken.toEntity() = RefreshTokenJpaEntity(
+    id = id,
+    userId = userId,
+    tokenHash = tokenHash,
