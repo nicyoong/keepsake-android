@@ -23,3 +23,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 
 class AuthServiceTest {
 
+    private class MutableClock(var now: Instant) : Clock() {
+        override fun getZone() = ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId?): Clock = this
+        override fun instant(): Instant = now
+    }
+
+    private class FakeUsers : UserRepository {
+        val rows = linkedMapOf<UUID, User>()

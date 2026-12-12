@@ -88,3 +88,31 @@ device-id mapping for those records; the document path already has `client_id`.
 `application.yml` has three profiles:
 
 | Profile | Use |
+|---|---|
+| `local` | local PostgreSQL, Swagger UI on, development JWT placeholder |
+| `test` | test database, no CORS |
+| `prod` | required environment secrets, Swagger UI off, JSON logs |
+
+JPA is set to `validate`. Hibernate never creates or alters the schema; Flyway owns it.
+Secrets come from the environment. The local placeholder is a development value and
+must not be reused in production.
+
+## 6. Observability
+
+- `/actuator/health` and `/actuator/info` are public; the other actuator endpoints are
+  not exposed.
+- `/api/v1/health` is the public application health endpoint.
+- Logs are written to the console and to `${LOG_PATH:-logs}/keepsake-server.jsonl`.
+  Every line can carry the correlation id. Passwords, tokens and document content are
+  never logged.
+- Micrometer metrics are exposed on the actuator metrics endpoint.
+
+## 7. Known limits
+
+1. The server does not sync documents yet. The API is a contract foundation.
+2. Binary content is not uploaded. Only metadata is stored.
+3. Refresh token rate limiting and the limiter state are single node only.
+4. Access tokens use HS256 with one shared secret. A later deployment can move to
+   RS256 or an OpenID Connect provider without changing the resource server wiring.
+5. Entity and event client ids are not mapped yet.
+6. The API supports page and size pagination, not a keyset cursor.
