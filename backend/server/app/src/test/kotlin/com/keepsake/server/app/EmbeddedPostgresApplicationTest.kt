@@ -60,3 +60,11 @@ class EmbeddedPostgresApplicationTest {
     private fun post(path: String, body: String, token: String? = null): org.springframework.http.ResponseEntity<String> {
         val headers = HttpHeaders()
         headers.contentType = MediaType.APPLICATION_JSON
+        if (token != null) headers.setBearerAuth(token)
+        return rest.exchange(path, HttpMethod.POST, HttpEntity(body, headers), String::class.java)
+    }
+
+    private fun get(path: String, token: String? = null): org.springframework.http.ResponseEntity<String> {
+        val headers = HttpHeaders()
+        if (token != null) headers.setBearerAuth(token)
+        return rest.exchange(path, HttpMethod.GET, HttpEntity<Void>(headers), String::class.java)
