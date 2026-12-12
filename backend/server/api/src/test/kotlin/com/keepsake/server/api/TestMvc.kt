@@ -19,3 +19,11 @@ object TestMvc {
         .registerModule(JavaTimeModule())
         .registerModule(KotlinModule.Builder().build())
         .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+
+    fun build(controller: Any): MockMvc =
+        MockMvcBuilders.standaloneSetup(controller)
+            .setControllerAdvice(ApiExceptionHandler())
+            .setMessageConverters(MappingJackson2HttpMessageConverter(mapper))
+            .build()
+}
