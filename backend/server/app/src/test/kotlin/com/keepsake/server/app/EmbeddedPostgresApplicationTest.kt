@@ -134,6 +134,38 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun syncPushIsIdempotentAndPullReturnsTheChange() {
+        val account = register("sync@example.com")
+        val token = account["accessToken"].asText()
+        val device = java.util.UUID.randomUUID()
+        val document = java.util.UUID.randomUUID()
+        val registered = post(
+            "/api/v1/devices",
+            """{"deviceId":"$device","name":"Pixel","platform":"android","appVersion":"1.0"}""",
+            token,
+        )
+        assertEquals(HttpStatus.CREATED, registered.statusCode)
+
+        val push = """{"deviceId":"$device","protocolVersion":1,"operations":[{"operationId":"op-1",
+            "resourceType":"DOCUMENT","resourceId":"$document","operationType":"UPSERT",
+            "baseVersion":0,"payloadVersion":1,"payload":{"title":"Lease","originalFilename":"lease.pdf",
+            "mimeType":"application/pdf","documentType":"PDF"}}]}"""
+        val first = post("/api/v1/sync/push", push, token)
+        assertEquals(HttpStatus.OK, first.statusCode)
+        assertEquals("ACCEPTED", json(first.body!!)["outcomes"][0]["status"].asText())
+        assertEquals(1, json(first.body!!)["outcomes"][0]["resourceVersion"].asInt())
+
+        val repeated = post("/api/v1/sync/push", push, token)
+        assertEquals("ACCEPTED", json(repeated.body!!)["outcomes"][0]["status"].asText())
+
+        val pull = get("/api/v1/sync/pull", token)
+        assertEquals(HttpStatus.OK, pull.statusCode)
+        val changes = json(pull.body!!)["changes"]
+        assertTrue(changes.any { it["resourceId"].asText() == document.toString() })
+        assertTrue(json(pull.body!!)["nextCursor"].asText().isNotEmpty())
+    }
+
+    @Test
     fun crossAccountRelationshipIsRejected() {
         val first = register("owner@example.com")
         val second = register("stranger@example.com")

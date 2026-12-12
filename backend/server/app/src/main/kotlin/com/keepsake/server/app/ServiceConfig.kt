@@ -11,6 +11,15 @@ import com.keepsake.server.domain.events.EventRepository
 import com.keepsake.server.domain.events.EventService
 import com.keepsake.server.domain.relationships.RelationshipRepository
 import com.keepsake.server.domain.relationships.RelationshipService
+import com.keepsake.server.domain.sync.DeviceRepository
+import com.keepsake.server.domain.sync.DeviceService
+import com.keepsake.server.domain.sync.SyncCursorCodec
+import com.keepsake.server.domain.sync.SyncService
+import com.keepsake.server.domain.sync.SyncStore
+import com.keepsake.server.domain.sync.SyncTransactions
+import java.time.Clock
+import java.time.Instant
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -42,4 +51,21 @@ class ServiceConfig {
         entities: EntityRepository,
         events: EventRepository,
     ): RelationshipService = RelationshipService(relationships, documents, entities, events)
+
+    @Bean
+    fun deviceService(devices: DeviceRepository): DeviceService = DeviceService(devices)
+
+    @Bean
+    fun syncCursorCodec(
+        @Value("\${keepsake.sync.cursor-secret:local-sync-cursor-secret-change-me}") secret: String,
+    ): SyncCursorCodec = SyncCursorCodec(secret)
+
+    @Bean
+    fun syncService(
+        store: SyncStore,
+        devices: DeviceService,
+        transactions: SyncTransactions,
+        cursorCodec: SyncCursorCodec,
+        clock: Clock,
+    ): SyncService = SyncService(store, devices, transactions, cursorCodec) { Instant.now(clock) }
 }
