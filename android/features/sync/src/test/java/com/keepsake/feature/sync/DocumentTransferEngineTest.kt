@@ -85,3 +85,26 @@ internal class DocumentTransferEngineTest {
         val result = engine.run()
         assertEquals(1, result.completed)
         assertEquals(3, remote.parts.size)
+        assertArrayEquals(bytes, remote.uploaded.toByteArray())
+    }
+
+    @Test
+    fun `a download resumes from the length of the temporary file`() = runTest {
+        val bytes = "abcdefghij".toByteArray()
+        insertDocument("d1", bytes, withFile = false)
+        remote.downloadBytes = bytes
+
+        val id = engine.enqueueDownload("d1")!!
+        val temp = TransferFileStore(root).temp(id)
+        temp.parentFile?.mkdirs()
+        temp.writeBytes(bytes.copyOfRange(0, 4))
+
+        val result = engine.run()
+
+        assertEquals(1, result.completed)
+        assertEquals(4L, remote.lastRangeOffset)
+        val document = db.documentDao().byId("d1")!!
+        assertTrue(document.storagePath.isNotBlank())
+        assertArrayEquals(bytes, File(root, document.storagePath).readBytes())
+        assertEquals("COMPLETED", db.localTransferDao().byId(id)!!.state)
+    }

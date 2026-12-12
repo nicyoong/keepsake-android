@@ -98,3 +98,43 @@ class DocumentTransferEngine @Inject constructor(
             }
             outcome.onSuccess {
                 completed += 1
+            }.onFailure { error ->
+                val retry = error !is TransferFatal
+                if (retry) retryable = true else failed += 1
+                dao.updateState(
+                    row.id,
+                    if (retry) PENDING else FAILED,
+                    category(error),
+                    now(),
+                    attempts = if (retry) 1 else 0,
+                )
+            }
+        }
+        return TransferRunResult(rows.size, completed, failed, retryable)
+    }
+
+    suspend fun cancel(transferId: String) {
+        val dao = database.localTransferDao()
+        dao.updateState(transferId, CANCELLED, null, now())
+        files.temp(transferId).delete()
+    }
+
+    private suspend fun upload(transfer: LocalTransferEntity) {
+        val document = requireDocument(transfer)
+        val source = files.source(document)?.takeIf { it.isFile }
+            ?: throw TransferFatal("SOURCE_MISSING")
+        if (source.length() != transfer.expectedSize || sha256(source) != transfer.sha256) {
+            throw TransferFatal("SOURCE_CHANGED")
+        }
+        var sessionId = transfer.sessionId
+        var partSize = transfer.partSize
+        var expectedParts = transfer.expectedParts
+        if (sessionId == null || partSize <= 0 || expectedParts <= 0) {
+            val session = remote.createUpload(
+                transfer.remoteDocumentId, transfer.expectedSize, transfer.sha256,
+                transfer.mimeType, transfer.filename,
+            )
+            sessionId = session.uploadId
+            partSize = session.partSize
+            expectedParts = session.expectedParts
+            database.localTransferDao().attachSession(transfer.id, sessionId, partSize, expectedParts, now())

@@ -188,3 +188,13 @@ headroom left under the 100 line limit.
 | 16 | Add CreateUploadCommand to the upload service | 66 |
 | 17 | Add sha to the upload service | 52 |
 | 18 | Add putPart to the upload service | 65 |
+| 19 | Add complete to the upload service | 60 |
+| 20 | Add cancel to the upload service | 53 |
+| 21 | Add requireActive to the upload service | 64 |
+| 22 | Add verify to the upload service | 72 |
+| 23 | Add ByteRange to the download service | 50 |
+| 24 | Add DownloadService to the download service | 73 |
+| 25 | Add plan to the download service | 52 |
+| 26 | Add encrypted to the download service | 64 |
+| 27 | Add write to the download service | 46 |
+| 28 | Add StorageMaintenance to the storage maintenance | 66 |
