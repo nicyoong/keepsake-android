@@ -23,3 +23,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
+class EntityControllerTest {
+
+    private val entities = mockk<EntityService>()
+    private lateinit var mvc: MockMvc
+    private val owner = UUID.randomUUID()
+    private val id = UUID.randomUUID()
+    private val now = Instant.parse("2026-01-01T10:00:00Z")
+    private val entity = EntityRecord(
+        id = id,
