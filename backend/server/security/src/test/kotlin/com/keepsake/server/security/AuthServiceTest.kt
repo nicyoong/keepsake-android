@@ -144,3 +144,11 @@ class AuthServiceTest {
         val first = service.register("ada@example.com", "correct horse 42", "Ada")
         clock.now = clock.now.plus(Duration.ofDays(31))
         assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+    }
+
+    @Test
+    fun logoutRevokesTheRefreshToken() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        service.logout(first.refreshToken)
+        val stored = refreshTokens.findByHash(AuthService.hash(first.refreshToken))
+        assertFalse(stored!!.isUsable(clock.now))

@@ -313,3 +313,12 @@ twice for one account. The owner and creation time index serves the document lis
 binary content or a password in plaintext.
 
 Differences from Room:
+
+- Server ids are UUIDs. Android ids are strings. A document keeps its Android id in
+  `client_id`; entity and event client ids are mapped in a later sync milestone.
+- Server timestamps are `timestamptz`. Room timestamps are UTC epoch milliseconds.
+- Tags and aliases are `jsonb` arrays on the server and JSON text in Room.
+- The server stores only metadata needed for synchronization. It has no chunks, FTS
+  index, processing jobs, reminders, aliases or graph audit tables.
+- Network edges are a directed row with a type string and two polymorphic endpoints;
+  `docs/BACKEND_ARCHITECTURE.md` maps the Android node ids to that row.
