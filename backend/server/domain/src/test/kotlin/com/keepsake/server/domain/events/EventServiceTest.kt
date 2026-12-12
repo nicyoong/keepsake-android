@@ -148,3 +148,11 @@ class EventServiceTest {
                 CreateEventCommand("Bad", null, EventCategory.CUSTOM, null, start, null, "Not/AZone", false, null),
                 now,
             )
+        }
+    }
+
+    @Test
+    fun anotherOwnersDocumentIsRejected() {
+        val strangerDocument = UUID.randomUUID()
+        val eventService = EventService(FakeEvents(), FakeDocuments(UUID.randomUUID(), strangerDocument))
+        assertThrows(BadRequestException::class.java) {
