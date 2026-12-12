@@ -45,3 +45,11 @@ class RemoteMappingTest {
         assertEquals("Lease", document.title)
         assertEquals(DocType.PDF, document.type)
         assertEquals(IngestState.READY, document.state)
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z").toEpochMilli(), document.createdAt)
+        assertEquals("", document.contentHash)
+    }
+
+    @Test
+    fun entityKindMapsByNameAndFallsBackToGeneric() {
+        val dto = EntityDto(
+            id = "e1",
