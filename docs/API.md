@@ -178,3 +178,25 @@ the caller; a self link is rejected.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| GET | `/api/v1/health` | no | application health |
+| GET | `/actuator/health` | no | Spring Boot health |
+| GET | `/v3/api-docs` | no | OpenAPI 3 document |
+| GET | `/swagger-ui.html` | no | Swagger UI, local and test profiles |
+
+Swagger UI is disabled by `springdoc.swagger-ui.enabled=false` in the production
+profile. The OpenAPI document declares the bearer scheme. A production deployment
+should keep the docs route behind the network perimeter.
+
+## 9. Examples
+
+Register and create a document:
+
+    TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/register \
+      -H 'Content-Type: application/json' \
+      -d '{"email":"ada@example.com","password":"correct horse 42","displayName":"Ada"}' \
+      | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
+
+    curl -X POST http://localhost:8080/api/v1/documents \
+      -H "Authorization: Bearer $TOKEN" \
+      -H 'Content-Type: application/json' \
+      -d '{"title":"Lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}'
