@@ -67,3 +67,43 @@ class FileSystemStorageProvider(private val root: Path) : StorageProvider {
     }
 
     override fun completeMultipart(
+        uploadRef: String,
+        key: String,
+        parts: List<StoragePart>,
+    ): StorageObjectMetadata {
+        val directory = staging.resolve(uploadRef)
+        val target = pathFor(key)
+        Files.createDirectories(target.parent)
+        val temp = Files.createTempFile(target.parent, ".complete-", ".tmp")
+        try {
+            Files.newOutputStream(temp).use { output ->
+                for (part in parts.sortedBy { it.partNumber }) {
+                    val file = directory.resolve("%05d.part".format(part.partNumber))
+                    if (!Files.isRegularFile(file)) throw IntegrityException("A part is missing")
+                    Files.newInputStream(file).use { it.copyTo(output) }
+                }
+            }
+            val size = Files.size(temp)
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            deleteDirectory(directory)
+            return StorageObjectMetadata(key, size, "application/octet-stream")
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
+
+    override fun cancelMultipart(uploadRef: String, key: String) {
+        deleteDirectory(staging.resolve(uploadRef))
+    }
+
+    override fun open(key: String, offset: Long, length: Long?): InputStream {
+        val stream = Files.newInputStream(pathFor(key))
+        if (offset > 0) stream.skipNBytes(offset)
+        return if (length == null) stream else BoundedInputStream(stream, length)
+    }
+
+    override fun metadata(key: String): StorageObjectMetadata? {
+        val file = pathFor(key)
+        if (!Files.isRegularFile(file)) return null
+        return StorageObjectMetadata(key, Files.size(file), "application/octet-stream")
+    }

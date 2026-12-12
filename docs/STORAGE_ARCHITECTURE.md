@@ -134,3 +134,13 @@ reported value after the fact. Reservations are released when a session is cance
 fails verification or expires.
 
 `GET /api/v1/storage/usage` returns the limit, used, reserved and available bytes.
+
+## 8. Versioning
+
+Every completed upload creates one immutable `document_version`. Version numbers start at
+one and increase per document. A replacement is a new upload session with a new version
+row. The old object and row stay. The current version is the highest version number.
+`GET /api/v1/documents/{documentId}/versions` lists history. See
+`docs/DOCUMENT_VERSIONING.md`.
+
+## 9. Synchronization integration
