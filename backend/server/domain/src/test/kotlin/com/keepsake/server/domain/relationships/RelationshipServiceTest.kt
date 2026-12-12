@@ -126,3 +126,11 @@ class RelationshipServiceTest {
                 owner,
                 CreateRelationshipCommand(
                     NodeType.DOCUMENT, foreignDocument, NodeType.ENTITY, entityId,
+                    RelationshipType.REFERENCES, 1f, null,
+                ),
+                now,
+            )
+        }
+        assertEquals("RELATIONSHIP_ENDPOINT_NOT_OWNED", error.code)
+    }
+
