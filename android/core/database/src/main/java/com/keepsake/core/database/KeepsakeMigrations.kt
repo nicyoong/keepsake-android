@@ -317,8 +317,34 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 14 adds the sync state, conflict review and device registration tables. */
+    val MIGRATION_11_12 = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `sync_state` (`id` INTEGER NOT NULL, `accountId` TEXT, " +
+                    "`deviceId` TEXT, `deviceName` TEXT, `cursor` TEXT, `lastSuccessAt` INTEGER, " +
+                    "`state` TEXT NOT NULL, `lastErrorCategory` TEXT, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `sync_conflicts` (`id` TEXT NOT NULL, " +
+                    "`resourceType` TEXT NOT NULL, `resourceId` TEXT NOT NULL, `localPayload` TEXT NOT NULL, " +
+                    "`serverPayload` TEXT NOT NULL, `baseVersion` INTEGER NOT NULL, " +
+                    "`serverVersion` INTEGER NOT NULL, `changedFields` TEXT NOT NULL, " +
+                    "`status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_sync_conflicts_status_createdAt` " +
+                    "ON `sync_conflicts` (`status`, `createdAt`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_sync_conflicts_resourceType_resourceId` " +
+                    "ON `sync_conflicts` (`resourceType`, `resourceId`)",
+            )
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
+        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
     )
 }
