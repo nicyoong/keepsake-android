@@ -43,3 +43,48 @@ text and stack traces are never returned. Stable codes include:
 | `WEAK_PASSWORD` | 400 |
 | `MALFORMED_REQUEST` | 400 |
 | `UNAUTHORIZED` | 401 |
+| `AUTH_INVALID_CREDENTIALS` | 401 |
+| `AUTH_INVALID_REFRESH_TOKEN` | 401 |
+| `FORBIDDEN` | 403 |
+| `RELATIONSHIP_ENDPOINT_NOT_OWNED` | 403 |
+| `DOCUMENT_NOT_FOUND`, `ENTITY_NOT_FOUND`, `EVENT_NOT_FOUND`, `RELATIONSHIP_NOT_FOUND` | 404 |
+| `ACCOUNT_NOT_FOUND` | 404 |
+| `EMAIL_ALREADY_REGISTERED` | 409 |
+| `ENTITY_ALREADY_EXISTS` | 409 |
+| `RELATIONSHIP_EXISTS` | 409 |
+| `DOCUMENT_CLIENT_ID_CONFLICT` | 409 |
+| `RATE_LIMITED` | 429 |
+| `INTERNAL` | 500 |
+
+## 3. Authentication and account
+
+| Method | Path | Auth | Success | Purpose |
+|---|---|---|---|---|
+| POST | `/auth/register` | no | 201 | create an account and return a token pair |
+| POST | `/auth/login` | no | 200 | exchange credentials for a token pair |
+| POST | `/auth/refresh` | no | 200 | rotate the refresh token and return a new pair |
+| POST | `/auth/logout` | no | 204 | revoke one refresh token |
+| GET | `/account` | yes | 200 | read the signed in account |
+| PATCH | `/account` | yes | 200 | change the display name |
+| POST | `/account/deactivate` | yes | 200 | deactivate the account and revoke its sessions |
+
+Register body:
+
+    {"email":"ada@example.com","password":"correct horse 42","displayName":"Ada"}
+
+Password rules: 12 to 128 characters, at least one letter and one digit. The password
+hash is Argon2id and is never returned or logged. Login failures use one message for a
+wrong password and an unknown email.
+
+Token response:
+
+    {
+      "tokenType": "Bearer",
+      "accessToken": "eyJ...",
+      "refreshToken": "opaque-value",
+      "accessTokenExpiresAt": "2026-01-01T10:15:00Z",
+      "refreshTokenExpiresAt": "2026-01-31T10:00:00Z",
+      "user": {"id":"...","email":"ada@example.com","displayName":"Ada","status":"ACTIVE",
+               "createdAt":"2026-01-01T10:00:00Z","updatedAt":"2026-01-01T10:00:00Z"}
+    }
+

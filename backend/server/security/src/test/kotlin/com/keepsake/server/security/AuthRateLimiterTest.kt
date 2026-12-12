@@ -12,3 +12,11 @@ import org.junit.jupiter.api.Test
 class AuthRateLimiterTest {
 
     private class MutableClock(var now: Instant) : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId?): Clock = this
+        override fun instant(): Instant = now
+    }
+
+    @Test
+    fun attemptsAboveTheLimitAreRefusedUntilTheWindowMoves() {
+        val clock = MutableClock(Instant.parse("2026-01-01T10:00:00Z"))
