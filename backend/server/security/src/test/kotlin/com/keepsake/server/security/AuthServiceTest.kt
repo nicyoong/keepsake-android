@@ -112,3 +112,11 @@ class AuthServiceTest {
         val wrongPassword = assertThrows(UnauthorizedException::class.java) {
             service.login("ada@example.com", "wrong password 1")
         }
+        val unknownEmail = assertThrows(UnauthorizedException::class.java) {
+            service.login("nobody@example.com", "wrong password 1")
+        }
+        assertEquals(wrongPassword.message, unknownEmail.message)
+        assertEquals("AUTH_INVALID_CREDENTIALS", wrongPassword.code)
+    }
+
+    @Test
