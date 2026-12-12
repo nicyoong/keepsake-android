@@ -19,3 +19,12 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 class JwtTokenIssuerTest {
 
     private val secret = "a-development-secret-that-is-at-least-32-bytes"
+    private val key = SecretKeySpec(secret.toByteArray(), "HmacSHA256")
+    private val encoder = NimbusJwtEncoder(com.nimbusds.jose.jwk.source.ImmutableSecret(key))
+    private val decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build()
+    private val now: Instant = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+    private val clock = Clock.fixed(now, ZoneOffset.UTC)
+    private val user = User(
+        id = UUID.randomUUID(),
+        email = "ada@example.com",
+        normalizedEmail = "ada@example.com",
