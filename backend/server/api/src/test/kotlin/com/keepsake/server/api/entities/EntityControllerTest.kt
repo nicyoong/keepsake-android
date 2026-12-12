@@ -48,3 +48,11 @@ class EntityControllerTest {
     }
 
     private fun principal() = UsernamePasswordAuthenticationToken(owner.toString(), null)
+
+    @Test
+    fun createReturnsCreated() {
+        every { entities.create(owner, any(), any()) } returns entity
+        mvc.perform(
+            post("/api/v1/entities")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
