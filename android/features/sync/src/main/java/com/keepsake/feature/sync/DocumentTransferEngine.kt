@@ -178,3 +178,43 @@ class DocumentTransferEngine @Inject constructor(
         val temp = files.temp(transfer.id)
         var existing = if (temp.isFile) temp.length() else 0L
         if (existing > ticket.fileSize) {
+            temp.delete()
+            existing = 0
+        }
+        if (existing < ticket.fileSize) {
+            database.localTransferDao().updateState(transfer.id, DOWNLOADING, null, now())
+            val input = remote.downloadRange(ticket.downloadId, existing)
+            input.use { stream ->
+                temp.parentFile?.mkdirs()
+                FileOutputStream(temp, true).use { output -> stream.copyTo(output) }
+            }
+            database.localTransferDao().progress(transfer.id, temp.length(), now())
+        }
+        if (temp.length() != ticket.fileSize) throw TransferRetryable("SIZE_MISMATCH")
+        if (sha256(temp) != ticket.sha256) {
+            temp.delete()
+            throw TransferFatal("INTEGRITY_FAILED")
+        }
+        val final = files.finalFile(document.id, null)
+        if (!temp.renameTo(final)) {
+            temp.copyTo(final, overwrite = true)
+            temp.delete()
+        }
+        database.documentDao().upsert(
+            document.copy(
+                storagePath = files.relative(final), fileSize = ticket.fileSize,
+                checksum = ticket.sha256, mimeType = ticket.mimeType, name = ticket.originalFilename,
+                state = "READY", updatedAt = now(), syncStatus = SYNCED,
+            ),
+        )
+        database.localTransferDao().updateState(transfer.id, COMPLETED, null, now())
+    }
+
+    private suspend fun requireDocument(transfer: LocalTransferEntity): DocumentEntity =
+        database.documentDao().byId(transfer.documentId)
+            ?: throw TransferFatal("DOCUMENT_MISSING")
+
+    private fun category(error: Throwable): String = when (error) {
+        is TransferFatal -> error.category
+        is TransferRetryable -> error.category
+        else -> "NETWORK"

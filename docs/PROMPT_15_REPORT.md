@@ -218,3 +218,13 @@ headroom left under the 100 line limit.
 | 46 | Add Persist binary versions and serve storage endpoints (4) | 55 |
 | 47 | Add StorageConfig to the storage config | 58 |
 | 48 | Add downloadService to the storage config | 63 |
+| 49 | Add StorageCleanupJob to the storage cleanup job | 52 |
+| 50 | Add LocalTransferEntity to the local transfer entity | 67 |
+| 51 | Add the LocalTransferDao contract | 66 |
+| 52 | Add upsert to the local transfer entity | 54 |
+| 53 | Add migrate to the keepsake migrations | 58 |
+| 54 | Add UploadSessionDto to the transfer dtos | 59 |
+| 55 | Add DownloadTicketDto to the transfer dtos | 65 |
+| 56 | Add createUpload to the keepsake api | 60 |
+| 57 | Add DocumentTransferEngine to the document transfer engine | 71 |
+| 58 | Add enqueueDownload to the document transfer engine | 52 |

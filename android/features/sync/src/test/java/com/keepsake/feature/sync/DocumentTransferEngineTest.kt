@@ -121,3 +121,27 @@ internal class DocumentTransferEngineTest {
 
         assertEquals(1, result.failed)
         assertEquals("FAILED", db.localTransferDao().byId(id)!!.state)
+        assertTrue(db.documentDao().byId("d1")!!.storagePath.isBlank())
+        assertTrue(!TransferFileStore(root).temp(id).exists())
+    }
+
+    @Test
+    fun `a changed source file is not uploaded`() = runTest {
+        val bytes = "0123456789".toByteArray()
+        insertDocument("d1", bytes, withFile = true)
+        engine.enqueueUpload("d1")!!
+        File(root, "keepsake/documents/d1/original.pdf").writeBytes("changed".toByteArray())
+
+        val result = engine.run()
+
+        assertEquals(1, result.failed)
+        assertTrue(remote.parts.isEmpty())
+    }
+
+    private suspend fun insertDocument(id: String, bytes: ByteArray, withFile: Boolean) {
+        val path = if (withFile) {
+            File(root, "keepsake/documents/$id/original.pdf").also {
+                it.parentFile?.mkdirs()
+                it.writeBytes(bytes)
+            }
+            "keepsake/documents/$id/original.pdf"
