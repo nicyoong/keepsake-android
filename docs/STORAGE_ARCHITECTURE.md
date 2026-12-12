@@ -119,3 +119,18 @@ retention is therefore explicit, not inferred.
    SHA-256, `X-Content-SHA256` and a sanitized `Content-Disposition`.
 4. One byte range is supported. A range skips whole parts without decrypting them and
    decrypts only the overlapping part.
+
+Object URLs are never public and never permanent. The download id is not the document id,
+so a guessed document id cannot bypass authorization.
+
+## 7. Quotas
+
+`storage_quota` holds the account limit, used bytes and reserved bytes. `reserve` takes a
+pessimistic row lock, compares `max - used - reserved` with the expected size and writes
+a RESERVED row. Concurrent sessions therefore cannot oversubscribe the account.
+`consume` moves the amount from reserved to used exactly once. `release` removes a
+reservation exactly once. The amount is the server checked expected size, not a client
+reported value after the fact. Reservations are released when a session is cancelled,
+fails verification or expires.
+
+`GET /api/v1/storage/usage` returns the limit, used, reserved and available bytes.

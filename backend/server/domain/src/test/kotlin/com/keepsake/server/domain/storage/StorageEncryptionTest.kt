@@ -69,3 +69,4 @@ class StorageEncryptionTest {
             StorageEncryption(Base64.getEncoder().encodeToString(ByteArray(16)))
         }
     }
+}
