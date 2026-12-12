@@ -29,3 +29,11 @@ class RemoteMappingTest {
     fun documentMetadataMapsTheFieldsTheServerOwns() {
         val dto = DocumentDto(
             id = "d1",
+            clientId = "local-1",
+            title = "Lease",
+            originalFilename = "lease.pdf",
+            mimeType = "application/pdf",
+            fileSize = 2048,
+            documentType = "PDF",
+            processingStatus = "READY",
+            tags = listOf("home"),
