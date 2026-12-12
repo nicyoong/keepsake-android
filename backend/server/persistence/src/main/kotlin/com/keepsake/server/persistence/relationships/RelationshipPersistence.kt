@@ -32,24 +32,25 @@ class RelationshipJpaEntity(
     @Column(name = "document_id") var documentId: UUID? = null,
     @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
     @Column(name = "updated_at", nullable = false) var updatedAt: Instant = Instant.EPOCH,
+    @Column(name = "deleted_at") var deletedAt: Instant? = null,
     @Column(nullable = false) var version: Long = 0,
 )
 
 interface RelationshipJpaRepository : JpaRepository<RelationshipJpaEntity, UUID> {
     fun findByIdAndOwnerId(id: UUID, ownerId: UUID): RelationshipJpaEntity?
 
-    fun findAllByOwnerId(ownerId: UUID, pageable: PageRequest): org.springframework.data.domain.Page<RelationshipJpaEntity>
+    fun findAllByOwnerIdAndDeletedAtIsNull(ownerId: UUID, pageable: PageRequest): org.springframework.data.domain.Page<RelationshipJpaEntity>
 }
 
 @Component
 class JpaRelationshipRepository(private val rows: RelationshipJpaRepository) : RelationshipRepository {
 
     override fun findById(ownerId: UUID, id: UUID): RelationshipRecord? =
-        rows.findByIdAndOwnerId(id, ownerId)?.toDomain()
+        rows.findByIdAndOwnerId(id, ownerId)?.takeIf { it.deletedAt == null }?.toDomain()
 
     override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<RelationshipRecord> {
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
-        val result = rows.findAllByOwnerId(ownerId, pageable)
+        val result = rows.findAllByOwnerIdAndDeletedAtIsNull(ownerId, pageable)
         return PageResult(result.content.map { it.toDomain() }, page, size, result.totalElements)
     }
 
@@ -63,7 +64,12 @@ class JpaRelationshipRepository(private val rows: RelationshipJpaRepository) : R
 
     override fun delete(ownerId: UUID, id: UUID): Boolean {
         val row = rows.findByIdAndOwnerId(id, ownerId) ?: return false
-        rows.delete(row)
+        if (row.deletedAt == null) {
+            row.deletedAt = Instant.now()
+            row.updatedAt = row.deletedAt!!
+            row.version += 1
+            rows.save(row)
+        }
         return true
     }
 }
@@ -80,6 +86,7 @@ private fun RelationshipJpaEntity.toDomain() = RelationshipRecord(
     documentId = documentId,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    deletedAt = deletedAt,
     version = version,
 )
 
@@ -95,5 +102,6 @@ private fun RelationshipRecord.toEntity() = RelationshipJpaEntity(
     documentId = documentId,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    deletedAt = deletedAt,
     version = version,
 )

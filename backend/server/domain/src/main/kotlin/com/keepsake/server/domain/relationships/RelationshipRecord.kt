@@ -41,5 +41,8 @@ data class RelationshipRecord(
     val documentId: UUID?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    val deletedAt: Instant? = null,
     val version: Long = 0,
-)
+) {
+    val isDeleted: Boolean get() = deletedAt != null
+}
