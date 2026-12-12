@@ -88,3 +88,31 @@ The tests prove the boundary:
   keys are not serialized.
 - Unknown JSON fields are rejected by Jackson's default configuration.
 - The error handler logs only the exception class and the correlation id. It never
+  returns internal exception text.
+
+## 7. Logging and secrets
+
+- Passwords, bearer tokens, refresh tokens and document content are never logged.
+- The request correlation id is safe to log and to return.
+- Secrets come from environment variables: `DATABASE_PASSWORD`,
+  `KEEPSAKE_JWT_SECRET`. The repository contains no real secret. The local profile
+  placeholder is a development value.
+- `.env` and log directories are ignored by Git.
+
+## 8. Operational endpoints
+
+- Public: `/api/v1/health`, `/actuator/health`, `/actuator/info` and the OpenAPI route.
+- Exposed: health, info and metrics only.
+- Swagger UI is disabled in the production profile.
+- A deployment should keep actuator and documentation routes behind the network
+  perimeter.
+
+## 9. Residual risks
+
+1. The server stores metadata in plaintext. End to end encryption of synced objects is
+   still a later milestone, as designed in `docs/08-sync.md`.
+2. One HMAC secret signs all access tokens. There is no key rotation or key id yet.
+3. Rate limiting is single node and in memory.
+4. There is no MFA, email verification, password reset or account recovery yet.
+5. A deactivated account keeps its rows. Physical deletion and export are later work.
+6. Refresh token reuse detection revokes only the replayed token, not the whole family.
