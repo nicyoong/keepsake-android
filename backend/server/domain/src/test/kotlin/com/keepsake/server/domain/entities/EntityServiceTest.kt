@@ -104,3 +104,7 @@ class EntityServiceTest {
     fun archiveHidesTheEntity() {
         val service = EntityService(FakeEntities())
         val created = service.create(owner, command(), now)
+        assertTrue(service.archive(owner, created.id, now))
+        assertThrows(NotFoundException::class.java) { service.get(owner, created.id) }
+    }
+}
