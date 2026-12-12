@@ -60,3 +60,21 @@ class NetworkTransferRemote @Inject constructor(private val api: KeepsakeApi) : 
         sha256: String,
         bytes: ByteArray,
     ): UploadPartResponseDto = api.uploadPart(
+        uploadId, partNumber, sha256, bytes.toRequestBody(OCTET_STREAM),
+    )
+
+    override suspend fun completeUpload(uploadId: String): DocumentVersionDto =
+        api.completeUpload(uploadId)
+
+    override suspend fun createDownload(documentId: String): DownloadTicketDto =
+        api.createDownload(documentId, CreateDownloadRequestDto())
+
+    override suspend fun downloadRange(downloadId: String, offset: Long): InputStream =
+        api.downloadRange(downloadId, if (offset > 0) "bytes=$offset-" else null).byteStream()
+
+    override suspend fun usage(): StorageUsageDto = api.storageUsage()
+
+    private companion object {
+        val OCTET_STREAM = "application/octet-stream".toMediaType()
+    }
+}

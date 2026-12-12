@@ -249,3 +249,13 @@ headroom left under the 100 line limit.
 | 6. Android background uploads | Met at engine and worker level; not run on a device. |
 | 7. Secure download APIs | Met. |
 | 8. Download resumption | Met with one byte range and a temporary file. |
+| 9. Local integrity verification | Met. |
+| 10. Encryption implemented and documented | Partial. Server side at rest only, no Android Keystore. |
+| 11. Document versioning | Backend met. Android history is not shown. |
+| 12. Storage quotas | Met. |
+| 13. Cleanup and reconciliation | Partial. Sessions and interruptions are handled; orphan objects and retention deletion are not. |
+| 14. Synchronization integration | Partial. Availability fields reach the change feed; Android does not act on them automatically. |
+| 15. Android offline first | Met. Local files and metadata are unchanged by a failed transfer. |
+| 16. No full memory loading | Met. Parts and temporary buffers are bounded. |
+| 17. Security tests | Partial. Ownership, checksum, encryption and range are tested; upload rate limiting is absent. |
+| 18. Android and backend builds | Met. |

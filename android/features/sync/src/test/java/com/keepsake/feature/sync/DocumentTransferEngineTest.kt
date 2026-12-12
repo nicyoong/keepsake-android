@@ -178,3 +178,15 @@ private class FakeRemote : TransferRemote {
 
     override suspend fun createUpload(
         documentId: String,
+        size: Long,
+        sha256: String,
+        mimeType: String,
+        filename: String,
+    ) = UploadSessionDto(
+        uploadId = "upload-1", documentId = documentId, state = "ACTIVE", expectedSize = size,
+        sha256 = sha256, mimeType = mimeType, originalFilename = filename, partSize = partSize,
+        expectedParts = expectedParts, uploadedBytes = 0, nextPartNumber = 1, expiresAt = "later",
+    )
+
+    override suspend fun uploadPart(
+        uploadId: String,
