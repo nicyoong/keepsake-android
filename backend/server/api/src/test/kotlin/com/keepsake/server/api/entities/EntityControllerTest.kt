@@ -64,3 +64,11 @@ class EntityControllerTest {
     }
 
     @Test
+    fun duplicateNameReturnsConflict() {
+        every { entities.create(owner, any(), any()) } throws
+            ConflictException("ENTITY_ALREADY_EXISTS", "An entity with this kind and name already exists")
+        mvc.perform(
+            post("/api/v1/entities")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"kind":"ORG","canonicalName":"Acme Ltd"}""")
