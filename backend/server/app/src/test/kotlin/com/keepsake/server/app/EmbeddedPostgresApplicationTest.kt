@@ -28,3 +28,11 @@ import org.springframework.test.context.DynamicPropertySource
 @SpringBootTest(
     classes = [KeepsakeServerApplication::class],
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+)
+class EmbeddedPostgresApplicationTest {
+
+    companion object {
+        private val postgres: EmbeddedPostgres = EmbeddedPostgres.builder().start()
+
+        @JvmStatic
+        @DynamicPropertySource
