@@ -23,3 +23,36 @@ interface StorageRepository {
     fun session(ownerId: UUID, sessionId: UUID): UploadSession?
 
     fun findActiveSession(ownerId: UUID, documentId: UUID, expectedSize: Long, expectedSha256: String): UploadSession?
+
+    fun saveSession(session: UploadSession): UploadSession
+
+    fun parts(sessionId: UUID): List<UploadPart>
+
+    fun savePart(sessionId: UUID, part: UploadPart): UploadPart
+
+    fun reserve(ownerId: UUID, sessionId: UUID, bytes: Long, maxBytes: Long, now: Instant)
+
+    fun consume(ownerId: UUID, sessionId: UUID, bytes: Long, now: Instant)
+
+    fun release(ownerId: UUID, sessionId: UUID, bytes: Long, now: Instant)
+
+    fun quota(ownerId: UUID, maxBytes: Long): StorageQuota
+
+    fun saveDownloadSession(session: DownloadSession)
+
+    fun downloadSession(ownerId: UUID, sessionId: UUID): DownloadSession?
+
+    fun deleteDownloadSessionsBefore(now: Instant): Int
+
+    fun sessionsInState(state: UploadState): List<UploadSession>
+}
+
+/** One database transaction for finalization of version, session and quota together. */
+interface StorageTransactions {
+    fun <T> run(block: () -> T): T
+}
+
+/** Told after a binary becomes available so the change feed can carry the new state. */
+fun interface BinaryVersionPublished {
+    fun published(version: DocumentVersion)
+}

@@ -60,3 +60,28 @@ class InMemoryStorageRepository(private val maxBytes: Long = 1024) : StorageRepo
 
     override fun saveVersion(version: DocumentVersion) =
         version.also { versions[it.id] = it }
+
+    override fun documentState(ownerId: UUID, documentId: UUID) = states[documentId]
+
+    override fun setDocumentState(ownerId: UUID, documentId: UUID, state: DocumentState, now: Instant) {
+        states[documentId] = state
+    }
+
+    override fun session(ownerId: UUID, sessionId: UUID) =
+        sessions[sessionId]?.takeIf { it.ownerId == ownerId }
+
+    override fun findActiveSession(ownerId: UUID, documentId: UUID, expectedSize: Long, expectedSha256: String) =
+        sessions.values.firstOrNull {
+            it.ownerId == ownerId && it.documentId == documentId && it.state == UploadState.ACTIVE &&
+                it.expectedSize == expectedSize && it.expectedSha256 == expectedSha256
+        }
+
+    override fun saveSession(session: UploadSession) = session.also { sessions[it.id] = it }
+
+    override fun parts(sessionId: UUID) = partRows[sessionId].orEmpty().toList()
+
+    override fun savePart(sessionId: UUID, part: UploadPart) =
+        part.also { partRows.getOrPut(sessionId) { mutableListOf() }.add(it) }
+
+    override fun reserve(ownerId: UUID, sessionId: UUID, bytes: Long, maxBytes: Long, now: Instant) {
+        if (maxBytes - used - reserved < bytes) {

@@ -162,3 +162,22 @@ binary versions are retained until an explicit retention policy removes them.
 ## 10. Cleanup and reconciliation
 
 `StorageCleanupJob` runs on a configurable interval. It:
+
+- aborts expired ACTIVE multipart uploads and releases their reservations
+- retries VERIFYING sessions to finish a partial finalization
+- deletes expired download sessions
+
+Each operation is idempotent. No object is deleted because a row looks temporarily
+inconsistent. Orphan object scanning and version retention deletion are not implemented.
+
+## 11. Known limitations
+
+1. Only the filesystem provider is implemented. No S3 or MinIO provider exists in this
+   branch, and no MinIO integration test was run.
+2. The server holds the encryption key, so this is not end to end encryption.
+3. Range reads of an encrypted multipart object skip whole parts but still decrypt the
+   overlapping part sequentially.
+4. Orphan object reconciliation and retention based deletion of old versions are absent.
+5. There is no upload rate limit or per device transfer limit.
+6. The Android app has no transfer UI yet, so progress and version history are visible
+   only in the database and logs.
