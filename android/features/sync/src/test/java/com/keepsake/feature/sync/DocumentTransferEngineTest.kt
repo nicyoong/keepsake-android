@@ -73,3 +73,15 @@ internal class DocumentTransferEngineTest {
         insertDocument("d1", bytes, withFile = true)
         remote.partSize = 4
         remote.expectedParts = 3
+        val id = engine.enqueueUpload("d1")!!
+
+        remote.failOnPart = 2
+        engine.run()
+        val afterFailure = db.localTransferDao().byId(id)!!
+        assertEquals("PENDING", afterFailure.state)
+        assertEquals(1, db.localTransferDao().parts(id).size)
+
+        remote.failOnPart = null
+        val result = engine.run()
+        assertEquals(1, result.completed)
+        assertEquals(3, remote.parts.size)

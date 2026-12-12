@@ -58,3 +58,43 @@ class DocumentTransferEngine @Inject constructor(
         val now = now()
         database.localTransferDao().upsert(
             LocalTransferEntity(
+                id = id, documentId = document.id, direction = UPLOAD, state = PENDING,
+                remoteDocumentId = remoteId, versionNumber = null, sessionId = null,
+                filename = document.name, mimeType = document.mimeType,
+                expectedSize = document.fileSize, sha256 = document.checksum.orEmpty(),
+                partSize = 0, expectedParts = 0, bytesTransferred = 0, attemptCount = 0,
+                lastError = null, createdAt = now, updatedAt = now,
+            ),
+        )
+        return id
+    }
+
+    suspend fun enqueueDownload(documentId: String): String? {
+        val document = database.documentDao().byId(documentId) ?: return null
+        val remoteId = document.syncId?.takeIf { it.isNotBlank() } ?: return null
+        val id = UUID.randomUUID().toString()
+        val now = now()
+        database.localTransferDao().upsert(
+            LocalTransferEntity(
+                id = id, documentId = document.id, direction = DOWNLOAD, state = PENDING,
+                remoteDocumentId = remoteId, versionNumber = null, sessionId = null,
+                filename = document.name, mimeType = document.mimeType, expectedSize = 0,
+                sha256 = "", partSize = 0, expectedParts = 0, bytesTransferred = 0,
+                attemptCount = 0, lastError = null, createdAt = now, updatedAt = now,
+            ),
+        )
+        return id
+    }
+
+    suspend fun run(): TransferRunResult {
+        val dao = database.localTransferDao()
+        val rows = dao.active(MAX_PER_RUN)
+        var completed = 0
+        var failed = 0
+        var retryable = false
+        for (row in rows) {
+            val outcome = runCatching {
+                if (row.direction == UPLOAD) upload(row) else download(row)
+            }
+            outcome.onSuccess {
+                completed += 1

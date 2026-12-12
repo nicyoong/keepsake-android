@@ -178,3 +178,13 @@ headroom left under the 100 line limit.
 | 6 | Add DocumentContentPolicy to the document content policy | 80 |
 | 7 | Add the StorageProvider contract | 45 |
 | 8 | Add StorageEncryption to the storage encryption | 77 |
+| 9 | Add decryptTo to the storage encryption | 52 |
+| 10 | Add associatedData to the storage encryption | 50 |
+| 11 | Add FileSystemStorageProvider to the file system storage provider | 74 |
+| 12 | Add directory to the file system storage provider | 53 |
+| 13 | Add delete to the file system storage provider | 64 |
+| 14 | Add the StorageRepository contract | 50 |
+| 15 | Add saveSession to the storage repository | 58 |
+| 16 | Add CreateUploadCommand to the upload service | 66 |
+| 17 | Add sha to the upload service | 52 |
+| 18 | Add putPart to the upload service | 65 |
