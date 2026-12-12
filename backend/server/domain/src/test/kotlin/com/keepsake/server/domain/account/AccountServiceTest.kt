@@ -42,3 +42,11 @@ class AccountServiceTest {
         override fun revokeAllForUser(userId: UUID, at: Instant) {
             revokedUsers += userId
         }
+    }
+
+    @Test
+    fun profileReturnsTheStoredAccount() {
+        val service = AccountService(FakeUsers(user), FakeRefreshTokens())
+        assertEquals("ada@example.com", service.profile(user.id).normalizedEmail)
+    }
+
