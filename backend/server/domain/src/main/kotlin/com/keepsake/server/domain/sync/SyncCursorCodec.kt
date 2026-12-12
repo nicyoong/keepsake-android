@@ -24,6 +24,7 @@ class SyncCursorCodec(secret: String) {
     }
 
     fun decode(cursor: String, accountId: UUID): Long {
+        if (cursor.length > MAX_CURSOR_LENGTH) throw invalid()
         val decoded = try {
             String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8)
         } catch (_: IllegalArgumentException) {
@@ -59,5 +60,6 @@ class SyncCursorCodec(secret: String) {
 
     private companion object {
         const val PREFIX = "v1"
+        const val MAX_CURSOR_LENGTH = 512
     }
 }

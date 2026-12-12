@@ -24,12 +24,15 @@ class SyncCursorCodecTest {
             codec.decode(cursor, UUID.randomUUID())
         }
         assertThrows(BadRequestException::class.java) { codec.decode("not-a-cursor", account) }
+        assertThrows(BadRequestException::class.java) { codec.decode("a".repeat(513), account) }
     }
 
     @Test
     fun `a changed sequence is rejected`() {
         val cursor = codec.encode(account, 7L)
-        val tampered = cursor.dropLast(1) + if (cursor.last() == 'A') 'B' else 'A'
+        val at = cursor.length / 2
+        val replacement = if (cursor[at] == 'A') 'B' else 'A'
+        val tampered = cursor.replaceRange(at, at + 1, replacement.toString())
         assertThrows(ForbiddenException::class.java) { codec.decode(tampered, account) }
     }
 
