@@ -112,3 +112,6 @@ class RelationshipControllerTest {
         every { relationships.delete(owner, id) } returns true
         mvc.perform(delete("/api/v1/relationships/$id").principal(principal()))
             .andExpect(status().isNoContent)
+        verify { relationships.delete(owner, id) }
+    }
+}
