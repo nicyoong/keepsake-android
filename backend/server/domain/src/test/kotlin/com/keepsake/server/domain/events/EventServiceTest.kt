@@ -115,3 +115,11 @@ class EventServiceTest {
         )
         assertEquals(start, event.startAt)
         assertEquals("Europe/Paris", event.timezone)
+    }
+
+    @Test
+    fun mixingDateOnlyAndInstantIsRejected() {
+        assertThrows(BadRequestException::class.java) {
+            service().create(
+                owner,
+                CreateEventCommand(
