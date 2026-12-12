@@ -93,3 +93,11 @@ class EmbeddedPostgresApplicationTest {
         val document = response.body!!
         assertTrue(document.contains("/api/v1/documents"))
         assertTrue(document.contains("bearerAuth"))
+        assertTrue(document.contains("/api/v1/relationships"))
+    }
+
+    @Test
+    fun twoAccountsRegisterAndCannotReadEachOthersDocuments() {
+        val first = register("first@example.com")
+        val second = register("second@example.com")
+        val firstToken = first["accessToken"].asText()
