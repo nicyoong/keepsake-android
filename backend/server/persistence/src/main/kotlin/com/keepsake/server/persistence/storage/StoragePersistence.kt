@@ -1,0 +1,22 @@
+package com.keepsake.server.persistence.storage
+
+import com.keepsake.server.common.ConflictException
+import com.keepsake.server.domain.storage.DocumentState
+import com.keepsake.server.domain.storage.DocumentVersion
+import com.keepsake.server.domain.storage.DownloadSession
+import com.keepsake.server.domain.storage.StorageQuota
+import com.keepsake.server.domain.storage.StorageRepository
+import com.keepsake.server.domain.storage.StorageTransactions
+import com.keepsake.server.domain.storage.UploadPart
+import com.keepsake.server.domain.storage.UploadSession
+import com.keepsake.server.domain.storage.UploadState
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.LockModeType
+import jakarta.persistence.Table
+import java.time.Instant
+import java.util.UUID
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query

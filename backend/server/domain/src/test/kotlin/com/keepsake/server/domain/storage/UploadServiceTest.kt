@@ -133,3 +133,15 @@ class UploadServiceTest {
             )
         }
         assertEquals(0L, repository.reservationsHeld())
+    }
+
+    @Test
+    fun aForeignSessionIsNotVisible() {
+        val session = create(pdfBytes(2))
+        assertThrows(NotFoundException::class.java) {
+            service.session(UUID.randomUUID(), session.session.id)
+        }
+    }
+
+    private fun create(bytes: ByteArray) = service.createSession(
+        owner, documentId,

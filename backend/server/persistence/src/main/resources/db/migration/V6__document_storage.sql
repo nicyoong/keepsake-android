@@ -85,3 +85,38 @@ CREATE TABLE upload_part (
     CONSTRAINT uq_upload_part_number UNIQUE (session_id, part_number),
     CONSTRAINT ck_upload_part_number CHECK (part_number > 0)
 );
+
+CREATE TABLE download_session (
+    id          UUID PRIMARY KEY,
+    document_id UUID NOT NULL REFERENCES documents (id) ON DELETE CASCADE,
+    owner_id    UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    version_id  UUID NOT NULL REFERENCES document_version (id) ON DELETE CASCADE,
+    device_id   VARCHAR(120),
+    created_at  TIMESTAMPTZ NOT NULL,
+    expires_at  TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX idx_download_session_expires ON download_session (expires_at);
+
+CREATE TABLE storage_quota (
+    owner_id       UUID PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    max_bytes      BIGINT NOT NULL,
+    used_bytes     BIGINT NOT NULL DEFAULT 0,
+    reserved_bytes BIGINT NOT NULL DEFAULT 0,
+    updated_at     TIMESTAMPTZ NOT NULL,
+    CONSTRAINT ck_storage_quota_non_negative CHECK (used_bytes >= 0 AND reserved_bytes >= 0),
+    CONSTRAINT ck_storage_quota_limit CHECK (max_bytes > 0)
+);
+
+CREATE TABLE storage_reservation (
+    upload_session_id UUID PRIMARY KEY REFERENCES upload_session (id) ON DELETE CASCADE,
+    owner_id          UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    bytes             BIGINT NOT NULL,
+    state             VARCHAR(20) NOT NULL,
+    created_at        TIMESTAMPTZ NOT NULL,
+    updated_at        TIMESTAMPTZ NOT NULL,
+    CONSTRAINT ck_storage_reservation_state CHECK (state IN ('RESERVED', 'CONSUMED', 'RELEASED')),
+    CONSTRAINT ck_storage_reservation_bytes CHECK (bytes > 0)
+);
+
+CREATE INDEX idx_storage_reservation_owner ON storage_reservation (owner_id, state);
