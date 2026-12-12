@@ -64,3 +64,11 @@ class RelationshipControllerTest {
                 .content(
                     """{"sourceType":"DOCUMENT","sourceId":"$documentId","targetType":"ENTITY",
                        "targetId":"$entityId","relationshipType":"REFERENCES","confidence":0.8}"""
+                )
+        )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.sourceType").value("DOCUMENT"))
+            .andExpect(jsonPath("$.targetType").value("ENTITY"))
+            .andExpect(jsonPath("$.relationshipType").value("REFERENCES"))
+    }
+
