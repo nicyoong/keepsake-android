@@ -164,3 +164,11 @@ class EventServiceTest {
                 ),
                 now,
             )
+        }
+    }
+
+    @Test
+    fun anotherOwnerCannotReadOrDeleteTheEvent() {
+        val service = service()
+        val event = service.create(
+            owner,
