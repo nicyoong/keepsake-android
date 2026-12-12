@@ -55,3 +55,11 @@ class ApiCallerTest {
 
     @Test
     fun unauthorizedResponseCarriesTheServerCode() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(401).setBody(
+                """{"code":"UNAUTHORIZED","message":"Authentication is required","status":401,
+                   "correlationId":"req-1"}"""
+            )
+        )
+        val result = caller.call { api().ok() }
+        assertTrue(result is ApiResult.HttpError)
