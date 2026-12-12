@@ -68,3 +68,11 @@ class DocumentControllerTest {
                        "documentType":"PDF","fileSize":1024,"tags":["home"],"clientId":"device-doc-1"}"""
                 )
         )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.id").value(id.toString()))
+            .andExpect(jsonPath("$.clientId").value("device-doc-1"))
+            .andExpect(jsonPath("$.ownerId").doesNotExist())
+    }
+
+    @Test
+    fun validationFailureListsTheField() {
