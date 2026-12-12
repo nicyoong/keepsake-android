@@ -223,3 +223,48 @@ database as built: tables, indexes, sync metadata and the migration policy.
   trade-off is a larger APK. `MlKitException.UNAVAILABLE` is reported as a recoverable
   OCR failure rather than pretending OCR worked; a failure on one page falls back to
   its embedded text.
+- Offsets are page-local: `charStart` is inclusive and `charEnd` exclusive into the
+  normalized text of `page`. Chunks never cut a word and prefer a paragraph, then a
+  line, then a space break. Chunk ids are `"$documentId:c$index"`, so a retry replaces
+  the same rows instead of adding a second set.
+- Stages are QUEUED, PROCESSING, EXTRACTING_TEXT, RUNNING_OCR, CHUNKING, COMPLETED,
+  FAILED, CANCELLED and NEEDS_REVIEW. `ProcessingStage.canMoveTo` rejects invalid
+  transitions, every stage carries a progress value for the UI, and a document with
+  no text, or output cut at a page or chunk limit, ends in NEEDS_REVIEW rather than
+  COMPLETED.
+- `DocumentProcessingWorker` is a Hilt `CoroutineWorker` with one unique work name per
+  document (`process-$documentId`), only the document id in its input data, exponential
+  backoff and a storage-not-low constraint. It retries only recoverable errors and only
+  while attempts remain. `KeepsakeApplication` calls `ReconcileProcessing` at startup,
+  which reschedules queued or interrupted extraction jobs.
+- `ValidateIngestedDocument` starts extraction after a stored file passes validation,
+  and `RetryProcessing` queues a finished job again from the detail screen.
+- `DocumentDetailScreen` shows the processing stage and progress, the error and error
+  category, a retry control when the run can be retried, and the real extracted text
+  per page with its page number and an OCR mark. It never invents text and does not
+  highlight search matches.
+- Known limits: ML Kit and `PdfRenderer` need a device or emulator and are not covered
+  by JVM tests; OCR runs one page at a time, up to 200 OCR pages and 500 pages per
+  document, with a 1600 px render width and a 40 megapixel image cap.
+
+### 9.5 Document intelligence as built (Prompt 09)
+
+- The whole engine is pure Kotlin in `:domain` under `com.keepsake.domain.intelligence`
+  and uses no Android API. `RuleBasedClassifier` scores 14 categories from weighted
+  signals and returns a category, confidence, method, a review flag and signal names
+  only. `DocumentAnalyzer` runs classification, type specific extractors, validation,
+  event extraction and entity recognition and returns a fully built
+  `DocumentIntelligence` before anything is persisted.
+- Extractors are separate classes for common metadata, document date, contact and
+  currency, invoice, receipt, contract, contract parties, financial statement, bank
+  statement and insurance. `IntelligenceComponents` supplies the default list, so a
+  stage is replaced in a test without touching the coordinator. A provider seam exists
+  for a future local model; provider output is capped at MEDIUM confidence and always
+  requires review.
+- Every field records its printed value, a normalized value, the currency when known,
+  a field confidence, the extraction method and evidence. Evidence is a page, a chunk
+  id, start and end offsets into the chunk text and the source line. When a span cannot
+  be mapped the field is marked UNVERIFIED instead of receiving a guessed offset.
+- Confidence rules are documented on `Confidence`: HIGH needs a strict pattern, exact
+  evidence and no validation conflict, MEDIUM allows one weakening factor, LOW covers
+  heuristics and ambiguity, and UNVERIFIED means no evidence. Money is parsed with

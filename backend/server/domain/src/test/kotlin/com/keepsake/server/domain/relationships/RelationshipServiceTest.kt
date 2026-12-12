@@ -20,3 +20,12 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+
+class RelationshipServiceTest {
+
+    private val now = Instant.parse("2026-01-01T10:00:00Z")
+    private val owner = UUID.randomUUID()
+    private val stranger = UUID.randomUUID()
+    private val documentId = UUID.randomUUID()
+    private val entityId = UUID.randomUUID()
+    private val eventId = UUID.randomUUID()
