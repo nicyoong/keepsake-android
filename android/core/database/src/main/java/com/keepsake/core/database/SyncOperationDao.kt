@@ -17,6 +17,30 @@ interface SyncOperationDao {
     @Query("SELECT * FROM sync_operations WHERE status = :status ORDER BY createdAt")
     fun observeByStatus(status: String): Flow<List<SyncOperationEntity>>
 
+    @Query(
+        "SELECT * FROM sync_operations WHERE status IN ('PENDING', 'FAILED') " +
+            "ORDER BY localSequence, createdAt, id LIMIT :limit",
+    )
+    suspend fun nextBatch(limit: Int): List<SyncOperationEntity>
+
+    @Query(
+        "SELECT * FROM sync_operations WHERE entityType = :type AND entityId = :id " +
+            "AND status IN ('PENDING', 'FAILED') ORDER BY localSequence DESC LIMIT 1",
+    )
+    suspend fun latestPending(type: String, id: String): SyncOperationEntity?
+
+    @Query(
+        "UPDATE sync_operations SET operationType = :operationType, payload = :payload, " +
+            "baseServerVersion = :baseVersion, updatedAt = :at WHERE id = :id",
+    )
+    suspend fun coalesce(
+        id: String,
+        operationType: String,
+        payload: String?,
+        baseVersion: Long,
+        at: Long,
+    ): Int
+
     @Query("SELECT COUNT(*) FROM sync_operations WHERE status = :status")
     suspend fun countByStatus(status: String): Int
 

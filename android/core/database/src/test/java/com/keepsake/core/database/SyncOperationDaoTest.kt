@@ -61,6 +61,15 @@ internal class SyncOperationDaoTest {
     }
 
     @Test
+    fun `a batch drains in deterministic sequence order`() = runTest {
+        outbox.enqueue(operation("o2", "DOCUMENT", "d2", 2_000L).copy(localSequence = 2))
+        outbox.enqueue(operation("o1", "DOCUMENT", "d1", 1_000L).copy(localSequence = 1))
+
+        assertEquals(listOf("o1", "o2"), outbox.nextBatch(10).map { it.id })
+        assertEquals(listOf("o1"), outbox.nextBatch(1).map { it.id })
+    }
+
+    @Test
     fun `a completed operation can be removed`() = runTest {
         outbox.enqueue(operation("o1", "DOCUMENT", "d1", 1_000L).copy(status = "COMPLETED"))
 

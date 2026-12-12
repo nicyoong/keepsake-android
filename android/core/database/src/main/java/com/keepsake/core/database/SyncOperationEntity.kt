@@ -26,4 +26,11 @@ data class SyncOperationEntity(
     val lastError: String?,
     val createdAt: Long,
     val updatedAt: Long,
+    val syncId: String = "",
+    val payloadVersion: Int = 1,
+    val baseServerVersion: Long = 0L,
+    val localSequence: Long = createdAt,
+    val deviceId: String = "",
+    val lastAttemptAt: Long? = null,
+    val errorCategory: String? = null,
 )

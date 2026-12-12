@@ -9,4 +9,9 @@ data class OutboxOperation(
     val attemptCount: Int = 0,
     val lastError: String? = null,
     val createdAt: Long = 0L,
+    val syncId: String = "",
+    val payloadVersion: Int = 1,
+    val baseServerVersion: Long = 0L,
+    val localSequence: Long = createdAt,
+    val deviceId: String = "",
 )

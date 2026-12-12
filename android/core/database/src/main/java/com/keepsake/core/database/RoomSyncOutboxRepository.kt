@@ -20,6 +20,8 @@ class RoomSyncOutboxRepository @Inject constructor(
                 operation.operationType, payload, operation.attemptCount,
                 SyncOperationStatus.PENDING.name, operation.lastError,
                 operation.createdAt, operation.createdAt,
+                operation.syncId, operation.payloadVersion, operation.baseServerVersion,
+                operation.localSequence, operation.deviceId,
             ),
         )
     }
@@ -44,4 +46,9 @@ private fun SyncOperationEntity.toModel(): OutboxOperation = OutboxOperation(
     attemptCount = attemptCount,
     lastError = lastError,
     createdAt = createdAt,
+    syncId = syncId,
+    payloadVersion = payloadVersion,
+    baseServerVersion = baseServerVersion,
+    localSequence = localSequence,
+    deviceId = deviceId,
 )
