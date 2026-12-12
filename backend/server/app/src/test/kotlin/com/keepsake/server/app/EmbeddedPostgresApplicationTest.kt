@@ -85,3 +85,11 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals("ok", json(response.body!!)["status"].asText())
     }
+
+    @Test
+    fun openApiDocumentListsTheImplementedEndpoints() {
+        val response = get("/v3/api-docs")
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val document = response.body!!
+        assertTrue(document.contains("/api/v1/documents"))
+        assertTrue(document.contains("bearerAuth"))
