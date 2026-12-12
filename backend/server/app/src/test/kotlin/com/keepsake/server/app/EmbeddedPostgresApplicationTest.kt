@@ -52,3 +52,11 @@ class EmbeddedPostgresApplicationTest {
 
     @AfterAll
     fun stop() {
+        postgres.close()
+    }
+
+    private fun json(value: String): JsonNode = objectMapper.readTree(value)
+
+    private fun post(path: String, body: String, token: String? = null): org.springframework.http.ResponseEntity<String> {
+        val headers = HttpHeaders()
+        headers.contentType = MediaType.APPLICATION_JSON
