@@ -157,3 +157,12 @@ class EmbeddedPostgresApplicationTest {
             "/api/v1/relationships",
             """{"sourceType":"DOCUMENT","sourceId":"$documentId","targetType":"ENTITY","targetId":"$entityId","relationshipType":"REFERENCES"}""",
             secondToken,
+        )
+        assertEquals(HttpStatus.FORBIDDEN, attempt.statusCode)
+        assertEquals("RELATIONSHIP_ENDPOINT_NOT_OWNED", json(attempt.body!!)["code"].asText())
+
+        val created = post(
+            "/api/v1/relationships",
+            """{"sourceType":"DOCUMENT","sourceId":"$documentId","targetType":"ENTITY","targetId":"$entityId","relationshipType":"REFERENCES"}""",
+            firstToken,
+        )
