@@ -88,3 +88,48 @@ screen hand-rolls the four states. Error states include a **retry intent** back 
 
 ## 6. Dependency injection (Hilt)
 
+- `@HiltAndroidApp` on the `KeepsakeApplication`; feature `@HiltViewModel`s.
+- **`:domain`** defines `@Binding` interfaces via a `domain-dagger` module in `:app`
+  (a single composition root) that binds repository interfaces to their `core:*`
+  implementations. This keeps `:domain` free of Hilt/Android.
+- Per-process keys (for on-device vector store + E2E) are bound to a
+  `KeyProvider` in `:core:local`, backed by **Android Keystore**; wrapped with a
+  platform envelope so they are not plaintext.
+
+## 7. Concurrency & data flow
+
+- UI is `StateFlow` (single, immutable, `collectAsStateWithLifecycle`).
+- Long-running ingestion is a **WorkManager** job (`IngestWorker`) that calls domain
+  use-cases; it is **idempotent** (FR-ING-4) and resumable (FR-ING-5 / NFR-REL-1) and
+reports per-document
+  progress through a `Flow<IngestProgress>` in the DB, not via the worker.
+- Embedding runs on-device via a **small local model** (`:core:local`); the model is
+  versioned and cached; a failed embed leaves the chunk `extracted` (not `embedded`) and is
+  retried by the worker.
+
+## 8. Navigation
+
+- Type-safe navigation: a `@Serializable` route per destination; `nav-graph` defined in
+  `:app`. No string-based navigation.
+- Deep links resolve to the same destinations (for cited-source opens).
+
+## 9. Local storage shape (links to `05-database-erd.md`)
+
+Room entities mirror the shared `core:model` types. `DATABASE.md` describes the
+database as built: tables, indexes, sync metadata and the migration policy.
+
+### 9.1 Data layer as built (Prompt 05)
+
+- `:core:database` owns `AppDatabase` at version 1 with 11 entities, 10 DAOs, the
+  `KeepsakeConverters` date converter and the migration registry.
+- Room backed repositories live in the same module and implement the `:domain`
+  interfaces: `LocalDocumentRepository`, `RoomTagRepository`,
+  `RoomProcessingJobRepository` and `RoomSyncOutboxRepository`.
+- `:domain` holds those interfaces, the `OutboxOperation` model and the use cases:
+  observe documents, observe recent documents, get by id, save metadata, delete a
+  document, and observe unfinished processing work for one document.
+- Hilt provides the database, its DAOs and each repository from `DatabaseModule` in
+  the singleton component. Nothing else constructs a database instance.
+- Observable reads return `Flow`. One time reads and writes are `suspend`, and
+  mutations report a boolean or `Result` so every layer can show an honest failure.
+- Timestamps are UTC epoch milliseconds. A date only value keeps its own column

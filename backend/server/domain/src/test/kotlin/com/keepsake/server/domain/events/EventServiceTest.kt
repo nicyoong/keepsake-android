@@ -196,3 +196,5 @@ class EventServiceTest {
         )
         assertEquals("New", updated.title)
         assertEquals(event.version + 1, updated.version)
+    }
+}
