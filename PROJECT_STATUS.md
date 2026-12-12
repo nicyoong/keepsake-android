@@ -403,3 +403,48 @@
 - **Destinations.** Library, Search, Timeline, and Assistant share
   `PlaceholderScreen`, which states each purpose and renders an empty state.
 
+## Current project structure
+
+    android/
+      app/                          application shell, MainActivity, Hilt
+      core/common/                  Result, Ulid
+      core/model/                   shared data types (Document, Chunk, Entity, ...)
+      core/ui/                      Compose design system, UiState, StateRenderer
+      core/database/                Room entities, DAOs, FTS5
+      core/local/                   KeyProvider (Keystore)
+      core/network/                 Retrofit + OkHttp
+      domain/                       repository interfaces
+      features/{ingest,search,answer,graph,library,sync}/
+
+    backend/
+      server/common/                ApiError (pure JVM error model)
+      server/domain/                Doc
+      server/ingest/                (stub, M3+)
+      server/sync/                  (stub, M11+)
+      server/persistence/           (stub, M9+)
+      server/security/             SecurityConfig (Spring Security)
+      server/api/                  HealthController, GlobalExceptionHandler,
+                                   ProblemDetails, ProblemDetailsTest
+      server/app/                  application entry point, Flyway, config,
+                                   logback, ApplicationContextTest (Testcontainers)
+
+    infrastructure/
+      docker-compose.yml            PostgreSQL + pgvector
+      README.md
+
+    docs/
+      00-12                         engineering blueprint
+
+## Technology versions
+
+| Item | Version |
+|---|---|
+| Kotlin | 2.0.20 |
+| KSP | 2.0.20-1.0.25 |
+| Android SDK (compile/target) | 37 |
+| Android SDK (min) | 29 |
+| Android Gradle Plugin | 8.7.3 |
+| Jetpack Compose BOM | 2024.12.01 |
+| Hilt | 2.53.1 (via KSP) |
+| Room | 2.7.1 |
+| SQLite (bundled driver) | 3.46.0 via androidx.sqlite 2.5.1 |
