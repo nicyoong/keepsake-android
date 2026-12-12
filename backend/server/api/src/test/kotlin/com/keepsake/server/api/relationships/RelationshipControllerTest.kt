@@ -40,3 +40,11 @@ class RelationshipControllerTest {
         sourceId = documentId,
         targetType = NodeType.ENTITY,
         targetId = entityId,
+        relationshipType = RelationshipType.REFERENCES,
+        confidence = 0.8f,
+        documentId = documentId,
+        createdAt = now,
+        updatedAt = now,
+    )
+
+    @BeforeEach
