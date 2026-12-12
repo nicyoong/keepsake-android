@@ -107,3 +107,11 @@ class AuthControllerTest {
         verify { auth.logout("refresh-token") }
     }
 
+    @Test
+    fun malformedJsonIsRejectedWithoutAnInternalMessage() {
+        mvc.perform(
+            post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{not json")
+        )
+            .andExpect(status().isBadRequest)
