@@ -82,3 +82,11 @@ class EventControllerTest {
         )
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+    }
+
+    @Test
+    fun timedEventReturnsTheInstantAndZone() {
+        val timed = dateOnly.copy(
+            eventDate = null,
+            startAt = Instant.parse("2026-03-01T09:00:00Z"),
+            timezone = "Europe/Paris",
