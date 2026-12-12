@@ -358,3 +358,48 @@
   and the scaffold do not wrap content in a second `KeepsakeTheme`.
 - **Semantic colors.** Material roles cover the common cases. Tokens without a
   Material role (success, warning, info, disabled, selected, focus, border, text
+  tiers) live in `KeepsakeSemanticColors` and are read through `KeepsakeTheme.colors`.
+- **Contrast.** The muted bronze is a fill (`accent`); interactive primary uses the
+  darker `accentText` value. Light secondary text was darkened from `#777870` to
+  `#676860`. Unit tests enforce AA contrast for the primary text and semantic pairs.
+- **Spacing, shape, and elevation.** Spacing follows a 4dp scale from 4dp to 48dp.
+  Corner radii are 4dp, 6dp, 8dp, 12dp, and 16dp plus a pill radius. Elevation tokens
+  stay low (0dp to 3dp) so hierarchy comes from spacing and borders.
+- **Typography.** One system sans family with display, headline, title, body, label,
+  and caption styles. Values use `sp`, so system font scaling applies.
+- **Icons.** Material Icons Extended is the only icon source, exposed through
+  `KeepsakeIcons`. Navigation uses outlined glyphs at rest and filled glyphs when
+  selected.
+- **Components.** Components are stateless apart from transient visual state. Click
+  handling, selection, and visibility are caller-owned. Every component supports
+  light and dark themes, has a sensible default, and exposes accessibility semantics.
+- **Navigation.** Five primary destinations: Home, Library, Search, Timeline, and
+  Assistant. `KeepsakeDestinations.primary` holds the labels and icon pairs.
+- **Showcase.** `DesignSystemShowcase` is an internal developer screen, currently
+  wired into `MainActivity` for review. It is not a product screen.
+
+## Application shell decisions (Prompt 04)
+
+- **Navigation.** Navigation Compose 2.8.5 with `@Serializable` route objects in
+  `Routes.kt` and a `TopDestination` catalog that pairs each route with a label
+  and its outlined and filled icons. `KeepsakeNavHost` maps the current
+  back stack entry to a tab and owns the `NavHost`; screen composables stay out
+  of the catalog.
+- **Tab switching.** Selecting a tab pops back to the graph start destination with
+  `saveState = true`, uses `launchSingleTop`, and restores state on return, so
+  revisits keep their scroll position and duplicate entries are avoided. System
+  back returns to the start destination (Home) and then leaves the app.
+- **Shell.** `KeepsakeShell` composes `KeepsakeScaffold`, a brand top bar, the
+  bottom navigation, and a padded content container. It takes the selected
+  destination and a callback, so it holds no navigation state or feature logic.
+- **Edge to edge.** `MainActivity` calls `enableEdgeToEdge()` and the Material 3
+  scaffold applies system bar insets to the top and bottom bars and content.
+- **Home.** `HomeScreen` is stateless and reads an immutable `HomeUiState` from
+  `HomeEntry`, which collects `HomeViewModel.uiState` with
+  `collectAsStateWithLifecycle`. Quick actions: Search is live, while Import and
+  Capture are disabled and labelled "Coming soon" because capture does not exist
+  yet. Recent activity and the overview render empty states and neutral zeros;
+  no documents or analytics are fabricated.
+- **Destinations.** Library, Search, Timeline, and Assistant share
+  `PlaceholderScreen`, which states each purpose and renders an empty state.
+

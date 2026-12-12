@@ -62,3 +62,6 @@ class RemoteMappingTest {
             version = 1,
         )
         assertEquals(EntityKind.ORG, dto.toDomain().kind)
+        assertEquals(EntityKind.GENERIC, dto.copy(kind = "UNKNOWN").toDomain().kind)
+    }
+}
