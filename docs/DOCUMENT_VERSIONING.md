@@ -65,3 +65,17 @@ metadata version does not change because availability is not a user edit. A devi
 already has a local file keeps it when an upload fails or a remote version changes.
 
 ## Android
+
+The Android transfer table records the direction and the remote document id. Downloads
+are named `keepsake/downloads/{documentId}/v1.bin` and promoted atomically after checksum
+verification. A replacement download would use the same path because the Android client
+does not request a specific version yet. Version selection and a history screen are not
+implemented on Android.
+
+## Limitations
+
+1. No UI shows version history on Android.
+2. No endpoint deletes one historical version.
+3. No retention job removes old objects.
+4. The Android client always downloads the current version.
+5. Version numbers are not exposed in the local document row.

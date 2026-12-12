@@ -109,3 +109,27 @@ class UploadServiceTest {
         assertThrows(IntegrityException::class.java) {
             service.complete(owner, session.session.id)
         }
+        assertEquals(UploadState.FAILED, repository.session(owner, session.session.id)?.state)
+        assertEquals(0L, repository.reservationsHeld())
+        assertEquals(0L, repository.usedBytes())
+    }
+
+    @Test
+    fun aQuotaIsReservedAndReleasedOnCancel() {
+        val bytes = pdfBytes(2)
+        val session = create(bytes)
+        assertEquals(bytes.size.toLong(), repository.quota(owner, policy.maxQuotaBytes).reservedBytes)
+        service.cancel(owner, session.session.id)
+        assertEquals(0L, repository.reservationsHeld())
+        assertEquals(UploadState.CANCELLED, repository.session(owner, session.session.id)?.state)
+    }
+
+    @Test
+    fun anUploadAboveTheQuotaIsRejectedBeforeItStarts() {
+        assertThrows(ConflictException::class.java) {
+            service.createSession(
+                owner, documentId,
+                CreateUploadCommand(null, 5_000, "a".repeat(64), "application/pdf", "big.pdf"),
+            )
+        }
+        assertEquals(0L, repository.reservationsHeld())
