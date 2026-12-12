@@ -28,3 +28,11 @@ class JwtTokenIssuerTest {
         id = UUID.randomUUID(),
         email = "ada@example.com",
         normalizedEmail = "ada@example.com",
+        passwordHash = "hash",
+        displayName = "Ada",
+        status = AccountStatus.ACTIVE,
+        createdAt = now,
+        updatedAt = now,
+    )
+
+    @Test
