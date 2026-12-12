@@ -43,3 +43,48 @@ keepsake-android/
 | ViewModel | `:features:*` | Hold a `StateFlow` of UI state; map use-case results to UI states; **no** Android/DB logic | domain |
 | Use-cases | `:domain` | Orchestrate one capability (`ImportDocument`, `SearchCorpus`, `GroundedAnswer`, `FindRelated`) | repository interfaces |
 | Repository | `:domain` (interfaces), `:core:*` (impls) | Data access + sync state machine | core:data sources |
+| Data sources | `:core:database`, `:core:local`, `:core:network` | Room/FTS, vector store, keychain, HTTP | — |
+| Models | `:core:model`, `:core:common` | Plain data types + shared primitives | — |
+
+## 4. Package & naming conventions (source of truth)
+
+```
+com.keepsake.app                     # :app
+com.keepsake.core.ui                 # design system
+com.keepsake.core.database           # Room
+com.keepsake.core.network            # server data source
+com.keepsake.core.local              # on-device storage data sources
+com.keepsake.core.common             # pure primitives
+com.keepsake.core.model              # shared models
+com.keepsake.domain                  # use-cases + repository interfaces
+com.keepsake.domain.model           # (re-exported) shared types
+com.keepsake.feature.<name>         # :features:<name>
+```
+
+- **Naming**: `PascalCase` types; `camelCase` members; use-case classes are **imperative
+  verbs** (`SearchCorpus`, not `SearchCorpusUseCase`); repository interfaces are
+  `DocumentRepository`, `SearchRepository`, `AnswerRepository`, `SyncRepository`,
+  `GraphRepository`.
+- **State types**: UI state is a `sealed interface` (`SearchUiState { Loading | Ready(list) | Empty | Error }`).
+- **Result type**: `core:common` defines `Result<T>` (JVM-safe; no `java`-only). Use it in
+  use-cases; do **not** use `android.util.Result`.
+
+## 5. State handling (NFR-USR-1)
+
+Every screen renders exactly one of four states; ViewModels expose a single
+`StateFlow<UiState<T>>`:
+
+```kotlin
+sealed interface UiState<out T> {
+  data object Loading : UiState<Nothing>
+  data object Empty : UiState<Nothing>
+  data class Ready<T>(val data: T) : UiState<T>
+  data class Error(val message: UiMessage) : UiState<Nothing>
+}
+```
+
+`core:ui` provides a generic `Composable` `StateRenderer` that switches over this, so no
+screen hand-rolls the four states. Error states include a **retry intent** back to the VM.
+
+## 6. Dependency injection (Hilt)
+

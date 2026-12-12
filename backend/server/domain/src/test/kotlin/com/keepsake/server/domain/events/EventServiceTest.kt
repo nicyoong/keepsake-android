@@ -188,3 +188,11 @@ class EventServiceTest {
             CreateEventCommand("Old", null, EventCategory.CUSTOM, LocalDate.of(2026, 3, 1), null, null, null, true, null),
             now,
         )
+        val updated = service.update(
+            owner,
+            event.id,
+            UpdateEventCommand("New", null, null, null, null, null, null, null, null),
+            now.plusSeconds(5),
+        )
+        assertEquals("New", updated.title)
+        assertEquals(event.version + 1, updated.version)
