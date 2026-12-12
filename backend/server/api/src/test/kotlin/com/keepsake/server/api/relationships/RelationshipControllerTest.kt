@@ -72,3 +72,11 @@ class RelationshipControllerTest {
             .andExpect(jsonPath("$.relationshipType").value("REFERENCES"))
     }
 
+    @Test
+    fun anEndpointOwnedByAnotherAccountIsForbidden() {
+        every { relationships.create(owner, any(), any()) } throws
+            ForbiddenException("RELATIONSHIP_ENDPOINT_NOT_OWNED", "Both relationship endpoints must be records you own")
+        mvc.perform(
+            post("/api/v1/relationships")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
