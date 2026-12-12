@@ -88,3 +88,10 @@ data class EventResponse(
             startAt = event.startAt,
             endAt = event.endAt,
             timezone = event.timezone,
+            allDay = event.allDay,
+            createdAt = event.createdAt,
+            updatedAt = event.updatedAt,
+            version = event.version,
+        )
+    }
+}

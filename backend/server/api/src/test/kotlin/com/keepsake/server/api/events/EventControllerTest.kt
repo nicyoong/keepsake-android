@@ -114,3 +114,10 @@ class EventControllerTest {
     }
 
     @Test
+    fun deleteReturnsNoContent() {
+        every { events.delete(owner, id, any()) } returns true
+        mvc.perform(delete("/api/v1/events/$id").principal(principal()))
+            .andExpect(status().isNoContent)
+        verify { events.delete(owner, id, any()) }
+    }
+}
