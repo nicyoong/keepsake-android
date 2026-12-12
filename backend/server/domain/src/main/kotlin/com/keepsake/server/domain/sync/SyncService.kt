@@ -27,7 +27,26 @@ class SyncService(
         if (operation.operationType == SyncOperationType.DELETE) return delete(ownerId, operation, now)
         SyncPayloadValidator.validate(operation.resourceType, operation.payload)
             ?.let { return reject(ownerId, operation, it, now) }
+        dependency(ownerId, operation)?.let {
+            return save(ownerId, operation, SyncOutcomeFactory.retry(operation, "DEPENDENCY_MISSING", it), now)
+        }
         return if (operation.baseVersion == 0L) create(ownerId, operation, now) else update(ownerId, operation, now)
+    }
+
+    private fun dependency(ownerId: UUID, operation: SyncOperation): String? {
+        if (operation.resourceType == SyncResourceType.RELATIONSHIP) {
+            val sourceType = SyncResourceType.valueOf(operation.payload.getValue("sourceType")!!)
+            val targetType = SyncResourceType.valueOf(operation.payload.getValue("targetType")!!)
+            val source = UUID.fromString(operation.payload.getValue("sourceId")!!)
+            val target = UUID.fromString(operation.payload.getValue("targetId")!!)
+            if (!store.dependencyExists(ownerId, sourceType, source)) return "The source endpoint is not available"
+            if (!store.dependencyExists(ownerId, targetType, target)) return "The target endpoint is not available"
+        }
+        val document = operation.payload["documentId"]?.let { UUID.fromString(it) }
+        if (document != null && !store.dependencyExists(ownerId, SyncResourceType.DOCUMENT, document)) {
+            return "The document is not available"
+        }
+        return null
     }
 
     private fun delete(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
