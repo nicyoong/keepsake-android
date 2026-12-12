@@ -87,3 +87,11 @@ class AuthServiceTest {
         assertEquals("ada@example.com", result.user.normalizedEmail)
         assertNotEquals("correct horse 42", result.user.passwordHash)
         assertTrue(encoder.matches("correct horse 42", result.user.passwordHash))
+        assertTrue(result.refreshToken.isNotBlank())
+        assertEquals(64, AuthService.hash(result.refreshToken).length)
+    }
+
+    @Test
+    fun duplicateEmailIsRejectedRegardlessOfCase() {
+        service.register("ada@example.com", "correct horse 42", "Ada")
+        assertThrows(ConflictException::class.java) {
