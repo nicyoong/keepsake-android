@@ -538,3 +538,48 @@
 
 ## Next milestone
 
+Prompt 14 per the project plan. Prompt 13 stopped at the backend foundation: there is
+no synchronization, no binary upload and no automatic use of the network client.
+
+## Search verification (Prompt 10)
+
+- **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 303 tests, 0
+  failures, including the parser, snippet parser, filter, request and use case suites.
+- **Database tests: PASS on JDK 17.** `:core:database` runs 173 tests, 0 failures,
+  including FTS creation, writing, ranking, filters, keyset pagination, history,
+  maintenance, migrations 7 to 8 and 8 to 9, and the benchmark.
+- **Search feature tests: PASS on JDK 17.** `:features:search` runs 16 tests, 0
+  failures, covering the ViewModel and Robolectric Compose screen tests.
+- **Library tests: PASS on JDK 17.** `:features:library` runs 49 tests, 0 failures,
+  including the new match range suite.
+- **Debug build: PASS on JDK 17.** `:app:assembleDebug` succeeds with the AAR metadata
+  excludes recorded above.
+- **Benchmark, host JVM with bundled SQLite:** 1,000 documents and 3,000 chunks
+  produced 6,000 records in 1,349 ms; 20 mixed queries averaged 6 ms; 20 keyset pages
+  took 77 ms; a rebuild took 1,308 ms.
+- **Not verified on a device.** No emulator was available, so search was not tapped
+  through on a phone and the benchmark is a host number.
+
+## Prompt 05 limitations
+
+1. **No migration from the scaffold schema.** Version 1 was replaced in place, so a
+   development database file from an earlier build cannot be opened and the app is
+   uninstalled instead. This is safe only because no build shipped user data.
+2. **Exported schema JSON is local.** `android/core/database/schemas` is git ignored,
+   so the version number and the migration registry carry the review burden. A
+   published build should commit the JSON for migration tests.
+3. **No full-text search and no embeddings yet.** `text_chunks` stores text and the
+   model name only, and FTS5 arrives with the search milestone.
+4. **Device coverage.** Persistence was checked with Robolectric tests and one phone
+   AVD launch. Large corpus performance and a real device database were not measured.
+
+## Prompt 04 limitations
+
+1. **Device coverage.** Visual checks ran on one phone AVD only. Small screens,
+   tablets, landscape, and maximum font scaling were not exercised on a device.
+2. **Home navigation in tests.** `HomeEntry` resolves its ViewModel through Hilt.
+   The navigation host tests start on Library so they can run under Robolectric
+   without a Hilt test application; home rendering is tested stateless instead.
+3. **Quick actions.** Import and Capture are intentionally disabled until the
+   capture milestone; the settings action is likewise marked coming soon.
+
