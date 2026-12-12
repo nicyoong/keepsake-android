@@ -47,3 +47,11 @@ class AuthServiceTest {
     private class FakeRefreshTokens : RefreshTokenRepository {
         val rows = linkedMapOf<UUID, RefreshToken>()
         override fun save(token: RefreshToken): RefreshToken {
+            rows[token.id] = token
+            return token
+        }
+
+        override fun findByHash(tokenHash: String): RefreshToken? = rows.values.firstOrNull { it.tokenHash == tokenHash }
+
+        override fun revoke(id: UUID, at: Instant, replacedBy: UUID?) {
+            rows[id]?.let { rows[id] = it.copy(revokedAt = it.revokedAt ?: at, replacedBy = replacedBy) }
