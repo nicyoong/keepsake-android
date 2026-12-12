@@ -74,6 +74,18 @@
   correlation id, OpenAPI, a Docker Compose stack and an inert Retrofit client in
   `core:network` plus the Android to backend mapping.
 
+## Prompt 15: secure document storage and transfer
+
+- **Implemented.** A storage provider seam with a durable filesystem provider, server
+  generated account scoped object keys, resumable multipart upload sessions with per part
+  checksums, AES-256-GCM encryption of every part with session bound associated data,
+  final size and SHA-256 verification, immutable document versions, transactional quota
+  reservations, short lived authenticated downloads with one byte range, cleanup of
+  expired sessions, retry of interrupted finalization, and binary availability metadata
+  on the change feed.
+- **Android.** Room version 14 with durable transfer and completed part tables, a
+  `DocumentTransferEngine` that resumes upload parts and download byte ranges, verifies
+  the source file before upload, verifies the downloaded size and SHA-256, promotes a
 ## Backend decisions (Prompt 13)
 
 - **Modular monolith, feature packages.** Six Gradle modules keep the dependency rule

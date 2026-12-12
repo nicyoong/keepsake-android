@@ -264,4 +264,16 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(2, versions.size())
     }
 
+    @Test
+    fun anInterruptedUploadResumesAndAPartChecksumIsChecked() {
+        val token = register("resume@example.com")["accessToken"].asText()
+        val documentId = createDocument(token)
+        val bytes = pdf(6)
+        val session = startUpload(token, documentId, bytes)
+        val uploadId = session["uploadId"].asText()
+        val partSize = session["partSize"].asInt()
+        val parts = session["expectedParts"].asInt()
+        assertTrue(parts > 1)
+        val firstSlice = bytes.copyOfRange(0, partSize)
+        assertEquals(HttpStatus.OK, putPart(token, uploadId, 1, firstSlice, sha(firstSlice)).statusCode)
 }

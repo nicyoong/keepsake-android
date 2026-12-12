@@ -56,3 +56,52 @@ data class UploadSessionResponse(
             )
     }
 }
+
+data class DocumentVersionResponse(
+    val versionId: UUID,
+    val documentId: UUID,
+    val versionNumber: Int,
+    val state: String,
+    val fileSize: Long,
+    val sha256: String,
+    val mimeType: String,
+    val originalFilename: String,
+    val encryptionAlgorithm: String,
+    val createdAt: Instant,
+) {
+    companion object {
+        fun from(version: DocumentVersion) = DocumentVersionResponse(
+            version.id, version.documentId, version.versionNumber, version.state.name,
+            version.fileSize, version.sha256, version.mimeType, version.originalFilename,
+            version.encryptionAlgorithm, version.createdAt,
+        )
+    }
+}
+
+data class CreateDownloadRequest(
+    val versionId: UUID? = null,
+    @field:Size(max = 120) val deviceId: String? = null,
+)
+
+data class DownloadTicketResponse(
+    val downloadId: UUID,
+    val documentId: UUID,
+    val versionId: UUID,
+    val expiresAt: Instant,
+    val fileSize: Long,
+    val sha256: String,
+    val mimeType: String,
+    val originalFilename: String,
+)
+
+data class StorageUsageResponse(
+    val maxBytes: Long,
+    val usedBytes: Long,
+    val reservedBytes: Long,
+    val availableBytes: Long,
+) {
+    companion object {
+        fun from(usage: StorageUsage) =
+            StorageUsageResponse(usage.maxBytes, usage.usedBytes, usage.reservedBytes, usage.availableBytes)
+    }
+}
