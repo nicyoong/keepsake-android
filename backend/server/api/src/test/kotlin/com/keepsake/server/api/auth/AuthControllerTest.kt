@@ -51,3 +51,11 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"email":"ada@example.com","password":"correct horse 42","displayName":"Ada"}""")
         )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.accessToken").value("access-token"))
+            .andExpect(jsonPath("$.tokenType").value("Bearer"))
+            .andExpect(jsonPath("$.user.email").value("ada@example.com"))
+            .andExpect(jsonPath("$.user.passwordHash").doesNotExist())
+    }
+
+    @Test
