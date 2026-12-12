@@ -313,3 +313,48 @@ or search extracted fields yet.
   dialog and a load more control.
 - Opening a result navigates to `DocumentDetailRoute(documentId, page, chunkId,
   highlight)`. The detail screen shows a banner and marks the phrase in the extracted
+  text of that page with `matchRanges`, which is pure and tested for case, repeats and
+  Unicode offsets. There is no PDF viewer and no highlight is invented.
+- Known limits: BM25 only, no recency or semantic boost, a page boundary can skip a row
+  when the index changes, the candidate window is bounded, and no device measurement
+  exists. The benchmark and its numbers are recorded in `docs/SEARCH.md`.
+
+### 9.7 Timeline and reminders as built (Prompt 11)
+
+- **Two new modules.** `:core:reminders` holds the Android delivery layer and
+  `:features:timeline` holds the screen and its ViewModel. `:domain` owns the timeline
+  rules and has no Android dependency; `:app` wires both modules and routes reminder
+  intents into navigation.
+- **Aggregation is a read model.** `TimelineEventDao` returns the rows of a bounded
+  window and `EventAggregator` merges those whose category, local day, local time and
+  normalized title agree. Stored events stay one per document, so a re-run cannot
+  duplicate them and conflicting dates remain visible.
+- **Date only events never become instants.** `EventTiming` distinguishes date only,
+  timed, duration and uncertain timings. Date only events keep a civil date, a timed
+  event keeps its zone, and a duration keeps its own end columns.
+- **Reminders are rows plus unique work.** `ReminderPlanner` derives triggers from the
+  policy and the event, `SyncEventReminders` replaces the rows and enqueues unique work
+  per reminder, and `ReconcileReminders` repairs the database and the scheduler after
+  startup, boot, a time change or a time zone change.
+- **Delivery never overclaims.** A reminder is `SCHEDULED` only after WorkManager
+  accepts the enqueue, `DELIVERED` only after the notification was posted, and a
+  rejection becomes `FAILED` with its reason. Without notification permission the app
+  still works and the reminders stay wanted but unscheduled.
+- **Immutable state and an injected clock.** `TimelineUiState` is immutable,
+  composables only render it, filtering and sorting happen in SQL, and `TimelineClock`
+  makes every date decision testable.
+- The full subsystem is described in `docs/TIMELINE.md`; its tables are in
+  `docs/DATABASE.md`.
+
+### 9.8 Knowledge graph as built (Prompt 12)
+
+- **No graph store.** `:domain/graph` defines the node and relationship model, and
+  `:core:database` maps it onto the existing entity, document and event rows plus four
+  new tables. There is no second entity registry and no separate graph database.
+- **Stable node ids.** Entities keep their storage id; documents and events use
+  `document:<id>` and `event:<id>` from `GraphNodeIds`, so navigation needs no mapping
+  table and a deleted row cannot leave an ambiguous node behind.
+- **Reads and writes are separate.** `GraphRepository` owns node, edge, slice, profile
+  and related document reads; `GraphEditor` owns creation, verification, deletion and
+  merges. `NoGraphEditor` is the default for read only surfaces.
+- **Bounded traversal.** `GraphTraversal` walks breadth first from one root with a

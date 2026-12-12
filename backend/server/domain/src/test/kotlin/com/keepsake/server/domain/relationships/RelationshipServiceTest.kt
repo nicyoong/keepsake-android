@@ -37,3 +37,11 @@ class RelationshipServiceTest {
 
         override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<RelationshipRecord> {
             val all = rows.values.filter { it.ownerId == ownerId }
+            return PageResult(all.drop(page * size).take(size), page, size, all.size.toLong())
+        }
+
+        override fun save(relationship: RelationshipRecord): RelationshipRecord {
+            rows[relationship.id] = relationship
+            return relationship
+        }
+
