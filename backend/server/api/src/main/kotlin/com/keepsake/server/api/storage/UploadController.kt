@@ -43,3 +43,43 @@ class UploadController(
             CreateUploadCommand(
                 request.deviceId, request.expectedSize, request.sha256,
                 request.mimeType, request.originalFilename,
+            ),
+        )
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(view))
+    }
+
+    @GetMapping("/uploads/{uploadId}")
+    fun get(authentication: Authentication, @PathVariable uploadId: UUID): UploadSessionResponse =
+        toResponse(uploads.session(authentication.userId(), uploadId))
+
+    @PostMapping("/uploads/{uploadId}/parts")
+    fun putPart(
+        authentication: Authentication,
+        @PathVariable uploadId: UUID,
+        @RequestParam partNumber: Int,
+        @RequestHeader("X-Part-SHA256") sha256: String,
+        request: HttpServletRequest,
+    ): UploadPartResponse {
+        val length = request.contentLengthLong
+        if (length > policy.partSize + 1) {
+            throw BadRequestException("PART_TOO_LARGE", "The part is larger than the allowed part size")
+        }
+        val view = uploads.putPart(
+            authentication.userId(), uploadId, partNumber, sha256, request.inputStream,
+        )
+        return UploadPartResponse(view.partNumber, view.size, view.sha256, view.etag, view.alreadyStored)
+    }
+
+    @PostMapping("/uploads/{uploadId}/complete")
+    fun complete(authentication: Authentication, @PathVariable uploadId: UUID): DocumentVersionResponse =
+        DocumentVersionResponse.from(uploads.complete(authentication.userId(), uploadId))
+
+    @DeleteMapping("/uploads/{uploadId}")
+    fun cancel(authentication: Authentication, @PathVariable uploadId: UUID): ResponseEntity<Void> {
+        uploads.cancel(authentication.userId(), uploadId)
+        return ResponseEntity.noContent().build()
+    }
+
+    @GetMapping("/documents/{documentId}/versions")
+    fun versions(authentication: Authentication, @PathVariable documentId: UUID): List<DocumentVersionResponse> =
+        repository.versions(authentication.userId(), documentId).map(DocumentVersionResponse::from)

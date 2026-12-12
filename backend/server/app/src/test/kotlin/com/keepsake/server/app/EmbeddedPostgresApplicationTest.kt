@@ -291,4 +291,26 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(HttpStatus.OK, postEmpty(token, "/api/v1/uploads/$uploadId/complete").statusCode)
     }
 
+    @Test
+    fun aBinaryCannotBeReadOrChangedByAnotherAccount() {
+        val ownerToken = register("binary-owner@example.com")["accessToken"].asText()
+        val strangerToken = register("binary-stranger@example.com")["accessToken"].asText()
+        val documentId = createDocument(ownerToken)
+        val bytes = pdf(3)
+        val session = startUpload(ownerToken, documentId, bytes)
+        assertEquals(
+            HttpStatus.NOT_FOUND,
+            get("/api/v1/uploads/${session["uploadId"].asText()}", strangerToken).statusCode,
+        )
+        assertEquals(
+            HttpStatus.NOT_FOUND,
+            post("/api/v1/documents/$documentId/downloads", "{}", strangerToken).statusCode,
+        )
+        upload(ownerToken, documentId, bytes)
+        assertEquals(
+            HttpStatus.NOT_FOUND,
+            post("/api/v1/documents/$documentId/downloads", "{}", strangerToken).statusCode,
+        )
+    }
+
 }
