@@ -22,3 +22,11 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class AccountControllerTest {
 
+    private val accounts = mockk<AccountService>()
+    private lateinit var mvc: MockMvc
+    private val now = Instant.parse("2026-01-01T10:00:00Z")
+    private val user = User(
+        id = UUID.randomUUID(),
+        email = "ada@example.com",
+        normalizedEmail = "ada@example.com",
+        passwordHash = "hash",
