@@ -133,3 +133,8 @@ private fun RefreshToken.toEntity() = RefreshTokenJpaEntity(
     id = id,
     userId = userId,
     tokenHash = tokenHash,
+    expiresAt = expiresAt,
+    createdAt = createdAt,
+    revokedAt = revokedAt,
+    replacedBy = replacedBy,
+)

@@ -79,3 +79,11 @@ class DocumentServiceTest {
         assertThrows(NotFoundException::class.java) { service.get(stranger, created.id) }
         assertThrows(NotFoundException::class.java) { service.update(stranger, created.id, UpdateDocumentCommand(null, null, null, null, null, null, null, null, null), now) }
         assertThrows(NotFoundException::class.java) { service.softDelete(stranger, created.id, now) }
+    }
+
+    @Test
+    fun updateOnlyChangesSuppliedFields() {
+        val service = DocumentService(FakeDocuments())
+        val created = service.create(owner, command(), now)
+        val updated = service.update(
+            owner,
