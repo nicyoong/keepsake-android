@@ -43,3 +43,48 @@ from code → mitigated by M19 doc-sync gate.
 
 **Decision.** The server is a **modular monolith** (`:server:*` modules) in one
 deployable; no service mesh / separate processes in v1.
+
+**Context.** One developer; cross-device sync is the only server need; microservices add
+coordination + ops burden we cannot amortize.
+
+**Consequences.** Fast to build/test; clear internal boundaries (dep rule in `04` §3) keep
+it extractable later. Avoids premature microservices (Rule 11).
+
+**Status.** Accepted.
+
+---
+
+## ADR-003 — Local-first, optional encrypted sync
+
+**Decision.** The core product is fully **local-first** (zero network required). Server
+sync is **opt-in**, **end-to-end encrypted**, and **fully reversible**.
+
+**Context.** Privacy is the differentiator (PRD §2, §6); a cloud dependency would break it.
+
+**Consequences.** Sync is an extension, not a dependency; default users keep full
+functionality offline. Sync adds complexity, bounded to `08` + `:server:sync`.
+
+**Status.** Accepted.
+
+---
+
+## ADR-004 — Spring Data JDBC + JPA split
+
+**Decision.** Most server persistence uses **Spring Data JDBC** (explicit SQL + Flyway
+ownership); **JPA** reserved for `User`/`Vault`.
+
+**Context.** Keepsake's graph is shallow; we want explicit control + migration ownership;
+JPA's entity manager adds latency we don't need for most tables.
+
+**Consequences.** Predictable SQL, easier pgvector mapping, clean Flyway control. Slightly
+more manual mapping (accepted for a small schema).
+
+**Status.** Accepted.
+
+---
+
+## ADR-005 — Room + FTS5 for on-device search
+
+**Decision.** On-device search = **Room + SQLite FTS5**; vector search via a binary
+BLOB sidecar keyed by chunk id.
+
