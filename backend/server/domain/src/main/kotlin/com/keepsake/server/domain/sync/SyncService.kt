@@ -24,12 +24,23 @@ class SyncService(
     private fun process(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
         SyncBatchValidator.validate(operation)?.let { return reject(ownerId, operation, it, now) }
         store.processed(ownerId, operation.operationId)?.let { return it }
-        if (operation.operationType == SyncOperationType.DELETE) {
-            return reject(ownerId, operation, "This operation is not supported yet", now)
-        }
+        if (operation.operationType == SyncOperationType.DELETE) return delete(ownerId, operation, now)
         SyncPayloadValidator.validate(operation.resourceType, operation.payload)
             ?.let { return reject(ownerId, operation, it, now) }
         return if (operation.baseVersion == 0L) create(ownerId, operation, now) else update(ownerId, operation, now)
+    }
+
+    private fun delete(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
+        val current = store.find(ownerId, operation.resourceType, operation.resourceId)
+            ?: return save(ownerId, operation, SyncOutcome(operation.operationId, SyncOutcomeStatus.ACCEPTED), now)
+        if (current.deleted) return save(ownerId, operation, SyncOutcome(operation.operationId, SyncOutcomeStatus.ACCEPTED, current.version), now)
+        if (current.version != operation.baseVersion) {
+            return save(ownerId, operation, SyncOutcomeFactory.conflict(operation, current), now)
+        }
+        val deleted = store.delete(ownerId, operation.resourceType, operation.resourceId, operation.baseVersion, now)
+            ?: return save(ownerId, operation, SyncOutcomeFactory.retry(operation, "RESOURCE_CHANGED", "Try the delete again"), now)
+        store.appendChange(ownerId, deleted, SyncChangeType.DELETED, now)
+        return accept(ownerId, operation, deleted.version, now)
     }
 
     private fun create(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
