@@ -1,0 +1,45 @@
+package com.keepsake.server.persistence.relationships
+
+import com.keepsake.server.common.ConflictException
+import com.keepsake.server.common.PageResult
+import com.keepsake.server.domain.relationships.NodeType
+import com.keepsake.server.domain.relationships.RelationshipRecord
+import com.keepsake.server.domain.relationships.RelationshipRepository
+import com.keepsake.server.domain.relationships.RelationshipType
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+import java.time.Instant
+import java.util.UUID
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.stereotype.Component
+
+@Entity
+@Table(name = "relationships")
+class RelationshipJpaEntity(
+    @Id var id: UUID = UUID.randomUUID(),
+    @Column(name = "owner_id", nullable = false) var ownerId: UUID = UUID.randomUUID(),
+    @Column(name = "source_type", nullable = false) var sourceType: String = NodeType.ENTITY.name,
+    @Column(name = "source_id", nullable = false) var sourceId: UUID = UUID.randomUUID(),
+    @Column(name = "target_type", nullable = false) var targetType: String = NodeType.ENTITY.name,
+    @Column(name = "target_id", nullable = false) var targetId: UUID = UUID.randomUUID(),
+    @Column(name = "relationship_type", nullable = false) var relationshipType: String = RelationshipType.RELATED_TO.name,
+    @Column(nullable = false) var confidence: Float = 1f,
+    @Column(name = "document_id") var documentId: UUID? = null,
+    @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
+    @Column(name = "updated_at", nullable = false) var updatedAt: Instant = Instant.EPOCH,
+    @Column(nullable = false) var version: Long = 0,
+)
+
+interface RelationshipJpaRepository : JpaRepository<RelationshipJpaEntity, UUID> {
+    fun findByIdAndOwnerId(id: UUID, ownerId: UUID): RelationshipJpaEntity?
+
+    fun findAllByOwnerId(ownerId: UUID, pageable: PageRequest): org.springframework.data.domain.Page<RelationshipJpaEntity>
+}
+
+@Component
+class JpaRelationshipRepository(private val rows: RelationshipJpaRepository) : RelationshipRepository {

@@ -31,3 +31,11 @@ class EntityServiceTest {
             return PageResult(all.drop(page * size).take(size), page, size, all.size.toLong())
         }
 
+        override fun save(entity: EntityRecord): EntityRecord {
+            rows[entity.id] = entity
+            return entity
+        }
+
+        override fun softDelete(ownerId: UUID, id: UUID, at: Instant): Boolean {
+            val row = rows[id]?.takeIf { it.ownerId == ownerId } ?: return false
+            rows[id] = row.copy(deletedAt = row.deletedAt ?: at, updatedAt = at)
