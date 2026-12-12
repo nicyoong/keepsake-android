@@ -79,3 +79,11 @@ class ApiCallerTest {
 
     @Test
     fun anUnreachableServerBecomesAConnectionError() = runTest {
+        server.start()
+        val api = Retrofit.Builder()
+            .baseUrl(server.url("/"))
+            .client(OkHttpClient())
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(TestApi::class.java)
+        server.shutdown()
