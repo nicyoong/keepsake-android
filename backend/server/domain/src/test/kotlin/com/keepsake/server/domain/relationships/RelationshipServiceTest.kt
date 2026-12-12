@@ -150,3 +150,11 @@ class RelationshipServiceTest {
 
     @Test
     fun selfLinkAndBadConfidenceAreRejected() {
+        assertThrows(BadRequestException::class.java) {
+            service().create(
+                owner,
+                CreateRelationshipCommand(
+                    NodeType.ENTITY, entityId, NodeType.ENTITY, entityId,
+                    RelationshipType.RELATED_TO, 1f, null,
+                ),
+                now,
