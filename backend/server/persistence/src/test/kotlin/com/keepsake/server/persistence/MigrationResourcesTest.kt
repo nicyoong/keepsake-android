@@ -32,3 +32,5 @@ class MigrationResourcesTest {
     fun migrationKeepsTheDateOnlyEventShape() {
         assertTrue(sql.contains("ck_events_shape"))
         assertTrue(sql.contains("all_day AND event_date IS NOT NULL AND start_at IS NULL"))
+    }
+}

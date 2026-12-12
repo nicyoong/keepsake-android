@@ -223,3 +223,7 @@ second icon family.
 **Consequences.** Screens pass state and callbacks into stateless components; only
 transient visual state (for example, an open dropdown) stays local. The app root
 owns `KeepsakeTheme`, so the scaffold does not wrap content in a second theme.
+Accessible text pairs are enforced with contrast tests. The showcase stays
+developer-only and is not a production screen.
+
+**Status.** Accepted.
