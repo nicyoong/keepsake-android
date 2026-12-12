@@ -69,4 +69,6 @@ data class EventEntity(
     val dismissedAt: Long? = null,
     val userCreated: Boolean = false,
     val reminderLeadDays: String? = null,
+    val syncId: String? = null,
+    val serverVersion: Long = 0L,
 )

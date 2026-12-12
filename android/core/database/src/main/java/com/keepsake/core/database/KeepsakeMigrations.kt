@@ -349,8 +349,29 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 14 adds a stable server identity and a base version to every synced row. */
+    val MIGRATION_12_13 = object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf("documents", "entities", "events", "graph_relationships").forEach { table ->
+                db.execSQL("ALTER TABLE $table ADD COLUMN syncId TEXT")
+                db.execSQL("ALTER TABLE $table ADD COLUMN serverVersion INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE $table SET syncId = $SYNC_UUID WHERE syncId IS NULL")
+            }
+            listOf(
+                "syncId TEXT", "payloadVersion INTEGER NOT NULL DEFAULT 1",
+                "baseServerVersion INTEGER NOT NULL DEFAULT 0", "localSequence INTEGER NOT NULL DEFAULT 0",
+                "deviceId TEXT NOT NULL DEFAULT ''", "lastAttemptAt INTEGER", "errorCategory TEXT",
+            ).forEach { db.execSQL("ALTER TABLE sync_operations ADD COLUMN $it") }
+        }
+    }
+
+    private const val SYNC_UUID =
+        "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || " +
+            "substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1,1) || " +
+            "substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6)))"
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
+        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
     )
 }

@@ -53,4 +53,6 @@ data class RelationshipEntity(
     val updatedAt: Long,
     val syncStatus: String = "LOCAL",
     val version: Long = 1L,
+    val syncId: String? = null,
+    val serverVersion: Long = 0L,
 )

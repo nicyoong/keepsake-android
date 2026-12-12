@@ -26,4 +26,6 @@ data class EntityRecord(
     val deletedAt: Long?,
     val syncStatus: String,
     val version: Long,
+    val syncId: String? = null,
+    val serverVersion: Long = 0L,
 )
