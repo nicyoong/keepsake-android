@@ -154,3 +154,11 @@ the server appends a change row whose payload adds:
 - `binarySize`
 - `binaryMimeType`
 - `binaryEncryption`
+
+The document version is unchanged because availability is an advisory field. A device
+uses the storage API to transfer bytes. A remote delete still uses the metadata tombstone;
+binary versions are retained until an explicit retention policy removes them.
+
+## 10. Cleanup and reconciliation
+
+`StorageCleanupJob` runs on a configurable interval. It:

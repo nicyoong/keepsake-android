@@ -145,3 +145,17 @@ class FileSystemStorageProvider(private val root: Path) : StorageProvider {
         override fun close() = source.close()
     }
 }
+
+/** Writes to a sink and reports each chunk, used by streaming callers. */
+internal fun InputStream.copyToWithProgress(output: OutputStream, onChunk: (Long) -> Unit): Long {
+    var total = 0L
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        output.write(buffer, 0, read)
+        total += read
+        onChunk(total)
+    }
+    return total
+}

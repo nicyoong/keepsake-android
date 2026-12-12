@@ -49,3 +49,14 @@ class InMemoryStorageRepository(private val maxBytes: Long = 1024) : StorageRepo
 
     override fun versionById(ownerId: UUID, versionId: UUID) =
         versions[versionId]?.takeIf { it.ownerId == ownerId }
+
+    override fun currentVersion(ownerId: UUID, documentId: UUID) =
+        versions.values.filter { it.ownerId == ownerId && it.documentId == documentId }
+            .maxByOrNull { it.versionNumber }
+
+    override fun versions(ownerId: UUID, documentId: UUID) =
+        versions.values.filter { it.ownerId == ownerId && it.documentId == documentId }
+            .sortedBy { it.versionNumber }
+
+    override fun saveVersion(version: DocumentVersion) =
+        version.also { versions[it.id] = it }
