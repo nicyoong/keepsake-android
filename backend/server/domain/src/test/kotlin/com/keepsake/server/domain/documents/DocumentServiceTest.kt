@@ -62,3 +62,12 @@ class DocumentServiceTest {
         assertEquals(ProcessingStatus.QUEUED, created.processingStatus)
         assertEquals(now, created.createdAt)
     }
+
+    @Test
+    fun duplicateClientIdIsRejectedForTheSameOwner() {
+        val service = DocumentService(FakeDocuments())
+        service.create(owner, command(), now)
+        assertThrows(ConflictException::class.java) { service.create(owner, command(), now) }
+    }
+
+    @Test

@@ -43,3 +43,48 @@ class RefreshTokenJpaEntity(
     @Column(name = "replaced_by") var replacedBy: UUID? = null,
 )
 
+interface UserJpaRepository : JpaRepository<UserJpaEntity, UUID> {
+    fun findByNormalizedEmail(normalizedEmail: String): UserJpaEntity?
+}
+
+interface RefreshTokenJpaRepository : JpaRepository<RefreshTokenJpaEntity, UUID> {
+    fun findByTokenHash(tokenHash: String): RefreshTokenJpaEntity?
+
+    fun findAllByUserIdAndRevokedAtIsNull(userId: UUID): List<RefreshTokenJpaEntity>
+}
+
+@Component
+class JpaUserRepository(private val rows: UserJpaRepository) : UserRepository {
+
+    override fun findById(id: UUID): User? = rows.findById(id).orElse(null)?.toDomain()
+
+    override fun findByNormalizedEmail(normalizedEmail: String): User? =
+        rows.findByNormalizedEmail(normalizedEmail)?.toDomain()
+
+    override fun save(user: User): User {
+        return try {
+            rows.saveAndFlush(user.toEntity()).toDomain()
+        } catch (_: DataIntegrityViolationException) {
+            throw ConflictException("EMAIL_ALREADY_REGISTERED", "An account with this email already exists")
+        }
+    }
+}
+
+@Component
+class JpaRefreshTokenRepository(private val rows: RefreshTokenJpaRepository) : RefreshTokenRepository {
+
+    override fun save(token: RefreshToken): RefreshToken = rows.save(token.toEntity()).toDomain()
+
+    override fun findByHash(tokenHash: String): RefreshToken? =
+        rows.findByTokenHash(tokenHash)?.toDomain()
+
+    override fun revoke(id: UUID, at: Instant, replacedBy: UUID?) {
+        rows.findById(id).orElse(null)?.let { row ->
+            row.revokedAt = row.revokedAt ?: at
+            row.replacedBy = replacedBy
+            rows.save(row)
+        }
+    }
+
+    override fun revokeAllForUser(userId: UUID, at: Instant) {
+        val rowsToRevoke = rows.findAllByUserIdAndRevokedAtIsNull(userId)
