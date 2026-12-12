@@ -50,3 +50,11 @@ class EventServiceTest {
         override fun findByClientId(ownerId: UUID, clientId: String): DocumentMetadata? = null
         override fun findAll(ownerId: UUID, page: Int, size: Int) = PageResult(emptyList<DocumentMetadata>(), page, size, 0)
         override fun save(document: DocumentMetadata) = document
+        override fun softDelete(ownerId: UUID, id: UUID, at: Instant) = false
+
+        private fun row() = DocumentMetadata(
+            id = id,
+            ownerId = owner,
+            clientId = null,
+            title = "Lease",
+            originalFilename = "lease.pdf",
