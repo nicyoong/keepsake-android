@@ -91,3 +91,11 @@ class EventServiceTest {
         )
         assertEquals(LocalDate.of(2026, 3, 1), event.eventDate)
         assertNull(event.startAt)
+        assertNull(event.timezone)
+        assertEquals("Renewal", event.title)
+    }
+
+    @Test
+    fun timedEventKeepsTheZoneAndEnd() {
+        val start = Instant.parse("2026-03-01T09:00:00Z")
+        val event = service().create(
