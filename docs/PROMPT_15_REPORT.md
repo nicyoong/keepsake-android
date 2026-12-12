@@ -74,3 +74,9 @@ is supported. A whole part before the range is skipped without decryption.
 - The key is a base64 32 byte value from `keepsake.storage.encryption-key`. The
   production profile requires `KEEPSAKE_STORAGE_ENCRYPTION_KEY`.
 - No key is stored in a database row, a log line or a response.
+
+This is encryption at rest on the server, not end to end encryption. The server can
+decrypt every object. There is no key id, rotation, re-wrap, device key or Android
+Keystore document key. A lost key makes existing objects unreadable.
+
+## 6. Versioning and quota

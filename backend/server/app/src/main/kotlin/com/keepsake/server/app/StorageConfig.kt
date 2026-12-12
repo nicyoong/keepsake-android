@@ -103,3 +103,10 @@ class StorageConfig {
                 "binarySize" to version.fileSize.toString(),
                 "binaryMimeType" to version.mimeType,
                 "binaryEncryption" to version.encryptionAlgorithm,
+            )
+            sync.appendChange(
+                version.ownerId, current.copy(payload = payload), SyncChangeType.UPDATED, version.createdAt,
+            )
+        }
+    }
+}
