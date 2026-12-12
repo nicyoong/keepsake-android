@@ -8,6 +8,8 @@ import com.keepsake.server.persistence.entities.EntityJpaEntity
 import com.keepsake.server.persistence.entities.EntityJpaRepository
 import com.keepsake.server.persistence.events.EventJpaEntity
 import com.keepsake.server.persistence.events.EventJpaRepository
+import com.keepsake.server.persistence.relationships.RelationshipJpaEntity
+import com.keepsake.server.persistence.relationships.RelationshipJpaRepository
 import com.keepsake.server.persistence.documents.DocumentJpaRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -22,9 +24,10 @@ class JpaSyncStoreDocumentTest {
     private val documents = mockk<DocumentJpaRepository>()
     private val entityRows = mockk<EntityJpaRepository>()
     private val eventRows = mockk<EventJpaRepository>()
+    private val relationshipRows = mockk<RelationshipJpaRepository>()
     private val store = JpaSyncStore(
         mockk(), mockk(), mockk(), SyncOutcomeCodec(mapper), mapper, documents,
-        entityRows, eventRows, mockk(), mockk(),
+        entityRows, eventRows, relationshipRows, mockk(),
     )
     private val owner = UUID.randomUUID()
     private val id = UUID.randomUUID()
@@ -65,6 +68,25 @@ class JpaSyncStoreDocumentTest {
             Instant.EPOCH,
         )!!
         assertEquals("2026-04-01", created.payload["eventDate"])
+        assertEquals(1L, created.version)
+    }
+
+    @Test
+    fun `a relationship create keeps both endpoint ids`() {
+        every { relationshipRows.existsById(id) } returns false
+        every { relationshipRows.save(any()) } answers { firstArg<RelationshipJpaEntity>() }
+        val source = UUID.randomUUID()
+        val target = UUID.randomUUID()
+        val created = store.create(
+            owner, SyncResourceType.RELATIONSHIP, id,
+            mapOf(
+                "sourceType" to "DOCUMENT", "sourceId" to source.toString(),
+                "targetType" to "ENTITY", "targetId" to target.toString(),
+                "relationshipType" to "REFERENCES",
+            ),
+            Instant.EPOCH,
+        )!!
+        assertEquals(source.toString(), created.payload["sourceId"])
         assertEquals(1L, created.version)
     }
 
