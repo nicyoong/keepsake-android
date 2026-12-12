@@ -73,3 +73,12 @@ class EventControllerTest {
         every { events.create(owner, any(), any()) } throws
             BadRequestException("VALIDATION_FAILED", "A date-only event must not have an instant")
         mvc.perform(
+            post("/api/v1/events")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"title":"Bad","eventDate":"2026-03-01","startAt":"2026-03-01T09:00:00Z","allDay":true}"""
+                )
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))

@@ -43,3 +43,13 @@ data class EntityResponse(
     companion object {
         fun from(entity: EntityRecord) = EntityResponse(
             id = entity.id,
+            kind = entity.kind,
+            canonicalName = entity.canonicalName,
+            aliases = entity.aliases,
+            confidence = entity.confidence,
+            createdAt = entity.createdAt,
+            updatedAt = entity.updatedAt,
+            version = entity.version,
+        )
+    }
+}
