@@ -583,3 +583,42 @@ no synchronization, no binary upload and no automatic use of the network client.
 3. **Quick actions.** Import and Capture are intentionally disabled until the
    capture milestone; the settings action is likewise marked coming soon.
 
+## Prompt 12 verification
+
+- **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 390 tests, 0
+  failures, including the graph model, traversal, extraction, resolution, profile,
+  related document and layout suites.
+- **Database tests: PASS on JDK 17.** `:core:database:testDebugUnitTest` runs 221 tests,
+  0 failures, including the graph DAOs, the 10 to 11 migration, repository reads,
+  editor writes, merge and undo, publisher preservation and the graph benchmark.
+- **Graph feature tests: PASS on JDK 17.** `:features:graph:testDebugUnitTest` runs 12
+  tests, 0 failures, covering the ViewModel and Robolectric Compose screen.
+- **Library tests: PASS on JDK 17.** `:features:library:testDebugUnitTest` runs 49
+  tests, 0 failures, including the document detail action.
+- **App tests: PASS on JDK 17.** `:app:testDebugUnitTest` runs 32 tests, 0 failures,
+  including the new graph navigation route.
+- **Debug build: PASS on JDK 17.** `:app:assembleDebug` succeeds.
+- **Benchmark, host JVM with bundled SQLite:** 500 documents, 300 entities and 1,800
+  stored edges gave 500 node lookups in 446 ms, 100 direct edge reads in 57 ms, 20
+  bounded depth 3 traversals in 257 ms, 20 related document reads in 925 ms and 20
+  layouts in 2 ms.
+- **Not verified on a device.** No emulator was available, so the canvas was not tapped
+  through and the benchmark is a host number.
+
+## Prompt 12 limitations
+
+1. **No device run.** The canvas, touch targets, frame time and the relationship
+   actions were verified by Robolectric Compose tests and a debug build only.
+2. **Rule based extraction only.** Only the relationship types named in
+   `RelationshipExtraction` are produced; there is no model, no learning and no
+   general relation extraction.
+3. **Related documents are recomputed.** The bounded explanation search is the slowest
+   read in the benchmark and has no cache.
+4. **Polymorphic endpoints cannot use a foreign key.** Integrity depends on the
+   publisher, the delete hook, the unique triple index and the integrity report, not on
+   a database constraint.
+5. **Layout density.** The deterministic layout is readable at the default caps but a
+   dense neighbourhood is crowded, so the accessible list is the complete view.
+6. **Local only.** Relationships, aliases, merges and audits are not synced or shared.
+7. **Search uses the graph as a filter only.** There is no ranking by graph distance
+   and no graph wide query language.
