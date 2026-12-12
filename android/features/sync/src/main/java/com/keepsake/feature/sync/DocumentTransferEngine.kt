@@ -138,3 +138,43 @@ class DocumentTransferEngine @Inject constructor(
             partSize = session.partSize
             expectedParts = session.expectedParts
             database.localTransferDao().attachSession(transfer.id, sessionId, partSize, expectedParts, now())
+            database.localTransferDao().updateState(transfer.id, UPLOADING, null, now())
+        }
+        val stored = database.localTransferDao().parts(transfer.id).map { it.partNumber }.toSet()
+        var sent = database.localTransferDao().parts(transfer.id).sumOf { it.size }
+        RandomAccessFile(source, "r").use { file ->
+            for (number in 1..expectedParts) {
+                if (number in stored) continue
+                val start = (number - 1) * partSize
+                val length = minOf(partSize, transfer.expectedSize - start)
+                if (length <= 0) throw TransferFatal("SOURCE_CHANGED")
+                val bytes = ByteArray(length.toInt())
+                file.seek(start)
+                file.readFully(bytes)
+                val checksum = sha256(bytes)
+                val part = remote.uploadPart(sessionId, number, checksum, bytes)
+                database.localTransferDao().upsertPart(
+                    TransferPartEntity(transfer.id, number, length, checksum, part.etag, now()),
+                )
+                sent += length
+                database.localTransferDao().progress(transfer.id, sent, now())
+            }
+        }
+        val version = remote.completeUpload(sessionId)
+        if (version.fileSize != transfer.expectedSize || version.sha256 != transfer.sha256) {
+            throw TransferFatal("INTEGRITY_FAILED")
+        }
+        if (sha256(source) != transfer.sha256) throw TransferFatal("SOURCE_CHANGED")
+        database.localTransferDao().updateState(transfer.id, COMPLETED, null, now())
+    }
+
+    private suspend fun download(transfer: LocalTransferEntity) {
+        val document = requireDocument(transfer)
+        val ticket = remote.createDownload(transfer.remoteDocumentId)
+        database.localTransferDao().describeDownload(
+            transfer.id, ticket.fileSize, ticket.sha256, ticket.mimeType,
+            ticket.originalFilename, null, now(),
+        )
+        val temp = files.temp(transfer.id)
+        var existing = if (temp.isFile) temp.length() else 0L
+        if (existing > ticket.fileSize) {

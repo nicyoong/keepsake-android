@@ -108,3 +108,16 @@ internal class DocumentTransferEngineTest {
         assertArrayEquals(bytes, File(root, document.storagePath).readBytes())
         assertEquals("COMPLETED", db.localTransferDao().byId(id)!!.state)
     }
+
+    @Test
+    fun `a corrupt download is rejected and never promoted`() = runTest {
+        val bytes = "abcdefghij".toByteArray()
+        insertDocument("d1", bytes, withFile = false)
+        remote.downloadBytes = "abcdefghXX".toByteArray()
+        remote.declaredSha = sha(bytes)
+
+        val id = engine.enqueueDownload("d1")!!
+        val result = engine.run()
+
+        assertEquals(1, result.failed)
+        assertEquals("FAILED", db.localTransferDao().byId(id)!!.state)

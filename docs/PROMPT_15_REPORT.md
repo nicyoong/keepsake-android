@@ -198,3 +198,23 @@ headroom left under the 100 line limit.
 | 26 | Add encrypted to the download service | 64 |
 | 27 | Add write to the download service | 46 |
 | 28 | Add StorageMaintenance to the storage maintenance | 66 |
+| 29 | Add the document_version storage table | 55 |
+| 30 | Add the upload_session storage table | 68 |
+| 31 | Add Persist binary versions and serve storage endpoints | 69 |
+| 32 | Add DocumentVersionJpaEntity to the storage persistence | 56 |
+| 33 | Add UploadSessionJpaEntity to the storage persistence | 50 |
+| 34 | Add the StoredDocumentJpaRepository contract | 67 |
+| 35 | Add JpaStorageRepository to the storage persistence | 57 |
+| 36 | Add saveVersion to the storage persistence | 53 |
+| 37 | Add savePart to the storage persistence | 64 |
+| 38 | Add release to the storage persistence | 64 |
+| 39 | Add UploadSession to the storage persistence | 50 |
+| 40 | Add UploadSessionResponse to the storage dtos | 70 |
+| 41 | Add DocumentVersionResponse to the storage dtos | 61 |
+| 42 | Add Persist binary versions and serve storage endpoints (2) | 60 |
+| 43 | Add get to the upload controller | 62 |
+| 44 | Add Persist binary versions and serve storage endpoints (3) | 49 |
+| 45 | Add DownloadController to the download controller | 77 |
+| 46 | Add Persist binary versions and serve storage endpoints (4) | 55 |
+| 47 | Add StorageConfig to the storage config | 58 |
+| 48 | Add downloadService to the storage config | 63 |
