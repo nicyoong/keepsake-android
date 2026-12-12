@@ -42,3 +42,4 @@ class AuthInterceptorTest {
         }
         assertNull(server.takeRequest().getHeader("Authorization"))
     }
+}
