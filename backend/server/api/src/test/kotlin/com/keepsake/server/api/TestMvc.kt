@@ -11,3 +11,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 
 /**
  * Standalone MockMvc with the same JSON rules as the app: ISO instants, Kotlin data
+ * classes and a failure on unknown fields.
+ */
+object TestMvc {
+
+    private val mapper: ObjectMapper = ObjectMapper()
+        .registerModule(JavaTimeModule())
+        .registerModule(KotlinModule.Builder().build())
+        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)

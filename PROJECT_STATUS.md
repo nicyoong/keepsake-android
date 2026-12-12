@@ -448,3 +448,48 @@
 | Hilt | 2.53.1 (via KSP) |
 | Room | 2.7.1 |
 | SQLite (bundled driver) | 3.46.0 via androidx.sqlite 2.5.1 |
+| Spring Boot | 3.4.1 |
+| Kotlin (backend) | 2.0.21 |
+| PostgreSQL | 16 |
+| pgvector (image only) | 0.1.6 |
+| Flyway | 10.20.1 |
+| springdoc OpenAPI | 2.7.0 |
+| Gradle (backend) | 9.0.0 |
+| Gradle (Android) | 8.14 |
+| Target JDK | 17 |
+| Backend runtime image | Java 21 |
+
+## Build verification results
+
+### Backend
+
+- **Compile: PASS.** `gradle :server:app:assemble` builds the bootJar on Temurin JDK 17.
+- **Unit tests: PASS.** `:server:api:test` and `:server:app:test` run. The `:server:app`
+  DB test skips cleanly when Docker is absent. `tools/run-tests.ps1 -Suite backend` exits 0.
+
+### Android
+
+- **Unit tests: PASS on JDK 17.** `gradlew :app:testDebugUnitTest` is green: 5 tests,
+  0 failures. Hilt and Room both run through KSP (Hilt was migrated from kapt to KSP
+  because kapt does not support Kotlin 2.0+). The host's SDK platform folder
+  `android-37.0` was normalized to `android-37` (folder copy plus patched
+  `package.xml`) so AGP can resolve it. The AAR metadata check task is excluded from
+  test runs via `-x checkDebugAarMetadata -x checkReleaseAarMetadata`.
+- **App shell tests: PASS on JDK 17.** `gradlew :app:testDebugUnitTest` runs 31
+  tests with 0 failures: navigation catalog, shell selected state and tab taps,
+  navigation host tab switching and back handling, home header, quick action
+  states, activity empty state and rows, overview zeros, screen rendering in
+  light and dark, and the shared placeholder.
+- **Design system tests: PASS on JDK 17.** `gradlew :core:ui:testDebugUnitTest`
+  runs 16 tests with 0 failures: token consistency, light and dark contrast, and
+  Robolectric Compose tests for selection, click, dialog, search, text field,
+  navigation, and theme switching. Compose tests use `createComposeRule` with
+  `AndroidJUnit4` and `robolectric.properties` pinned to SDK 34.
+- **Debug build: PASS on JDK 17.** `gradlew :app:assembleDebug` succeeds with
+  `-x checkDebugAarMetadata -x checkReleaseAarMetadata` because of the host SDK
+  folder naming issue above.
+- **Visual verification: PASS for Prompt 04.** The app was installed on the
+  `Medium_Phone_API_37.0` AVD. All five destinations, tab switching, the home
+  screen, and system back were checked in light theme, and the home screen was
+  checked in dark theme. No overflow, clipping, or system bar overlap appeared.
+  The Prompt 03 showcase pass was not re-run.
