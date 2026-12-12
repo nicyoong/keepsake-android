@@ -45,3 +45,27 @@ class StorageEncryptionTest {
 
     @Test
     fun aWrongAssociatedDataFailsAuthentication() {
+        val encrypted = encryption.encryptPart("secret".toByteArray().inputStream(), aad)
+        assertThrows(Exception::class.java) {
+            encryption.decryptPart(
+                encrypted.inputStream(),
+                StorageEncryption.associatedData(UUID.randomUUID(), 2),
+            )
+        }
+    }
+
+    @Test
+    fun decryptToReturnsThePlaintextSize() {
+        val output = ByteArrayOutputStream()
+        val encrypted = encryption.encryptPart("12345".toByteArray().inputStream(), aad)
+        val written = encryption.decryptTo(encrypted.inputStream(), aad, output)
+        assertTrue(written == 5L)
+        assertArrayEquals("12345".toByteArray(), output.toByteArray())
+    }
+
+    @Test
+    fun aShortKeyIsRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            StorageEncryption(Base64.getEncoder().encodeToString(ByteArray(16)))
+        }
+    }

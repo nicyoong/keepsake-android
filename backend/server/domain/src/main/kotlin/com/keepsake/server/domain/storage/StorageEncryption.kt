@@ -90,3 +90,21 @@ class StorageEncryption(keyBase64: String) {
 
     private fun copy(bytes: ByteArray, output: ByteArrayOutputStream) {
         output.write(bytes)
+    }
+
+    companion object {
+        const val ALGORITHM = "AES-256-GCM"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val TAG_BITS = 128
+        private const val NONCE_BYTES = 12
+        private const val HEADER_BYTES = 13
+        private const val VERSION: Byte = 1
+        private const val BUFFER_BYTES = 8192
+        private val random = SecureRandom()
+
+        fun associatedData(sessionId: java.util.UUID, partNumber: Int): ByteArray =
+            "$sessionId:$partNumber".toByteArray(Charsets.UTF_8)
+    }
+}
+
+class IntegrityException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)

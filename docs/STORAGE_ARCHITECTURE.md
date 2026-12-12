@@ -103,3 +103,19 @@ failed verification.
 If verification fails, the object is deleted, the quota reservation is released and the
 session becomes FAILED. A cancelled session aborts the multipart upload and releases its
 reservation. An expired ACTIVE session is aborted and released by the cleanup job.
+
+The provider object and the database can still disagree if a delete fails. Cleanup logs
+the failure and never deletes a database row only because the object is missing. Object
+retention is therefore explicit, not inferred.
+
+## 6. Download protocol
+
+1. `POST /api/v1/documents/{documentId}/downloads` verifies ownership and that the
+   current version is AVAILABLE. It returns a download id that expires after five
+   minutes by default.
+2. `GET /api/v1/downloads/{downloadId}` checks the owner and expiry again, decrypts each
+   encrypted part in order, verifies its GCM tag and writes the plaintext to the response.
+3. The response carries `Content-Length`, `Content-Type`, `Accept-Ranges`, an ETag of the
+   SHA-256, `X-Content-SHA256` and a sanitized `Content-Disposition`.
+4. One byte range is supported. A range skips whole parts without decrypting them and
+   decrypts only the overlapping part.
