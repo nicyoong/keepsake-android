@@ -75,3 +75,11 @@ class AccountServiceTest {
         assertEquals(once.version, twice.version)
         assertEquals(AccountStatus.DEACTIVATED, repo.stored?.status)
         assertEquals(listOf(user.id), tokens.revokedUsers)
+    }
+
+    @Test
+    fun unknownAccountIsNotFound() {
+        val service = AccountService(FakeUsers(null), FakeRefreshTokens())
+        assertThrows(NotFoundException::class.java) { service.profile(UUID.randomUUID()) }
+    }
+}
