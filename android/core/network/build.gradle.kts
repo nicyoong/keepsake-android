@@ -43,3 +43,15 @@ dependencies {
     api(libs.okhttp)
     api(libs.okhttp.logging)
     api(libs.serialization.json)
+    api(project(":core:common"))
+    api(project(":core:model"))
+    testImplementation(libs.junit.jupiter.api)
+    testImplementation(libs.junit.jupiter.engine)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.coroutines.test)
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}

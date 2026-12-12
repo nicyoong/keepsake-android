@@ -43,3 +43,11 @@ class AuthControllerTest {
         mvc = TestMvc.build(AuthController(auth))
     }
 
+    @Test
+    fun registerReturnsCreatedAndNeverThePasswordHash() {
+        every { auth.register(any(), any(), any()) } returns result
+        mvc.perform(
+            post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"email":"ada@example.com","password":"correct horse 42","displayName":"Ada"}""")
+        )
