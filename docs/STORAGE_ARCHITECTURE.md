@@ -71,3 +71,18 @@ Part size defaults to 5 MiB. The policy also limits the file size, the part coun
 account quota, the session lifetime and the download session lifetime. Limits are read
 from `keepsake.storage.*` configuration. Parts are bounded in memory; the full document
 is never loaded.
+
+## 4. State machine
+
+`DocumentState` allows these moves and rejects every other move:
+
+    LOCAL_ONLY -> UPLOAD_PENDING, CANCELLED
+    UPLOAD_PENDING -> UPLOADING, FAILED, CANCELLED
+    UPLOADING -> VERIFYING, FAILED, CANCELLED
+    VERIFYING -> AVAILABLE, FAILED
+    AVAILABLE -> DOWNLOAD_PENDING, DELETION_PENDING
+    DOWNLOAD_PENDING -> DOWNLOADING, AVAILABLE, FAILED
+    DOWNLOADING -> VERIFIED, AVAILABLE, FAILED
+    VERIFIED -> AVAILABLE, DELETION_PENDING
+    FAILED -> UPLOAD_PENDING, CANCELLED, DELETION_PENDING
+    CANCELLED -> UPLOAD_PENDING, DELETION_PENDING
