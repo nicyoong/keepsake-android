@@ -142,3 +142,15 @@ Observed on this host with JDK 17:
 - Android `:app:assembleDebug`: PASS.
 - Room migration chain test: PASS for versions 1 to 14. The transfer DAO test opens the
   version 14 schema in memory.
+
+Not run:
+
+- No MinIO and no S3 integration test. Docker is not installed on this host and no S3
+  provider exists.
+- No Testcontainers test. It skips without Docker, as in Prompt 14.
+- No emulator or physical device. The Android UI was not exercised, and no upload or
+  download ran on a device.
+- No end to end two device scenario.
+- No performance benchmark. Upload throughput, download throughput, memory, resume
+  efficiency, checksum time and finalization latency were not measured. No numbers are
+  invented.

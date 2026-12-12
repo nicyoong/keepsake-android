@@ -37,3 +37,42 @@ data class UploadSessionDto(
     val expiresAt: String,
     val completedVersionId: String? = null,
 )
+
+@Serializable
+data class DocumentVersionDto(
+    val versionId: String,
+    val documentId: String,
+    val versionNumber: Int,
+    val state: String,
+    val fileSize: Long,
+    val sha256: String,
+    val mimeType: String,
+    val originalFilename: String,
+    val encryptionAlgorithm: String,
+)
+
+@Serializable
+data class CreateDownloadRequestDto(
+    val versionId: String? = null,
+    val deviceId: String? = null,
+)
+
+@Serializable
+data class DownloadTicketDto(
+    val downloadId: String,
+    val documentId: String,
+    val versionId: String,
+    val expiresAt: String,
+    val fileSize: Long,
+    val sha256: String,
+    val mimeType: String,
+    val originalFilename: String,
+)
+
+@Serializable
+data class StorageUsageDto(
+    val maxBytes: Long,
+    val usedBytes: Long,
+    val reservedBytes: Long,
+    val availableBytes: Long,
+)

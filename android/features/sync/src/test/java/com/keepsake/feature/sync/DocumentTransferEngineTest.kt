@@ -12,3 +12,28 @@ import com.keepsake.core.network.UploadPartResponseDto
 import com.keepsake.core.network.UploadSessionDto
 import java.io.File
 import java.io.InputStream
+import java.nio.file.Files
+import java.security.MessageDigest
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+internal class DocumentTransferEngineTest {
+
+    private lateinit var db: AppDatabase
+    private lateinit var root: File
+    private lateinit var remote: FakeRemote
+    private lateinit var engine: DocumentTransferEngine
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(
