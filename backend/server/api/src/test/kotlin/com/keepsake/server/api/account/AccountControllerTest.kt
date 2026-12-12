@@ -30,3 +30,11 @@ class AccountControllerTest {
         email = "ada@example.com",
         normalizedEmail = "ada@example.com",
         passwordHash = "hash",
+        displayName = "Ada",
+        status = AccountStatus.ACTIVE,
+        createdAt = now,
+        updatedAt = now,
+    )
+
+    @BeforeEach
+    fun setUp() {
