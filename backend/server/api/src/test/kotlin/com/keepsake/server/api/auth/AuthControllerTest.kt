@@ -75,3 +75,11 @@ class AuthControllerTest {
     fun validationFailureListsTheField() {
         mvc.perform(
             post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"email":"none","password":"short","displayName":""}""")
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.fieldErrors").isArray)
+    }
+

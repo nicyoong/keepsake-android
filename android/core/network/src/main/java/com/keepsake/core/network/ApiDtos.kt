@@ -133,3 +133,48 @@ data class CreateEventRequestDto(
     val description: String? = null,
     val category: String,
     val eventDate: String? = null,
+    val startAt: String? = null,
+    val endAt: String? = null,
+    val timezone: String? = null,
+    val allDay: Boolean,
+    val documentId: String? = null,
+)
+
+@Serializable
+data class EventDto(
+    val id: String,
+    val documentId: String? = null,
+    val title: String,
+    val description: String? = null,
+    val category: String,
+    val eventDate: String? = null,
+    val startAt: String? = null,
+    val endAt: String? = null,
+    val timezone: String? = null,
+    val allDay: Boolean,
+    val createdAt: String,
+    val updatedAt: String,
+    val version: Long,
+)
+
+@Serializable
+data class CreateRelationshipRequestDto(
+    val sourceType: String,
+    val sourceId: String,
+    val targetType: String,
+    val targetId: String,
+    val relationshipType: String,
+    val confidence: Float? = null,
+    val documentId: String? = null,
+)
+
+@Serializable
+data class RelationshipDto(
+    val id: String,
+    val sourceType: String,
+    val sourceId: String,
+    val targetType: String,
+    val targetId: String,
+    val relationshipType: String,
+    val confidence: Float,
+    val documentId: String? = null,
