@@ -35,3 +35,12 @@ the limitations.
 ## 2. Object keys
 
 `ObjectKeyFactory` builds every key on the server:
+
+    documents/{ownerId}/{documentId}/v{versionNumber}-{random32}
+
+A client cannot send a key, a bucket or a prefix. The owner prefix supports account
+scoped lifecycle rules, the document prefix groups versions, and the random suffix makes
+a key unguessable. Keys are validated again at the provider boundary. Filenames are
+sanitized for display only and never become a path.
+
+## 3. Upload protocol

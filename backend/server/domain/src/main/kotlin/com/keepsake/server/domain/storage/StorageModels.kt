@@ -124,3 +124,32 @@ data class StorageQuota(
 ) {
     val availableBytes: Long get() = (maxBytes - usedBytes - reservedBytes).coerceAtLeast(0)
 }
+
+data class StorageUsage(
+    val maxBytes: Long,
+    val usedBytes: Long,
+    val reservedBytes: Long,
+    val availableBytes: Long,
+)
+
+data class StorageObjectMetadata(
+    val key: String,
+    val size: Long,
+    val contentType: String,
+    val etag: String? = null,
+)
+
+data class StoragePart(val partNumber: Int, val etag: String)
+
+/** Configuration the upload and download services enforce. */
+data class StoragePolicy(
+    val partSize: Long = 5L * 1024 * 1024,
+    val maxFileSize: Long = 200L * 1024 * 1024,
+    val maxParts: Int = 10_000,
+    val maxConcurrentParts: Int = 4,
+    val uploadSessionTtl: Duration = Duration.ofHours(24),
+    val downloadSessionTtl: Duration = Duration.ofMinutes(5),
+    val maxQuotaBytes: Long = 2L * 1024 * 1024 * 1024,
+) {
+    fun partsFor(size: Long): Int = ((size + partSize - 1) / partSize).toInt()
+}

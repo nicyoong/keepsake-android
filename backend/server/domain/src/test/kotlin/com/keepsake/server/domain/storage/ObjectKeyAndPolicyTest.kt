@@ -7,3 +7,27 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+class ObjectKeyAndPolicyTest {
+
+    private val owner = UUID.fromString("11111111-1111-1111-1111-111111111111")
+    private val document = UUID.fromString("22222222-2222-2222-2222-222222222222")
+
+    @Test
+    fun keysAreAccountScopedAndUnguessable() {
+        val first = ObjectKeyFactory.key(owner, document, 1)
+        val second = ObjectKeyFactory.key(owner, document, 1)
+        assertTrue(first.startsWith("documents/$owner/$document/v1-"))
+        assertTrue(first != second)
+        assertTrue(ObjectKeyFactory.validate(first) == first)
+    }
+
+    @Test
+    fun traversalKeysAreRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ObjectKeyFactory.validate("documents/../secret")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ObjectKeyFactory.validate("/etc/passwd")
+        }
+    }
