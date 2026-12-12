@@ -115,3 +115,43 @@ class DownloadService(
                 if (range != null && position + part.plainSize <= range.start) {
                     stream.skipNBytes(part.storedSize)
                     position += part.plainSize
+                    continue
+                }
+                val encrypted = stream.readNBytes(part.storedSize.toInt())
+                if (encrypted.size.toLong() != part.storedSize) {
+                    throw IntegrityException("The stored object is truncated")
+                }
+                val output = RangeWriter(out, digest, position, range)
+                encryption.decryptTo(
+                    encrypted.inputStream(),
+                    StorageEncryption.associatedData(version.id, part.partNumber),
+                    output,
+                )
+                position += part.plainSize
+            }
+        }
+        val partial = range != null
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        if (!partial && position != version.fileSize) {
+            throw IntegrityException("The stored object has the wrong size")
+        }
+        if (!partial && actual != version.sha256) {
+            throw IntegrityException("The stored object has the wrong checksum")
+        }
+        return DownloadResult(
+            version = version,
+            bytesWritten = if (partial) range!!.length else version.fileSize,
+            totalSize = version.fileSize,
+            sha256 = version.sha256,
+            partial = partial,
+        )
+    }
+
+    fun write(ownerId: UUID, sessionId: UUID, rangeHeader: String?, out: OutputStream): DownloadResult =
+        stream(plan(ownerId, sessionId, rangeHeader), out)
+
+    private class RangeWriter(
+        private val target: OutputStream,
+        private val digest: MessageDigest,
+        private val startPosition: Long,
+        private val range: ByteRange?,

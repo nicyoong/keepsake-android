@@ -21,3 +21,13 @@ original bytes when a user replaces a file.
 | `state` | document state, AVAILABLE when verified |
 | `device_id` | device that started the upload, when supplied |
 | `created_at`, `deleted_at` | time and optional retention tombstone |
+
+The object key includes the version number but the number is authoritative in the
+database. Old versions are never overwritten. A new upload always creates a new key and a
+new row.
+
+## Current version
+
+The current version is the highest version number for the document. A download without a
+`versionId` uses it. A download with a `versionId` returns that exact version if it
+belongs to the same document and account and is AVAILABLE.

@@ -37,3 +37,27 @@ class UploadServiceTest {
         service = UploadService(
             documents, repository, object : StorageTransactions { override fun <T> run(block: () -> T) = block() },
             storage, StorageEncryption(StorageTestData.key()), policy,
+            BinaryVersionPublished { published += it }, clock,
+        )
+        documentId = documents.add(owner).id
+    }
+
+    @Test
+    fun aMultipartUploadCreatesOneAvailableVersion() {
+        val bytes = pdfBytes(6)
+        val session = create(bytes)
+        assertTrue(session.session.expectedParts > 1)
+        uploadParts(session.session, bytes)
+        val version = service.complete(owner, session.session.id)
+        assertEquals(DocumentState.AVAILABLE, version.state)
+        assertEquals(bytes.size.toLong(), version.fileSize)
+        assertEquals(sha256(bytes), version.sha256)
+        assertEquals(DocumentState.AVAILABLE, repository.documentState(owner, documentId))
+        assertEquals(1, published.size)
+        assertEquals(bytes.size.toLong(), repository.usedBytes())
+    }
+
+    @Test
+    fun aRepeatedPartIsIdempotent() {
+        val bytes = pdfBytes(2)
+        val session = create(bytes)
