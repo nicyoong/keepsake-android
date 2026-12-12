@@ -43,3 +43,48 @@ interface RelationshipJpaRepository : JpaRepository<RelationshipJpaEntity, UUID>
 
 @Component
 class JpaRelationshipRepository(private val rows: RelationshipJpaRepository) : RelationshipRepository {
+
+    override fun findById(ownerId: UUID, id: UUID): RelationshipRecord? =
+        rows.findByIdAndOwnerId(id, ownerId)?.toDomain()
+
+    override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<RelationshipRecord> {
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
+        val result = rows.findAllByOwnerId(ownerId, pageable)
+        return PageResult(result.content.map { it.toDomain() }, page, size, result.totalElements)
+    }
+
+    override fun save(relationship: RelationshipRecord): RelationshipRecord {
+        return try {
+            rows.saveAndFlush(relationship.toEntity()).toDomain()
+        } catch (_: DataIntegrityViolationException) {
+            throw ConflictException("RELATIONSHIP_EXISTS", "This relationship already exists")
+        }
+    }
+
+    override fun delete(ownerId: UUID, id: UUID): Boolean {
+        val row = rows.findByIdAndOwnerId(id, ownerId) ?: return false
+        rows.delete(row)
+        return true
+    }
+}
+
+private fun RelationshipJpaEntity.toDomain() = RelationshipRecord(
+    id = id,
+    ownerId = ownerId,
+    sourceType = NodeType.valueOf(sourceType),
+    sourceId = sourceId,
+    targetType = NodeType.valueOf(targetType),
+    targetId = targetId,
+    relationshipType = RelationshipType.valueOf(relationshipType),
+    confidence = confidence,
+    documentId = documentId,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    version = version,
+)
+
+private fun RelationshipRecord.toEntity() = RelationshipJpaEntity(
+    id = id,
+    ownerId = ownerId,
+    sourceType = sourceType.name,
+    sourceId = sourceId,

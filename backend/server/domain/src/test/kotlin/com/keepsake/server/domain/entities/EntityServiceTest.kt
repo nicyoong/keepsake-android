@@ -39,3 +39,11 @@ class EntityServiceTest {
         override fun softDelete(ownerId: UUID, id: UUID, at: Instant): Boolean {
             val row = rows[id]?.takeIf { it.ownerId == ownerId } ?: return false
             rows[id] = row.copy(deletedAt = row.deletedAt ?: at, updatedAt = at)
+            return true
+        }
+    }
+
+    private fun command(name: String = "Acme Ltd") = CreateEntityCommand(
+        kind = EntityKind.ORG,
+        canonicalName = name,
+        aliases = listOf("ACME", "acme"),
