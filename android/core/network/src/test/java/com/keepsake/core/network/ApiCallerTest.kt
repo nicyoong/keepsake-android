@@ -30,3 +30,12 @@ class ApiCallerTest {
         return Retrofit.Builder()
             .baseUrl(server.url("/"))
             .client(OkHttpClient())
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(TestApi::class.java)
+    }
+
+    @AfterEach
+    fun tearDown() {
+        runCatching { server.shutdown() }
+    }
