@@ -157,3 +157,24 @@ internal class DocumentTransferEngineTest {
                 deletedAt = null, syncStatus = "LOCAL", version = 1,
                 syncId = "remote-$id", serverVersion = 1,
             ),
+        )
+    }
+
+    private fun sha(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun sha(bytes: java.io.ByteArrayOutputStream): String = sha(bytes.toByteArray())
+}
+
+private class FakeRemote : TransferRemote {
+    var partSize: Long = 5
+    var expectedParts: Int = 1
+    var failOnPart: Int? = null
+    var downloadBytes: ByteArray = ByteArray(0)
+    var declaredSha: String? = null
+    var lastRangeOffset: Long = -1
+    val parts = mutableListOf<Int>()
+    val uploaded = java.io.ByteArrayOutputStream()
+
+    override suspend fun createUpload(
+        documentId: String,

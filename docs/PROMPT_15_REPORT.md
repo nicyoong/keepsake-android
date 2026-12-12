@@ -236,3 +236,16 @@ headroom left under the 100 line limit.
 | 64 | Add completeUpload to the transfer remote | 50 |
 | 65 | Add TransferScheduler to the transfer worker | 59 |
 | 66 | Add files to the transfer module | 55 |
+
+## 11. Acceptance criteria
+
+| Criterion | Status |
+|---|---|
+| 1. Object storage integration | Partial. Filesystem provider only. |
+| 2. Upload sessions | Met. |
+| 3. Multipart uploads | Met. |
+| 4. Upload resumption | Met on server and Android engine. |
+| 5. Server integrity verification | Met. |
+| 6. Android background uploads | Met at engine and worker level; not run on a device. |
+| 7. Secure download APIs | Met. |
+| 8. Download resumption | Met with one byte range and a temporary file. |
