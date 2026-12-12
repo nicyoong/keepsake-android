@@ -1,12 +1,14 @@
 package com.keepsake.server.domain.sync
 
 import com.keepsake.server.domain.documents.DocumentType
+import com.keepsake.server.domain.entities.EntityKind
 
 /** Rejects a malformed payload before any row or change record is written. */
 object SyncPayloadValidator {
 
     fun validate(type: SyncResourceType, payload: Map<String, String?>): String? = when (type) {
         SyncResourceType.DOCUMENT -> document(payload)
+        SyncResourceType.ENTITY -> entity(payload)
         else -> null
     }
 
@@ -19,6 +21,15 @@ object SyncPayloadValidator {
         }
         payload["fileSize"]?.let { value ->
             if (value.toLongOrNull()?.let { it >= 0 } != true) return "fileSize must be zero or more"
+        }
+        return null
+    }
+
+    private fun entity(payload: Map<String, String?>): String? {
+        if (payload["kind"] !in EntityKind.entries.map { it.name }) return "kind is not valid"
+        text(payload, "canonicalName", 200)?.let { return it }
+        payload["confidence"]?.let { value ->
+            if (value.toFloatOrNull()?.let { it in 0f..1f } != true) return "confidence must be between 0 and 1"
         }
         return null
     }

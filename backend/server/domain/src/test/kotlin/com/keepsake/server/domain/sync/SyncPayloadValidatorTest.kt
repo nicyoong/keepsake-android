@@ -29,4 +29,14 @@ class SyncPayloadValidatorTest {
         val payload = document + ("documentType" to "EXE")
         assertEquals("documentType is not valid", SyncPayloadValidator.validate(SyncResourceType.DOCUMENT, payload))
     }
+
+    @Test
+    fun `an entity needs a known kind and a name`() {
+        val entity = mapOf("kind" to "ORG", "canonicalName" to "Acme", "confidence" to "0.9")
+        assertNull(SyncPayloadValidator.validate(SyncResourceType.ENTITY, entity))
+        assertEquals(
+            "kind is not valid",
+            SyncPayloadValidator.validate(SyncResourceType.ENTITY, entity + ("kind" to "ALIEN")),
+        )
+    }
 }
