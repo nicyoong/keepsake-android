@@ -63,3 +63,11 @@ class AccountControllerTest {
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.displayName").value("Ada Lovelace"))
+    }
+
+    @Test
+    fun blankDisplayNameIsRejected() {
+        mvc.perform(
+            patch("/api/v1/account")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
