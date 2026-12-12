@@ -47,3 +47,12 @@ largest gap in the milestone.
 5. Completion requires every part in order and the exact total size.
 6. The object is completed, read back, decrypted part by part, authenticated with GCM,
    digested with SHA-256 and checked for a leading file signature.
+7. One transaction writes the version, consumes the reservation, marks the document
+   AVAILABLE and marks the session COMPLETED. Only then is the binary reported available.
+8. The version id equals the session id, so completion is idempotent.
+
+The default part size is 5 MiB. Part size, maximum file size, maximum part count, session
+lifetime, download lifetime and quota are configuration. A part is held in memory, never
+the whole document.
+
+## 4. Download protocol

@@ -369,4 +369,19 @@ class EmbeddedPostgresApplicationTest {
         }
         val completed = postEmpty(token, "/api/v1/uploads/$uploadId/complete")
         assertEquals(HttpStatus.OK, completed.statusCode, completed.body)
+        return json(completed.body!!)
+    }
+
+    private fun putPart(
+        token: String,
+        uploadId: String,
+        number: Int,
+        bytes: ByteArray,
+        checksum: String,
+    ): org.springframework.http.ResponseEntity<String> {
+        val headers = HttpHeaders()
+        headers.contentType = MediaType.APPLICATION_OCTET_STREAM
+        headers.setBearerAuth(token)
+        headers.set("X-Part-SHA256", checksum)
+        return rest.exchange(
 }
