@@ -133,3 +133,33 @@ class AuthService(
 
     private fun requireEmail(email: String): String {
         val clean = email.trim()
+        if (clean.length !in 3..320 || !clean.contains('@') || clean.startsWith('@') || clean.endsWith('@')) {
+            throw BadRequestException("VALIDATION_FAILED", "A valid email address is required")
+        }
+        return clean
+    }
+
+    companion object {
+        fun normalizeEmail(email: String): String = email.trim().lowercase(Locale.ROOT)
+
+        fun hash(value: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
+            return HexFormat.of().formatHex(digest)
+        }
+    }
+}
+
+/** A small, explicit password policy. It is checked before any hashing work. */
+object PasswordPolicy {
+    fun validate(password: String) {
+        if (password.length < 12) {
+            throw BadRequestException("WEAK_PASSWORD", "Password must be at least 12 characters")
+        }
+        if (password.length > 128) {
+            throw BadRequestException("WEAK_PASSWORD", "Password must be at most 128 characters")
+        }
+        if (!password.any { it.isLetter() } || !password.any { it.isDigit() }) {
+            throw BadRequestException("WEAK_PASSWORD", "Password must contain a letter and a digit")
+        }
+    }
+}

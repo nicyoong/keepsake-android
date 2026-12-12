@@ -26,3 +26,11 @@ class EventServiceTest {
         override fun findById(ownerId: UUID, id: UUID): EventRecord? =
             rows[id]?.takeIf { it.ownerId == ownerId && it.deletedAt == null }
 
+        override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<EventRecord> {
+            val all = rows.values.filter { it.ownerId == ownerId && it.deletedAt == null }
+            return PageResult(all.drop(page * size).take(size), page, size, all.size.toLong())
+        }
+
+        override fun save(event: EventRecord): EventRecord {
+            rows[event.id] = event
+            return event
