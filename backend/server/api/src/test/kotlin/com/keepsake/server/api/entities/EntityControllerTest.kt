@@ -56,3 +56,11 @@ class EntityControllerTest {
             post("/api/v1/entities")
                 .principal(principal())
                 .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"kind":"ORG","canonicalName":"Acme Ltd","aliases":["ACME"],"confidence":0.9}""")
+        )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.canonicalName").value("Acme Ltd"))
+            .andExpect(jsonPath("$.normalizedName").doesNotExist())
+    }
+
+    @Test

@@ -43,3 +43,33 @@ class ApiExceptionHandler {
     fun handleUnreadable(ex: HttpMessageNotReadableException): ResponseEntity<ErrorResponse> =
         respond(400, "MALFORMED_REQUEST", "The request body is not valid JSON")
 
+    @ExceptionHandler(Exception::class)
+    fun handleUnexpected(ex: Exception): ResponseEntity<ErrorResponse> {
+        log.error(
+            "unhandled exception type={} correlationId={}",
+            ex.javaClass.simpleName,
+            MDC.get(CorrelationIdFilter.MDC_KEY),
+        )
+        return respond(500, "INTERNAL", "An unexpected error occurred")
+    }
+
+    private fun respond(
+        status: Int,
+        code: String,
+        message: String,
+        fieldErrors: List<FieldErrorDetail> = emptyList(),
+    ): ResponseEntity<ErrorResponse> {
+        val body = ErrorResponse(
+            code = code,
+            message = message,
+            status = status,
+            fieldErrors = fieldErrors,
+            correlationId = MDC.get(CorrelationIdFilter.MDC_KEY),
+        )
+        return ResponseEntity.status(status).body(body)
+    }
+
+    companion object {
+        val NOT_FOUND: HttpStatus = HttpStatus.NOT_FOUND
+    }
+}
