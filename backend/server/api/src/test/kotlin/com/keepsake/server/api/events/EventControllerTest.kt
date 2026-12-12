@@ -9,3 +9,11 @@ import com.keepsake.server.domain.events.EventRecord
 import com.keepsake.server.domain.events.EventService
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.http.MediaType
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
