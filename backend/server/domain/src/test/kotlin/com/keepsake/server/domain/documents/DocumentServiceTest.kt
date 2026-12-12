@@ -119,3 +119,11 @@ class DocumentServiceTest {
     @Test
     fun blankTitleAndOverlongTagAreRejected() {
         val service = DocumentService(FakeDocuments())
+        assertThrows(com.keepsake.server.common.BadRequestException::class.java) {
+            service.create(owner, command(title = "  "), now)
+        }
+        assertThrows(com.keepsake.server.common.BadRequestException::class.java) {
+            service.create(owner, command(tags = listOf("x".repeat(51))), now)
+        }
+    }
+}

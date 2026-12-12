@@ -43,3 +43,48 @@ interface EntityJpaRepository : JpaRepository<EntityJpaEntity, UUID> {
         normalizedName: String,
     ): EntityJpaEntity?
 
+    fun findAllByOwnerIdAndDeletedAtIsNull(ownerId: UUID, pageable: PageRequest): org.springframework.data.domain.Page<EntityJpaEntity>
+}
+
+@Component
+class JpaEntityRepository(private val rows: EntityJpaRepository) : EntityRepository {
+
+    override fun findById(ownerId: UUID, id: UUID): EntityRecord? =
+        rows.findByIdAndOwnerId(id, ownerId)?.takeIf { it.deletedAt == null }?.toDomain()
+
+    override fun findByNormalizedName(ownerId: UUID, kind: EntityKind, normalizedName: String): EntityRecord? =
+        rows.findByOwnerIdAndKindAndNormalizedNameAndDeletedAtIsNull(ownerId, kind.name, normalizedName)?.toDomain()
+
+    override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<EntityRecord> {
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
+        val result = rows.findAllByOwnerIdAndDeletedAtIsNull(ownerId, pageable)
+        return PageResult(result.content.map { it.toDomain() }, page, size, result.totalElements)
+    }
+
+    override fun save(entity: EntityRecord): EntityRecord = rows.save(entity.toEntity()).toDomain()
+
+    override fun softDelete(ownerId: UUID, id: UUID, at: Instant): Boolean {
+        val row = rows.findByIdAndOwnerId(id, ownerId) ?: return false
+        if (row.deletedAt == null) {
+            row.deletedAt = at
+            row.updatedAt = at
+            rows.save(row)
+        }
+        return true
+    }
+}
+
+private fun EntityJpaEntity.toDomain() = EntityRecord(
+    id = id,
+    ownerId = ownerId,
+    kind = EntityKind.valueOf(kind),
+    canonicalName = canonicalName,
+    normalizedName = normalizedName,
+    aliases = aliases.toList(),
+    confidence = confidence,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt,
+    version = version,
+)
+
