@@ -111,3 +111,11 @@ class DocumentServiceTest {
     fun softDeleteHidesTheDocumentFromReadsAndList() {
         val service = DocumentService(FakeDocuments())
         val created = service.create(owner, command(), now)
+        assertTrue(service.softDelete(owner, created.id, now))
+        assertThrows(NotFoundException::class.java) { service.get(owner, created.id) }
+        assertEquals(0, service.list(owner, 0, 20).total)
+    }
+
+    @Test
+    fun blankTitleAndOverlongTagAreRejected() {
+        val service = DocumentService(FakeDocuments())
