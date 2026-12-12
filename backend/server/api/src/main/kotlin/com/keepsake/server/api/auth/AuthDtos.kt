@@ -43,3 +43,23 @@ data class AccountResponse(
         )
     }
 }
+
+data class AuthResponse(
+    val tokenType: String,
+    val accessToken: String,
+    val refreshToken: String,
+    val accessTokenExpiresAt: Instant,
+    val refreshTokenExpiresAt: Instant,
+    val user: AccountResponse,
+) {
+    companion object {
+        fun from(result: AuthResult) = AuthResponse(
+            tokenType = "Bearer",
+            accessToken = result.accessToken,
+            refreshToken = result.refreshToken,
+            accessTokenExpiresAt = result.accessTokenExpiresAt,
+            refreshTokenExpiresAt = result.refreshTokenExpiresAt,
+            user = AccountResponse.from(result.user),
+        )
+    }
+}
