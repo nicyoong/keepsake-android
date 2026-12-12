@@ -39,3 +39,11 @@ class AuthServiceTest {
             if (rows.values.any { it.normalizedEmail == user.normalizedEmail && it.id != user.id }) {
                 throw ConflictException("EMAIL_ALREADY_REGISTERED", "An account with this email already exists")
             }
+            rows[user.id] = user
+            return user
+        }
+    }
+
+    private class FakeRefreshTokens : RefreshTokenRepository {
+        val rows = linkedMapOf<UUID, RefreshToken>()
+        override fun save(token: RefreshToken): RefreshToken {
