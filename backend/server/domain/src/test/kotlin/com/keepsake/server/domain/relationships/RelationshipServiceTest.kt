@@ -93,3 +93,11 @@ class RelationshipServiceTest {
     }
 
     private fun service() = RelationshipService(
+        FakeRelationships(),
+        FakeDocuments(mapOf(documentId to owner, UUID.randomUUID() to stranger)),
+        FakeEntities(mapOf(entityId to owner)),
+        FakeEvents(mapOf(eventId to owner)),
+    )
+
+    private fun command() = CreateRelationshipCommand(
+        NodeType.DOCUMENT, documentId, NodeType.ENTITY, entityId, RelationshipType.REFERENCES, 0.7f, documentId,
