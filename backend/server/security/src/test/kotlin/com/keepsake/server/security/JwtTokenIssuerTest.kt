@@ -52,3 +52,11 @@ class JwtTokenIssuerTest {
         val issuedAt = now.minus(Duration.ofHours(1))
         val token = JwtTokenIssuer(encoder, properties, clock).issue(user, issuedAt)
         assertThrows(JwtValidationException::class.java) { decoder.decode(token.value) }
+    }
+
+    @Test
+    fun aShortSecretFailsFast() {
+        val properties = SecurityProperties(jwtSecret = "too-short")
+        assertThrows(IllegalArgumentException::class.java) { properties.requireValidSecret() }
+    }
+}
