@@ -23,3 +23,29 @@ class FakeDocuments : DocumentRepository {
             createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
         )
         rows[id] = document
+        return document
+    }
+
+    override fun findById(ownerId: UUID, id: UUID) =
+        rows[id]?.takeIf { it.ownerId == ownerId }
+
+    override fun findByClientId(ownerId: UUID, clientId: String) = null
+    override fun findAll(ownerId: UUID, page: Int, size: Int) =
+        PageResult(rows.values.filter { it.ownerId == ownerId }, page, size, rows.size.toLong())
+
+    override fun save(document: DocumentMetadata) = document.also { rows[it.id] = it }
+    override fun softDelete(ownerId: UUID, id: UUID, at: Instant) = rows.remove(id) != null
+}
+
+class InMemoryStorageRepository(private val maxBytes: Long = 1024) : StorageRepository {
+    private val versions = mutableMapOf<UUID, DocumentVersion>()
+    private val sessions = mutableMapOf<UUID, UploadSession>()
+    private val partRows = mutableMapOf<UUID, MutableList<UploadPart>>()
+    private val states = mutableMapOf<UUID, DocumentState>()
+    private val downloads = mutableMapOf<UUID, DownloadSession>()
+    private val reservations = mutableMapOf<UUID, Long>()
+    private var used = 0L
+    private var reserved = 0L
+
+    override fun versionById(ownerId: UUID, versionId: UUID) =
+        versions[versionId]?.takeIf { it.ownerId == ownerId }

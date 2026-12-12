@@ -107,3 +107,41 @@ class FileSystemStorageProvider(private val root: Path) : StorageProvider {
         if (!Files.isRegularFile(file)) return null
         return StorageObjectMetadata(key, Files.size(file), "application/octet-stream")
     }
+
+    override fun delete(key: String) {
+        Files.deleteIfExists(pathFor(key))
+    }
+
+    override fun exists(key: String): Boolean = Files.isRegularFile(pathFor(key))
+
+    private fun pathFor(key: String): Path {
+        val clean = ObjectKeyFactory.validate(key)
+        val path = root.resolve(clean).normalize()
+        if (!path.startsWith(root.normalize())) throw IllegalArgumentException("Invalid object key")
+        return path
+    }
+
+    private fun deleteDirectory(directory: Path) {
+        if (!Files.isDirectory(directory)) return
+        Files.walk(directory).sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+    }
+
+    private class BoundedInputStream(private val source: InputStream, private var remaining: Long) :
+        InputStream() {
+        override fun read(): Int {
+            if (remaining <= 0) return -1
+            val value = source.read()
+            if (value >= 0) remaining -= 1
+            return value
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (remaining <= 0) return -1
+            val read = source.read(b, off, minOf(len.toLong(), remaining).toInt())
+            if (read > 0) remaining -= read
+            return read
+        }
+
+        override fun close() = source.close()
+    }
+}

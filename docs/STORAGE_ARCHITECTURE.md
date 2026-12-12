@@ -144,3 +144,13 @@ row. The old object and row stay. The current version is the highest version num
 `docs/DOCUMENT_VERSIONING.md`.
 
 ## 9. Synchronization integration
+
+The metadata change feed still carries document fields, never bytes. After finalization
+the server appends a change row whose payload adds:
+
+- `binaryState`
+- `binaryVersion`
+- `binarySha256`
+- `binarySize`
+- `binaryMimeType`
+- `binaryEncryption`
