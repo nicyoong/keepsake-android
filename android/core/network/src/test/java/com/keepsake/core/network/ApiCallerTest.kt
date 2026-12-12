@@ -22,3 +22,11 @@ class ApiCallerTest {
     }
 
     private val server = MockWebServer()
+    private val json = Json { ignoreUnknownKeys = true }
+    private val caller = ApiCaller(json)
+
+    private fun api(): TestApi {
+        server.start()
+        return Retrofit.Builder()
+            .baseUrl(server.url("/"))
+            .client(OkHttpClient())
