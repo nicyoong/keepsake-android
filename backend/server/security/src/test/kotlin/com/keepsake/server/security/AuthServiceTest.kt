@@ -152,3 +152,6 @@ class AuthServiceTest {
         service.logout(first.refreshToken)
         val stored = refreshTokens.findByHash(AuthService.hash(first.refreshToken))
         assertFalse(stored!!.isUsable(clock.now))
+        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+    }
+}
