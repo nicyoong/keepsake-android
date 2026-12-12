@@ -88,3 +88,11 @@ class EntityControllerTest {
     fun archiveReturnsNoContent() {
         every { entities.archive(owner, id, any()) } returns true
         mvc.perform(delete("/api/v1/entities/$id").principal(principal()))
+            .andExpect(status().isNoContent)
+        verify { entities.archive(owner, id, any()) }
+    }
+
+    @Test
+    fun confidenceOutOfRangeIsRejected() {
+        mvc.perform(
+            post("/api/v1/entities")
