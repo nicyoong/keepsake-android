@@ -79,3 +79,11 @@ class AuthServiceTest {
         jwtSecret = "test-secret-that-is-long-enough-for-hs256",
         refreshTokenTtl = Duration.ofDays(30),
     )
+    private val service = AuthService(users, refreshTokens, encoder, FakeIssuer(), properties, clock)
+
+    @Test
+    fun registerStoresANormalizedEmailAndAHashedPassword() {
+        val result = service.register("  Ada@Example.com ", "correct horse 42", "Ada")
+        assertEquals("ada@example.com", result.user.normalizedEmail)
+        assertNotEquals("correct horse 42", result.user.passwordHash)
+        assertTrue(encoder.matches("correct horse 42", result.user.passwordHash))
