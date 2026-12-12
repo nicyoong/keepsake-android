@@ -28,6 +28,11 @@ interface TransactionDao {
     suspend fun runForString(block: suspend () -> String?): String? = block()
 }
 
+/** Public entry for another module that must commit local rows and sync state together. */
+suspend fun AppDatabase.inTransaction(block: suspend () -> Unit) {
+    transactionDao().run(block)
+}
+
 internal suspend fun AppDatabase.writeTransaction(block: suspend () -> Unit) {
     transactionDao().run(block)
 }
