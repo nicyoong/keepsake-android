@@ -71,3 +71,11 @@ class AccountControllerTest {
             patch("/api/v1/account")
                 .principal(principal())
                 .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"displayName":" "}""")
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun deactivateReturnsTheDeactivatedAccount() {
+        every { accounts.deactivate(user.id, any()) } returns user.copy(status = AccountStatus.DEACTIVATED)
+        mvc.perform(post("/api/v1/account/deactivate").principal(principal()))
