@@ -127,3 +127,18 @@ app.
 ## 9. Verification results
 
 Observed on this host with JDK 17:
+
+- Backend `./gradlew build`: PASS. Every module compiles, all unit tests pass and the
+  boot jar is built.
+- Backend embedded PostgreSQL integration test: PASS, 11 tests. It runs the real Flyway
+  migrations V1 to V6 and Hibernate validation, then covers binary upload, download,
+  replacement, version history, interrupted upload resume, part checksum rejection,
+  cross account access, byte range and storage usage.
+- Backend domain storage tests: PASS. State machine, object keys, content policy,
+  encryption round trip, wrong key, modified ciphertext, wrong associated data, filesystem
+  multipart, upload, resume, corruption, quota, download, range and expiry.
+- Android `:core:database:testDebugUnitTest`, `:features:sync:testDebugUnitTest`,
+  `:core:network:testDebugUnitTest`, `:app:testDebugUnitTest`: PASS.
+- Android `:app:assembleDebug`: PASS.
+- Room migration chain test: PASS for versions 1 to 14. The transfer DAO test opens the
+  version 14 schema in memory.

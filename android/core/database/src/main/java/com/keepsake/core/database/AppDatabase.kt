@@ -32,6 +32,8 @@ import androidx.room.TypeConverters
         SyncStateEntity::class,
         SyncConflictEntity::class,
         DeviceRegistrationEntity::class,
+        LocalTransferEntity::class,
+        TransferPartEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -66,10 +68,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun syncConflictDao(): SyncConflictDao
     abstract fun deviceRegistrationDao(): DeviceRegistrationDao
 
+    abstract fun localTransferDao(): LocalTransferDao
+
     companion object {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 13
+        const val VERSION = 14
     }
 }
