@@ -9,3 +9,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
+class AuthInterceptorTest {
+
+    private val server = MockWebServer()
+
+    @AfterEach
+    fun tearDown() {
+        server.shutdown()
+    }
