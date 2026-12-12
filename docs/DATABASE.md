@@ -352,3 +352,15 @@ row is deleted.
 | `storage_quota` | account limit, used bytes and reserved bytes |
 | `storage_reservation` | one quota reservation per upload session with state |
 
+Constraints and indexes:
+
+- `document_version` has a unique object key, a unique `(document_id, version_number)`,
+  a positive size check, a lowercase SHA-256 check and a state check.
+- `upload_session` has a unique object key, a state check, and a partial unique index on
+  `(owner_id, document_id, expected_sha256)` where the state is ACTIVE, so a retry can
+  return the same session.
+- `upload_part` has a unique `(session_id, part_number)` and a positive part number.
+- `storage_quota` forbids negative used or reserved bytes.
+- `storage_reservation` allows only RESERVED, CONSUMED or RELEASED.
+- Owner and state indexes serve quota and cleanup queries.
+- Quota mutations take a pessimistic row lock on `storage_quota`.

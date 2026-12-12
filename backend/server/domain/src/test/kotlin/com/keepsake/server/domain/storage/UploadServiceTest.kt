@@ -145,3 +145,24 @@ class UploadServiceTest {
 
     private fun create(bytes: ByteArray) = service.createSession(
         owner, documentId,
+        CreateUploadCommand("device-1", bytes.size.toLong(), sha256(bytes), "application/pdf", "lease.pdf"),
+    )
+
+    private fun uploadParts(session: UploadSession, bytes: ByteArray) {
+        for (number in 1..session.expectedParts) {
+            val slice = slice(session, bytes, number)
+            service.putPart(owner, session.id, number, sha256(slice), slice.inputStream())
+        }
+    }
+
+    private fun firstPart(session: UploadSession, bytes: ByteArray): Pair<String, ByteArray> {
+        val slice = slice(session, bytes, 1)
+        return sha256(slice) to slice
+    }
+
+    private fun slice(session: UploadSession, bytes: ByteArray, number: Int): ByteArray {
+        val start = (number - 1) * session.partSize
+        val end = minOf(bytes.size.toLong(), start + session.partSize)
+        return bytes.copyOfRange(start.toInt(), end.toInt())
+    }
+}

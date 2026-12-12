@@ -20,3 +20,38 @@ import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
+import org.springframework.stereotype.Component
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
+
+@Entity
+@Table(name = "stored_document")
+class StoredDocumentJpaEntity(
+    @Id @Column(name = "document_id") var documentId: UUID = UUID.randomUUID(),
+    @Column(name = "owner_id", nullable = false) var ownerId: UUID = UUID.randomUUID(),
+    @Column(name = "storage_state", nullable = false) var storageState: String = DocumentState.LOCAL_ONLY.name,
+    @Column(name = "current_version_id") var currentVersionId: UUID? = null,
+    @Column(name = "updated_at", nullable = false) var updatedAt: Instant = Instant.EPOCH,
+)
+
+@Entity
+@Table(name = "document_version")
+class DocumentVersionJpaEntity(
+    @Id var id: UUID = UUID.randomUUID(),
+    @Column(name = "document_id", nullable = false) var documentId: UUID = UUID.randomUUID(),
+    @Column(name = "owner_id", nullable = false) var ownerId: UUID = UUID.randomUUID(),
+    @Column(name = "version_number", nullable = false) var versionNumber: Int = 1,
+    @Column(name = "object_key", nullable = false) var objectKey: String = "",
+    @Column(name = "storage_provider", nullable = false) var storageProvider: String = "",
+    @Column(name = "original_filename", nullable = false) var originalFilename: String = "",
+    @Column(name = "mime_type", nullable = false) var mimeType: String = "",
+    @Column(name = "file_size", nullable = false) var fileSize: Long = 0,
+    @Column(nullable = false) var sha256: String = "",
+    @Column(name = "encryption_algorithm", nullable = false) var encryptionAlgorithm: String = "",
+    @Column(nullable = false) var state: String = DocumentState.AVAILABLE.name,
+    @Column(name = "device_id") var deviceId: String? = null,
+    @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
+    @Column(name = "deleted_at") var deletedAt: Instant? = null,
+)
