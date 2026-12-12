@@ -52,3 +52,11 @@ class DocumentControllerTest {
     @BeforeEach
     fun setUp() {
         mvc = TestMvc.build(DocumentController(documents))
+    }
+
+    private fun principal() = UsernamePasswordAuthenticationToken(owner.toString(), null)
+
+    @Test
+    fun createReturnsCreatedWithTheServerId() {
+        every { documents.create(owner, any(), any()) } returns document
+        mvc.perform(
