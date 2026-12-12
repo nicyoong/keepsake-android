@@ -133,3 +133,44 @@ class EventService(
                 throw BadRequestException("VALIDATION_FAILED", "A date-only event needs eventDate")
             }
             if (startAt != null || endAt != null) {
+                throw BadRequestException("VALIDATION_FAILED", "A date-only event must not have an instant")
+            }
+            return Shape(eventDate, null, null, null, true)
+        }
+        if (startAt == null) {
+            throw BadRequestException("VALIDATION_FAILED", "A timed event needs startAt")
+        }
+        val zone: String = if (timezone == null) {
+            "UTC"
+        } else {
+            try {
+                ZoneId.of(timezone).id
+            } catch (_: Exception) {
+                throw BadRequestException("VALIDATION_FAILED", "timezone is not a valid zone id")
+            }
+        }
+        if (endAt != null && !endAt.isAfter(startAt)) {
+            throw BadRequestException("VALIDATION_FAILED", "endAt must be after startAt")
+        }
+        return Shape(eventDate, startAt, endAt, zone, false)
+    }
+
+    private fun requireOwnedDocument(ownerId: UUID, documentId: UUID) {
+        documents.findById(ownerId, documentId)
+            ?: throw BadRequestException("VALIDATION_FAILED", "documentId does not name your document")
+    }
+
+    private fun requireText(value: String, field: String, max: Int): String {
+        val clean = value.trim()
+        if (clean.isEmpty()) throw BadRequestException("VALIDATION_FAILED", "$field must not be blank")
+        if (clean.length > max) {
+            throw BadRequestException("VALIDATION_FAILED", "$field must be at most $max characters")
+        }
+        return clean
+    }
+
+    private fun requirePage(page: Int, size: Int) {
+        if (page < 0) throw BadRequestException("VALIDATION_FAILED", "Page must not be negative")
+        if (size !in 1..100) throw BadRequestException("VALIDATION_FAILED", "Size must be between 1 and 100")
+    }
+}

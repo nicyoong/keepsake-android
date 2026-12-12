@@ -66,3 +66,12 @@ class AccountServiceTest {
 
     @Test
     fun deactivateIsIdempotentAndRevokesSessionsOnce() {
+        val repo = FakeUsers(user)
+        val tokens = FakeRefreshTokens()
+        val service = AccountService(repo, tokens)
+        val once = service.deactivate(user.id, now)
+        val twice = service.deactivate(user.id, now.plusSeconds(60))
+        assertTrue(!once.isActive)
+        assertEquals(once.version, twice.version)
+        assertEquals(AccountStatus.DEACTIVATED, repo.stored?.status)
+        assertEquals(listOf(user.id), tokens.revokedUsers)
