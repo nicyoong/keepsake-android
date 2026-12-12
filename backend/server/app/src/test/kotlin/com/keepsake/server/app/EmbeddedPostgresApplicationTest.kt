@@ -331,4 +331,20 @@ class EmbeddedPostgresApplicationTest {
         assertArrayEquals(bytes.copyOfRange(1, 4), response.body!!)
     }
 
+    private fun createDocument(token: String): String {
+        val created = post(
+            "/api/v1/documents",
+            """{"title":"Lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}""",
+            token,
+        )
+        assertEquals(HttpStatus.CREATED, created.statusCode)
+        return json(created.body!!)["id"].asText()
+    }
+
+    private fun pdf(lines: Int): ByteArray =
+        ("%PDF-1.7\n" + "content line\n".repeat(lines)).toByteArray()
+
+    private fun sha(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
 }

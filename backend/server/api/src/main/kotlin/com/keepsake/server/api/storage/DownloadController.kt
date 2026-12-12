@@ -23,3 +23,64 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+
+@RestController
+@RequestMapping("/api/v1")
+@Tag(name = "Document storage")
+class DownloadController(
+    private val downloads: DownloadService,
+    private val repository: StorageRepository,
+    private val policy: StoragePolicy,
+) {
+
+    @PostMapping("/documents/{documentId}/downloads")
+    fun create(
+        authentication: Authentication,
+        @PathVariable documentId: UUID,
+        @Valid @RequestBody(required = false) request: CreateDownloadRequest?,
+    ): ResponseEntity<DownloadTicketResponse> {
+        val session = downloads.createSession(
+            authentication.userId(), documentId, request?.versionId, request?.deviceId,
+        )
+        val plan = downloads.plan(authentication.userId(), session.id, null)
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+            DownloadTicketResponse(
+                session.id, session.documentId, session.versionId, session.expiresAt,
+                plan.version.fileSize, plan.version.sha256, plan.version.mimeType,
+                plan.version.originalFilename,
+            ),
+        )
+    }
+
+    @GetMapping("/downloads/{downloadId}")
+    fun download(
+        authentication: Authentication,
+        @PathVariable downloadId: UUID,
+        @RequestHeader(value = HttpHeaders.RANGE, required = false) range: String?,
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) {
+        val owner = authentication.userId()
+        val plan = downloads.plan(owner, downloadId, range)
+        response.status = if (plan.partial) HttpStatus.PARTIAL_CONTENT.value() else HttpStatus.OK.value()
+        response.contentType = plan.version.mimeType
+        response.setContentLengthLong(plan.contentLength)
+        response.setHeader(HttpHeaders.ACCEPT_RANGES, "bytes")
+        response.setHeader("X-Content-SHA256", plan.version.sha256)
+        response.setHeader(HttpHeaders.ETAG, "\"${plan.version.sha256}\"")
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store")
+        response.setHeader(
+            HttpHeaders.CONTENT_DISPOSITION,
+            "attachment; filename=\"${safeFilename(plan.version.originalFilename)}\"",
+        )
+        plan.range?.let {
+            response.setHeader(HttpHeaders.CONTENT_RANGE, "bytes ${it.start}-${it.end}/${plan.version.fileSize}")
+        }
+        downloads.stream(plan, response.outputStream)
+    }
+
+    @GetMapping("/storage/usage")
+    fun usage(authentication: Authentication): StorageUsageResponse {
+        val owner = authentication.userId()
+        val quota = repository.quota(owner, policy.maxQuotaBytes)
+        return StorageUsageResponse.from(

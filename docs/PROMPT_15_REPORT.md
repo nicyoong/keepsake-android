@@ -25,3 +25,12 @@ Metadata and bytes are separate. PostgreSQL owns document identity, version rows
 sessions, parts and quotas. A `StorageProvider` owns bytes. The domain layer has no
 vendor type. Object keys are generated on the server as
 `documents/{ownerId}/{documentId}/v{n}-{random}` and are never accepted from a client.
+
+The implemented provider is `FileSystemStorageProvider`. It stages multipart parts under
+`.uploads`, assembles them on completion, supports offset and length reads, and rejects a
+key that resolves outside its root. It is durable and is used by the integration test.
+
+The S3 compatible provider requested by the milestone is not implemented. The provider
+interface has every operation an S3 provider needs, but no AWS or MinIO dependency, no
+bucket configuration and no MinIO integration test exist in this branch. This is the
+largest gap in the milestone.
