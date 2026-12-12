@@ -133,3 +133,48 @@ uploaded in this milestone.
 `kind` uses the Android names: `PERSON`, `ORG`, `DATE`, `AMOUNT`, `LOCATION`, `PRODUCT`,
 `EVENT`, `ASSET`, `FINANCIAL_ACCOUNT`, `CUSTOM`, `GENERIC`. The pair of kind and
 normalized name is unique for the account. The normalized name is derived on the server
+and is not part of a response.
+
+## 6. Events
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| POST | `/events` | 201 | create an event |
+| GET | `/events?page=&size=` | 200 | list events |
+| GET | `/events/{id}` | 200 | read one event |
+| PATCH | `/events/{id}` | 200 | change an event |
+| DELETE | `/events/{id}` | 204 | soft delete |
+
+A date-only event sends `eventDate` and `allDay: true` with no instant. A timed event
+sends `startAt`, a valid `timezone`, `allDay: false` and optionally `endAt`. A request
+that mixes the two shapes is rejected with 400. The server never converts a date-only
+value to a UTC midnight instant.
+
+## 7. Relationships
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| POST | `/relationships` | 201 | create a directed edge |
+| GET | `/relationships?page=&size=` | 200 | list edges |
+| GET | `/relationships/{id}` | 200 | read one edge |
+| DELETE | `/relationships/{id}` | 204 | delete an edge |
+
+    {
+      "sourceType": "DOCUMENT",
+      "sourceId": "0f5c...",
+      "targetType": "ENTITY",
+      "targetId": "9a12...",
+      "relationshipType": "REFERENCES",
+      "confidence": 0.8,
+      "documentId": "0f5c..."
+    }
+
+`sourceType` and `targetType` are `DOCUMENT`, `ENTITY` or `EVENT`. The relationship type
+uses the Android names, for example `OWNED_BY`, `ISSUED_BY`, `REFERENCES`,
+`RELATED_TO`, `COVERED_BY`. Direction is always stored. Both endpoints must belong to
+the caller; a self link is rejected.
+
+## 8. Health and OpenAPI
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|

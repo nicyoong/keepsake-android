@@ -28,3 +28,11 @@ class AuthRateLimiterTest {
         assertTrue(limiter.tryAcquire("other-ip"))
         clock.now = clock.now.plus(Duration.ofSeconds(61))
         assertTrue(limiter.tryAcquire("ip"))
+    }
+
+    @Test
+    fun thePasswordEncoderIsArgon2() {
+        val encoder = SecurityConfig().passwordEncoder()
+        assertTrue(encoder is org.springframework.security.crypto.argon2.Argon2PasswordEncoder)
+    }
+}
