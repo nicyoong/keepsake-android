@@ -88,3 +88,11 @@ class RelationshipControllerTest {
             .andExpect(status().isForbidden)
             .andExpect(jsonPath("$.code").value("RELATIONSHIP_ENDPOINT_NOT_OWNED"))
     }
+
+    @Test
+    fun missingRequiredEndpointIsAValidationFailure() {
+        mvc.perform(
+            post("/api/v1/relationships")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"sourceType":"DOCUMENT","relationshipType":"REFERENCES"}""")
