@@ -22,3 +22,11 @@ class DocumentServiceTest {
             rows[id]?.takeIf { it.ownerId == ownerId && it.deletedAt == null }
 
         override fun findByClientId(ownerId: UUID, clientId: String): DocumentMetadata? =
+            rows.values.firstOrNull { it.ownerId == ownerId && it.clientId == clientId && it.deletedAt == null }
+
+        override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<DocumentMetadata> {
+            val all = rows.values.filter { it.ownerId == ownerId && it.deletedAt == null }
+            return PageResult(all.drop(page * size).take(size), page, size, all.size.toLong())
+        }
+
+        override fun save(document: DocumentMetadata): DocumentMetadata {

@@ -88,3 +88,6 @@ class RelationshipService(
                 "RELATIONSHIP_ENDPOINT_NOT_OWNED",
                 "Both relationship endpoints must be records you own",
             )
+        }
+    }
+}
