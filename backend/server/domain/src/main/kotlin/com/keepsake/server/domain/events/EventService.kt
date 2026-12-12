@@ -43,3 +43,48 @@ class EventService(
             allDay = command.allDay,
             eventDate = command.eventDate,
             startAt = command.startAt,
+            endAt = command.endAt,
+            timezone = command.timezone,
+        )
+        val documentId = command.documentId?.also { requireOwnedDocument(ownerId, it) }
+        val event = EventRecord(
+            id = UUID.randomUUID(),
+            ownerId = ownerId,
+            documentId = documentId,
+            title = requireText(command.title, "title", 300),
+            description = command.description?.trim()?.takeIf { it.isNotEmpty() },
+            category = command.category,
+            eventDate = shape.eventDate,
+            startAt = shape.startAt,
+            endAt = shape.endAt,
+            timezone = shape.timezone,
+            allDay = shape.allDay,
+            createdAt = now,
+            updatedAt = now,
+        )
+        return events.save(event)
+    }
+
+    fun get(ownerId: UUID, id: UUID): EventRecord =
+        events.findById(ownerId, id) ?: throw NotFoundException("EVENT_NOT_FOUND", "Event not found")
+
+    fun list(ownerId: UUID, page: Int, size: Int): PageResult<EventRecord> {
+        requirePage(page, size)
+        return events.findAll(ownerId, page, size)
+    }
+
+    fun update(
+        ownerId: UUID,
+        id: UUID,
+        command: UpdateEventCommand,
+        now: Instant = Instant.now(),
+    ): EventRecord {
+        val current = get(ownerId, id)
+        val shape = validateShape(
+            allDay = command.allDay ?: current.allDay,
+            eventDate = command.eventDate ?: current.eventDate,
+            startAt = command.startAt ?: current.startAt,
+            endAt = command.endAt ?: current.endAt,
+            timezone = command.timezone ?: current.timezone,
+        )
+        val documentId = command.documentId?.also { requireOwnedDocument(ownerId, it) } ?: current.documentId

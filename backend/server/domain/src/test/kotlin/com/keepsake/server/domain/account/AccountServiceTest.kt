@@ -50,3 +50,11 @@ class AccountServiceTest {
         assertEquals("ada@example.com", service.profile(user.id).normalizedEmail)
     }
 
+    @Test
+    fun updateTrimsTheDisplayNameAndBumpsTheVersion() {
+        val service = AccountService(FakeUsers(user), FakeRefreshTokens())
+        val updated = service.updateProfile(user.id, "  Ada Lovelace  ", now)
+        assertEquals("Ada Lovelace", updated.displayName)
+        assertEquals(1, updated.version)
+    }
+
