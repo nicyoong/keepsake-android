@@ -65,3 +65,11 @@ class EventControllerTest {
         )
             .andExpect(status().isCreated)
             .andExpect(jsonPath("$.eventDate").value("2026-03-01"))
+            .andExpect(jsonPath("$.startAt").value(org.hamcrest.Matchers.nullValue()))
+    }
+
+    @Test
+    fun mixedDateAndInstantIsRejectedByTheService() {
+        every { events.create(owner, any(), any()) } throws
+            BadRequestException("VALIDATION_FAILED", "A date-only event must not have an instant")
+        mvc.perform(
