@@ -88,3 +88,48 @@ more manual mapping (accepted for a small schema).
 **Decision.** On-device search = **Room + SQLite FTS5**; vector search via a binary
 BLOB sidecar keyed by chunk id.
 
+**Context.** Fully offline (ADR-003), Android-native; FTS5 is built into SQLite and
+performant; no external service.
+
+**Consequences.** Strong offline search; vectors need no extra service. Migration burden
+managed by Room; FTS index kept in sync with chunks.
+
+**Status.** Accepted.
+
+---
+
+## ADR-006 — On-device small model + optional server vectors
+
+**Decision.** Default **on-device** small embedding model (content never leaves device);
+server pgvector vectors are **opt-in** for cross-device semantic search.
+
+**Context.** Privacy (no third-party LLM by default) + offline; cross-device semantic
+search is a value-add, not a core requirement.
+
+**Consequences.** Device must ship the model (size/battery budget → tuned in M18); server
+pgvector only when opted in. Chunks can be `extracted` without `embedded` (graceful
+degradation).
+
+**Status.** Accepted.
+
+---
+
+## ADR-007 — Evidence-only answers (hard grounding)
+
+**Decision.** The answer engine asserts **only** claims with a resolved `Citation`
+(document, chunk, span); it never fabricates.
+
+**Context.** "Evidence-based AI" is a hard constraint (PRD §3 job 6, §8).
+
+**Consequences.** Trust + auditability (FR-ANS-*); blocks prompt-injection from creating
+fake evidence (T8); "no evidence" is a first-class answer.
+
+**Status.** Accepted.
+
+---
+
+## ADR-008 — Op-based E2E sync with vector clocks
+
+**Decision.** Sync uses an **op log** (put/delete/patch) with **vector clocks**; conflicts
+are **user-resolved**, not auto-merged; delivery is at-least-once, idempotent.
+
