@@ -136,6 +136,9 @@ interface DocumentDao {
         updatedAt: Long,
         syncStatus: String,
     ): Int
+
+    @Query("UPDATE documents SET syncId = :syncId WHERE id = :id")
+    suspend fun setSyncId(id: String, syncId: String): Int
 }
 
 @Dao
