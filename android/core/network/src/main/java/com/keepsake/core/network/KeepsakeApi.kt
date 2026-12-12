@@ -77,6 +77,27 @@ interface KeepsakeApi {
     @DELETE("api/v1/events/{id}")
     suspend fun deleteEvent(@Path("id") id: String)
 
+    @POST("api/v1/sync/push")
+    suspend fun push(@Body body: SyncPushRequestDto): SyncPushResponseDto
+
+    @GET("api/v1/sync/pull")
+    suspend fun pull(
+        @Query("cursor") cursor: String?,
+        @Query("limit") limit: Int,
+    ): SyncPullResponseDto
+
+    @GET("api/v1/sync/status")
+    suspend fun syncStatus(): SyncStatusDto
+
+    @POST("api/v1/devices")
+    suspend fun registerDevice(@Body body: RegisterDeviceRequestDto): DeviceDto
+
+    @GET("api/v1/devices")
+    suspend fun devices(): List<DeviceDto>
+
+    @DELETE("api/v1/devices/{deviceId}")
+    suspend fun deactivateDevice(@Path("deviceId") deviceId: String)
+
     @GET("api/v1/relationships")
     suspend fun relationships(
         @Query("page") page: Int,
