@@ -118,3 +118,12 @@ verification deletes the temporary file and never writes the final path.
 `TransferWorker` uses a connected network constraint and exponential backoff.
 `TransferScheduler` keeps one unique one time job and one unique periodic job. The
 application registers the periodic job at startup.
+
+There is no transfer user interface. Progress, pending and failed state, cloud
+availability, retry, cancel, storage usage and version history are not shown on screen.
+The engine and persistence exist, but the user cannot see or start a transfer from the
+app.
+
+## 9. Verification results
+
+Observed on this host with JDK 17:

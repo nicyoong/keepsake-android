@@ -112,3 +112,4 @@ interface LocalTransferDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPart(part: TransferPartEntity)
+}

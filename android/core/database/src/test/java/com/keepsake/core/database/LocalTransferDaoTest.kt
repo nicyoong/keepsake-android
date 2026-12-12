@@ -60,3 +60,25 @@ internal class LocalTransferDaoTest {
     @Test
     fun `a failed attempt records its category and attempt count`() = runTest {
         transfers.upsert(transfer("t1", "d1", "UPLOAD", "PENDING", 1_000L))
+        transfers.updateState("t1", "PENDING", "NETWORK", 2_000L, attempts = 1)
+
+        val stored = transfers.byId("t1")!!
+        assertEquals("NETWORK", stored.lastError)
+        assertEquals(1, stored.attemptCount)
+        assertEquals(2_000L, stored.updatedAt)
+    }
+
+    private fun transfer(
+        id: String,
+        documentId: String,
+        direction: String,
+        state: String,
+        createdAt: Long,
+    ) = LocalTransferEntity(
+        id = id, documentId = documentId, direction = direction, state = state,
+        remoteDocumentId = "remote-$documentId", versionNumber = null, sessionId = null,
+        filename = "lease.pdf", mimeType = "application/pdf", expectedSize = 4_000,
+        sha256 = "a".repeat(64), partSize = 0, expectedParts = 0, bytesTransferred = 0,
+        attemptCount = 0, lastError = null, createdAt = createdAt, updatedAt = createdAt,
+    )
+}
