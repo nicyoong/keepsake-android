@@ -347,4 +347,26 @@ class EmbeddedPostgresApplicationTest {
     private fun sha(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
+    private fun startUpload(token: String, documentId: String, bytes: ByteArray): JsonNode {
+        val created = post(
+            "/api/v1/documents/$documentId/uploads",
+            """{"expectedSize":${bytes.size},"sha256":"${sha(bytes)}","mimeType":"application/pdf","originalFilename":"lease.pdf"}""",
+            token,
+        )
+        assertEquals(HttpStatus.CREATED, created.statusCode)
+        return json(created.body!!)
+    }
+
+    private fun upload(token: String, documentId: String, bytes: ByteArray): JsonNode {
+        val session = startUpload(token, documentId, bytes)
+        val uploadId = session["uploadId"].asText()
+        val partSize = session["partSize"].asInt()
+        for (number in 1..session["expectedParts"].asInt()) {
+            val start = (number - 1) * partSize
+            val slice = bytes.copyOfRange(start, minOf(bytes.size, start + partSize))
+            val response = putPart(token, uploadId, number, slice, sha(slice))
+            assertEquals(HttpStatus.OK, response.statusCode, response.body)
+        }
+        val completed = postEmpty(token, "/api/v1/uploads/$uploadId/complete")
+        assertEquals(HttpStatus.OK, completed.statusCode, completed.body)
 }

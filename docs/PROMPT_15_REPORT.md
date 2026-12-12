@@ -34,3 +34,16 @@ The S3 compatible provider requested by the milestone is not implemented. The pr
 interface has every operation an S3 provider needs, but no AWS or MinIO dependency, no
 bucket configuration and no MinIO integration test exist in this branch. This is the
 largest gap in the milestone.
+
+## 3. Upload protocol
+
+1. Create a session with expected size, SHA-256, MIME type, filename and optional device.
+2. The server validates ownership, the MIME allow list, the filename, the size, the part
+   count and the quota, then starts a multipart upload.
+3. Parts are sent as raw bytes with `X-Part-SHA256`. The server checks part size, part
+   number and checksum, then encrypts and stores the part.
+4. A repeated identical part is idempotent. A different body for the same part number is
+   a conflict.
+5. Completion requires every part in order and the exact total size.
+6. The object is completed, read back, decrypted part by part, authenticated with GCM,
+   digested with SHA-256 and checked for a leading file signature.

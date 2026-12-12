@@ -84,3 +84,14 @@ class DownloadController(
         val owner = authentication.userId()
         val quota = repository.quota(owner, policy.maxQuotaBytes)
         return StorageUsageResponse.from(
+            StorageUsage(quota.maxBytes, quota.usedBytes, quota.reservedBytes, quota.availableBytes),
+        )
+    }
+
+    private fun safeFilename(name: String): String =
+        name.replace("\"", "").replace("\\", "").replace("\r", "").replace("\n", "")
+
+    companion object {
+        val JSON: MediaType = MediaType.APPLICATION_JSON
+    }
+}

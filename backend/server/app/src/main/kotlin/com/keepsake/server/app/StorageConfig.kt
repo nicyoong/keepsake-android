@@ -1,0 +1,22 @@
+package com.keepsake.server.app
+
+import com.keepsake.server.domain.documents.DocumentRepository
+import com.keepsake.server.domain.storage.BinaryVersionPublished
+import com.keepsake.server.domain.storage.DownloadService
+import com.keepsake.server.domain.storage.FileSystemStorageProvider
+import com.keepsake.server.domain.storage.StorageEncryption
+import com.keepsake.server.domain.storage.StorageMaintenance
+import com.keepsake.server.domain.storage.StoragePolicy
+import com.keepsake.server.domain.storage.StorageProvider
+import com.keepsake.server.domain.storage.StorageRepository
+import com.keepsake.server.domain.storage.StorageTransactions
+import com.keepsake.server.domain.storage.UploadService
+import com.keepsake.server.domain.sync.SyncChangeType
+import com.keepsake.server.domain.sync.SyncResourceType
+import com.keepsake.server.domain.sync.SyncStore
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.nio.file.Path
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.annotation.Bean
