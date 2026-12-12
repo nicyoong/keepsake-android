@@ -80,3 +80,11 @@ class EntityControllerTest {
     @Test
     fun anotherAccountsEntityIsNotFound() {
         every { entities.get(owner, id) } throws NotFoundException("ENTITY_NOT_FOUND", "Entity not found")
+        mvc.perform(get("/api/v1/entities/$id").principal(principal()))
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun archiveReturnsNoContent() {
+        every { entities.archive(owner, id, any()) } returns true
+        mvc.perform(delete("/api/v1/entities/$id").principal(principal()))
