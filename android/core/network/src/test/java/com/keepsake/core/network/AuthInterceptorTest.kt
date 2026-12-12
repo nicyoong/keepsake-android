@@ -34,3 +34,11 @@ class AuthInterceptorTest {
         }
         assertEquals("Bearer access-token", server.takeRequest().getHeader("Authorization"))
     }
+
+    @Test
+    fun sendsNoAuthorizationHeaderWithoutAToken() {
+        callWith(InMemoryTokenStore()).use { response ->
+            assertEquals(200, response.code)
+        }
+        assertNull(server.takeRequest().getHeader("Authorization"))
+    }
