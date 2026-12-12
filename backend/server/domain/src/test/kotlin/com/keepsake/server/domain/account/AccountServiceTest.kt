@@ -58,3 +58,11 @@ class AccountServiceTest {
         assertEquals(1, updated.version)
     }
 
+    @Test
+    fun blankDisplayNameIsRejected() {
+        val service = AccountService(FakeUsers(user), FakeRefreshTokens())
+        assertThrows(BadRequestException::class.java) { service.updateProfile(user.id, "   ", now) }
+    }
+
+    @Test
+    fun deactivateIsIdempotentAndRevokesSessionsOnce() {

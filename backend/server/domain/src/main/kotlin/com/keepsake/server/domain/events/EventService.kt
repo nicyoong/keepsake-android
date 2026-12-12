@@ -88,3 +88,48 @@ class EventService(
             timezone = command.timezone ?: current.timezone,
         )
         val documentId = command.documentId?.also { requireOwnedDocument(ownerId, it) } ?: current.documentId
+        val updated = current.copy(
+            title = command.title?.let { requireText(it, "title", 300) } ?: current.title,
+            description = command.description?.trim()?.takeIf { it.isNotEmpty() } ?: current.description,
+            category = command.category ?: current.category,
+            eventDate = shape.eventDate,
+            startAt = shape.startAt,
+            endAt = shape.endAt,
+            timezone = shape.timezone,
+            allDay = shape.allDay,
+            documentId = documentId,
+            updatedAt = now,
+            version = current.version + 1,
+        )
+        return events.save(updated)
+    }
+
+    fun delete(ownerId: UUID, id: UUID, now: Instant = Instant.now()): Boolean {
+        get(ownerId, id)
+        return events.softDelete(ownerId, id, now)
+    }
+
+    private data class Shape(
+        val eventDate: LocalDate?,
+        val startAt: Instant?,
+        val endAt: Instant?,
+        val timezone: String?,
+        val allDay: Boolean,
+    )
+
+    /**
+     * A date-only event keeps a civil date and no instant. A timed event keeps an
+     * instant and a valid zone. Mixing the two shapes is rejected instead of guessed.
+     */
+    private fun validateShape(
+        allDay: Boolean,
+        eventDate: LocalDate?,
+        startAt: Instant?,
+        endAt: Instant?,
+        timezone: String?,
+    ): Shape {
+        if (allDay) {
+            if (eventDate == null) {
+                throw BadRequestException("VALIDATION_FAILED", "A date-only event needs eventDate")
+            }
+            if (startAt != null || endAt != null) {
