@@ -25,6 +25,8 @@ dependencies {
     api(project(":domain"))
     api(libs.androidx.lifecycle.viewmodel.compose)
     api(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     ksp(libs.hilt.compiler)
     implementation(project(":core:database"))
     implementation(project(":core:network"))

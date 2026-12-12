@@ -18,6 +18,9 @@ data object SearchRoute
 data class TimelineRoute(val openEventId: String? = null)
 
 @Serializable
+data object SyncRoute
+
+@Serializable
 data object AssistantRoute
 
 /** The relationship explorer, rooted at one document or one entity. */

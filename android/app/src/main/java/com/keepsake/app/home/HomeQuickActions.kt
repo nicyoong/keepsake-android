@@ -16,6 +16,7 @@ import com.keepsake.core.ui.KeepsakeIcons
 fun HomeQuickActions(
     onSearch: () -> Unit,
     onImport: () -> Unit = {},
+    onSync: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -41,6 +42,13 @@ fun HomeQuickActions(
             title = "Search",
             enabled = true,
             onClick = onSearch,
+            modifier = Modifier.weight(1f),
+        )
+        QuickActionTile(
+            icon = KeepsakeIcons.Library,
+            title = "Sync",
+            enabled = true,
+            onClick = onSync,
             modifier = Modifier.weight(1f),
         )
     }

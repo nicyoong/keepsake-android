@@ -18,6 +18,7 @@ import com.keepsake.feature.library.LibraryEntry
 import com.keepsake.feature.library.detail.DocumentDetailEntry
 import com.keepsake.app.screens.AssistantScreen
 import com.keepsake.feature.search.SearchEntry
+import com.keepsake.feature.sync.SyncScreen
 import com.keepsake.feature.timeline.TimelineEntry
 
 /** Main navigation host. Each tab keeps and restores its own saved state. */
@@ -75,6 +76,7 @@ fun KeepsakeNavHost(
                 HomeEntry(
                     onSearch = { navController.navigateToTopLevel(TopDestination.Search) },
                     onImport = { navController.navigate(LibraryRoute(openImport = true)) },
+                    onSync = { navController.navigate(SyncRoute) },
                 )
             }
             composable<LibraryRoute> { entry ->
@@ -111,6 +113,7 @@ fun KeepsakeNavHost(
                 }
             }
             composable<AssistantRoute> { AssistantScreen() }
+            composable<SyncRoute> { SyncScreen() }
         }
     }
 }
