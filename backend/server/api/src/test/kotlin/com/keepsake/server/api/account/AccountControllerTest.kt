@@ -55,3 +55,11 @@ class AccountControllerTest {
     @Test
     fun updateUsesTheTokenOwnerNotARequestedId() {
         every { accounts.updateProfile(user.id, "Ada Lovelace", any()) } returns user.copy(displayName = "Ada Lovelace")
+        mvc.perform(
+            patch("/api/v1/account")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"displayName":"Ada Lovelace"}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.displayName").value("Ada Lovelace"))
