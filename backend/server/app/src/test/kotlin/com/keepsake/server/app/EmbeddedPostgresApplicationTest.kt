@@ -20,3 +20,11 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 
+/**
+ * Boots the real application on an embedded PostgreSQL server. Flyway runs the real
+ * migration and Hibernate validates the mappings, so this test needs no Docker.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@SpringBootTest(
+    classes = [KeepsakeServerApplication::class],
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
