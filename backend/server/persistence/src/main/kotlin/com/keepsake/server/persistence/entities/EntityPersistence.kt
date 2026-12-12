@@ -88,3 +88,16 @@ private fun EntityJpaEntity.toDomain() = EntityRecord(
     version = version,
 )
 
+private fun EntityRecord.toEntity() = EntityJpaEntity(
+    id = id,
+    ownerId = ownerId,
+    kind = kind.name,
+    canonicalName = canonicalName,
+    normalizedName = normalizedName,
+    aliases = aliases.toList(),
+    confidence = confidence,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt,
+    version = version,
+)
