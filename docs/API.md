@@ -244,3 +244,18 @@ The response contains `uploadId`, `partSize`, `expectedParts`, `uploadedBytes`,
 `nextPartNumber`, `expiresAt` and the stored part list. A repeated create with the same
 document, size and checksum returns the active session, so a retry is safe.
 
+A part request body is the raw part bytes, not JSON or multipart form data. The required
+header `X-Part-SHA256` is the lowercase SHA-256 of those bytes. A repeated identical part
+returns `alreadyStored: true`. A different body for an existing part number returns 409
+`PART_ALREADY_EXISTS`.
+
+Complete returns the new version id, version number, state, file size, checksum, MIME
+type, original filename and encryption algorithm. It returns 400 `UPLOAD_INCOMPLETE` when
+a part is missing, 409 `UPLOAD_EXPIRED` when the session ended and 409 `QUOTA_EXCEEDED`
+when the reservation could not be made.
+
+The download response carries `Content-Length`, `Content-Type`, `Accept-Ranges`,
+`ETag`, `X-Content-SHA256` and a sanitized `Content-Disposition`. A `Range: bytes=a-b`
+request returns 206 with `Content-Range`. Download ids expire after five minutes by
+default and are never public object URLs.
+

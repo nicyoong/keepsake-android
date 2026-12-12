@@ -84,3 +84,15 @@ class DownloadServiceTest {
 
     @Test
     fun anExpiredDownloadSessionIsRejected() {
+        val session = downloads.createSession(owner, documentId, null, null)
+        clock.advance(600)
+        assertThrows(ConflictException::class.java) {
+            downloads.write(owner, session.id, null, ByteArrayOutputStream())
+        }
+    }
+
+    @Test
+    fun aDocumentWithoutABinaryCannotBeDownloaded() {
+        assertThrows(NotFoundException::class.java) {
+            downloads.createSession(owner, UUID.randomUUID(), null, null)
+        }

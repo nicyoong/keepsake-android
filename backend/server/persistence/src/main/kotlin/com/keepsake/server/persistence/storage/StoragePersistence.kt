@@ -260,3 +260,55 @@ class JpaStorageRepository(
         reservation.updatedAt = now
         reservations.save(reservation)
     }
+
+    @Transactional
+    override fun release(ownerId: UUID, sessionId: UUID, bytes: Long, now: Instant) {
+        val reservation = reservations.findById(sessionId).orElse(null) ?: return
+        if (reservation.state != "RESERVED") return
+        val quota = lockOrCreateQuota(ownerId, bytes, now)
+        quota.reservedBytes = (quota.reservedBytes - reservation.bytes).coerceAtLeast(0)
+        quota.updatedAt = now
+        quotas.save(quota)
+        reservation.state = "RELEASED"
+        reservation.updatedAt = now
+        reservations.save(reservation)
+    }
+
+    @Transactional
+    override fun quota(ownerId: UUID, maxBytes: Long): StorageQuota =
+        lockOrCreateQuota(ownerId, maxBytes, Instant.now()).toDomain()
+
+    override fun saveDownloadSession(session: DownloadSession) {
+        downloads.save(session.toEntity())
+    }
+
+    override fun downloadSession(ownerId: UUID, sessionId: UUID) =
+        downloads.findByIdAndOwnerId(sessionId, ownerId)?.toDomain()
+
+    @Transactional
+    override fun deleteDownloadSessionsBefore(now: Instant): Int =
+        downloads.deleteByExpiresAtBefore(now).toInt()
+
+    override fun sessionsInState(state: UploadState) = uploads.findAllByState(state.name).map { it.toDomain() }
+
+    private fun lockOrCreateQuota(ownerId: UUID, maxBytes: Long, now: Instant): StorageQuotaJpaEntity =
+        quotas.lockByOwnerId(ownerId)
+            ?: quotas.save(StorageQuotaJpaEntity(ownerId, maxBytes.coerceAtLeast(1), 0, 0, now))
+}
+
+private fun DocumentVersionJpaEntity.toDomain() = DocumentVersion(
+    id, documentId, ownerId, versionNumber, objectKey, storageProvider, originalFilename,
+    mimeType, fileSize, sha256, encryptionAlgorithm, DocumentState.valueOf(state), deviceId,
+    createdAt, deletedAt,
+)
+
+private fun DocumentVersion.toEntity() = DocumentVersionJpaEntity(
+    id, documentId, ownerId, versionNumber, objectKey, storageProvider, originalFilename,
+    mimeType, fileSize, sha256, encryptionAlgorithm, state.name, deviceId, createdAt, deletedAt,
+)
+
+private fun UploadSessionJpaEntity.toDomain() = UploadSession(
+    id, documentId, ownerId, deviceId, expectedSize, expectedSha256, mimeType, originalFilename,
+    partSize, expectedParts, UploadState.valueOf(state), objectKey, providerUploadId,
+    storageProvider, encryptionAlgorithm, createdAt, updatedAt, expiresAt, completedVersionId,
+)
