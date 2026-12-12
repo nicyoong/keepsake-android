@@ -33,3 +33,11 @@ class EventControllerTest {
     private val now = Instant.parse("2026-01-01T10:00:00Z")
     private val dateOnly = EventRecord(
         id = id,
+        ownerId = owner,
+        documentId = null,
+        title = "Policy renewal",
+        description = null,
+        category = EventCategory.POLICY_RENEWAL,
+        eventDate = LocalDate.of(2026, 3, 1),
+        startAt = null,
+        endAt = null,

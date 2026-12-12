@@ -43,3 +43,48 @@ data class UpdateDocumentRequest(
     @field:Size(max = 150) val mimeType: String? = null,
     @field:PositiveOrZero val fileSize: Long? = null,
     val documentType: DocumentType? = null,
+    val creationDate: LocalDate? = null,
+    val lastModifiedAt: Instant? = null,
+    val processingStatus: ProcessingStatus? = null,
+    @field:Size(max = 32) val tags: List<@Size(max = 50) String>? = null,
+) {
+    fun toCommand() = UpdateDocumentCommand(
+        title = title,
+        originalFilename = originalFilename,
+        mimeType = mimeType,
+        fileSize = fileSize,
+        documentType = documentType,
+        creationDate = creationDate,
+        lastModifiedAt = lastModifiedAt,
+        processingStatus = processingStatus,
+        tags = tags,
+    )
+}
+
+/**
+ * Server managed fields ([processingStatus], timestamps, version) are separate from the
+ * client supplied metadata. The server identity is [id]; [clientId] keeps the Android id.
+ */
+data class DocumentResponse(
+    val id: UUID,
+    val clientId: String?,
+    val title: String,
+    val originalFilename: String,
+    val mimeType: String,
+    val fileSize: Long?,
+    val documentType: DocumentType,
+    val creationDate: LocalDate?,
+    val lastModifiedAt: Instant?,
+    val processingStatus: ProcessingStatus,
+    val tags: List<String>,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val version: Long,
+) {
+    companion object {
+        fun from(document: DocumentMetadata) = DocumentResponse(
+            id = document.id,
+            clientId = document.clientId,
+            title = document.title,
+            originalFilename = document.originalFilename,
+            mimeType = document.mimeType,
