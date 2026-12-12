@@ -118,3 +118,11 @@ class RelationshipServiceTest {
         val svc = RelationshipService(
             FakeRelationships(),
             FakeDocuments(mapOf(foreignDocument to stranger)),
+            FakeEntities(emptyMap()),
+            FakeEvents(emptyMap()),
+        )
+        val error = assertThrows(ForbiddenException::class.java) {
+            svc.create(
+                owner,
+                CreateRelationshipCommand(
+                    NodeType.DOCUMENT, foreignDocument, NodeType.ENTITY, entityId,

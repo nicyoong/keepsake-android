@@ -133,3 +133,31 @@ migrations    →  Flyway runs on startup (guarded, single-node)
 ## 9. Testing seams (links to `10-testing-strategy.md`)
 
 - `:server:domain` + `:server:common`: pure JVM, JUnit 5 + MockK.
+- `:server:ingest`: parse/extract/chunk unit tests on fixture documents.
+- `:server:persistence`: Testcontainers Postgres+pgvector; Flyway migrations run in-test.
+- `:server:api`: MockMvc / WebTestClient against real controllers + stub domain.
+
+## 10. As built (Prompt 13)
+
+The foundation is implemented and documented in more detail in
+`docs/BACKEND_ARCHITECTURE.md`, `docs/API.md` and `docs/SECURITY.md`.
+
+Decisions taken while building:
+
+- **Spring Boot 3.4.1, not 4.x.** Spring Boot 4 was not stable with the selected
+  Spring Security, springdoc and Kotlin ecosystem at implementation time. The project
+  stays on the latest stable 3.4 release. Java source and bytecode target 17 because
+  the development host runs JDK 17; the Docker image uses Java 21 LTS for runtime.
+- **Spring Data JPA for all current tables.** ADR-004 reserved JPA for `User` and
+  `Vault` and preferred Spring Data JDBC for the rest. The first schema is small and
+  the entity graph is simple, so one mapping technology is less code. Flyway still
+  owns the schema and Hibernate only validates it. A later milestone can move a hot
+  read to JDBC without changing the domain interface.
+- **No pgvector use yet.** The extension is available in the development image but no
+  vector column is created, because ingestion and embeddings are later milestones.
+- **Feature packages inside technical modules.** `identity`, `accounts`, `documents`,
+  `metadata`, `entities`, `events` and `relationships` are packages, not extra Gradle
+  modules. This keeps the module count small and the dependency rule enforceable.
+- **Self contained tokens.** The initial account system issues its own JWTs and
+  rotating opaque refresh tokens. The migration path to OIDC is documented in
+  `docs/SECURITY.md`.
