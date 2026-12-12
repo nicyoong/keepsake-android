@@ -156,3 +156,11 @@ class EventServiceTest {
         val strangerDocument = UUID.randomUUID()
         val eventService = EventService(FakeEvents(), FakeDocuments(UUID.randomUUID(), strangerDocument))
         assertThrows(BadRequestException::class.java) {
+            eventService.create(
+                owner,
+                CreateEventCommand(
+                    "Event", null, EventCategory.CUSTOM,
+                    LocalDate.of(2026, 3, 1), null, null, null, true, strangerDocument,
+                ),
+                now,
+            )
