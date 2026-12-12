@@ -87,3 +87,12 @@ class EntityServiceTest {
     fun updateToAnExistingNameConflicts() {
         val service = EntityService(FakeEntities())
         service.create(owner, command("Acme"), now)
+        val second = service.create(owner, command("Beta"), now)
+        assertThrows(ConflictException::class.java) {
+            service.update(owner, second.id, UpdateEntityCommand(null, "acme", null, null), now)
+        }
+    }
+
+    @Test
+    fun invalidConfidenceAndBlankNameAreRejected() {
+        val service = EntityService(FakeEntities())
