@@ -22,4 +22,12 @@ class SyncSchemaTest {
         assertTrue(sql.contains("CREATE TABLE processed_operations"))
         assertTrue(sql.contains("PRIMARY KEY (account_id, operation_id)"))
     }
+
+    @Test
+    fun theChangeLogIsOrderedByASequencePerAccount() {
+        val sql = sql("V3__change_log.sql")
+        assertTrue(sql.contains("CREATE TABLE change_log"))
+        assertTrue(sql.contains("sequence          BIGSERIAL PRIMARY KEY"))
+        assertTrue(sql.contains("idx_change_log_owner_sequence"))
+    }
 }
