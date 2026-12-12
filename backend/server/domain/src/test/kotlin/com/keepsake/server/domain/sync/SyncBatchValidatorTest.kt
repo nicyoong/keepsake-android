@@ -41,5 +41,9 @@ class SyncBatchValidatorTest {
         assertEquals("baseVersion is required", SyncBatchValidator.validate(operation(type = SyncOperationType.DELETE, base = 0)))
         assertEquals("payloadVersion is not supported", SyncBatchValidator.validate(operation().copy(payloadVersion = 2)))
         assertEquals("operationId is required", SyncBatchValidator.validate(operation().copy(operationId = " ")))
+        assertEquals(
+            "a payload value is too long",
+            SyncBatchValidator.validate(operation(payload = mapOf("title" to "x".repeat(4001)))),
+        )
     }
 }

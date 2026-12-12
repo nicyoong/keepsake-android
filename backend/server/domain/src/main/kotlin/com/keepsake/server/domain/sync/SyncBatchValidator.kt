@@ -34,6 +34,9 @@ object SyncBatchValidator {
         if (operation.operationType == SyncOperationType.UPSERT && operation.payload.isEmpty()) {
             return "payload is required for an upsert"
         }
+        if (operation.payload.size > 128) return "payload has too many fields"
+        if (operation.payload.values.any { (it?.length ?: 0) > 4000 }) return "a payload value is too long"
+        if (operation.payload.values.sumOf { it?.length ?: 0 } > 32000) return "payload is too large"
         return null
     }
 }

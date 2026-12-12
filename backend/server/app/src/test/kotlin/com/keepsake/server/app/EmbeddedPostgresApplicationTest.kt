@@ -166,6 +166,38 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun syncDetectsConflictAndPropagatesTombstone() {
+        val token = register("sync-conflict@example.com")["accessToken"].asText()
+        val device = java.util.UUID.randomUUID()
+        val document = java.util.UUID.randomUUID()
+        post(
+            "/api/v1/devices",
+            """{"deviceId":"$device","name":"Pixel","platform":"android","appVersion":"1.0"}""",
+            token,
+        )
+        fun push(operation: String, base: Int, title: String, type: String = "UPSERT") = post(
+            "/api/v1/sync/push",
+            """{"deviceId":"$device","protocolVersion":1,"operations":[{"operationId":"$operation",
+                "resourceType":"DOCUMENT","resourceId":"$document","operationType":"$type",
+                "baseVersion":$base,"payloadVersion":1,"payload":{"title":"$title","originalFilename":"lease.pdf",
+                "mimeType":"application/pdf","documentType":"PDF"}}]}""",
+            token,
+        )
+        assertEquals("ACCEPTED", json(push("op-1", 0, "First").body!!)["outcomes"][0]["status"].asText())
+        assertEquals("ACCEPTED", json(push("op-2", 1, "Second").body!!)["outcomes"][0]["status"].asText())
+        val stale = json(push("op-3", 1, "Lost").body!!)["outcomes"][0]
+        assertEquals("CONFLICT", stale["status"].asText())
+        assertEquals(2, stale["resourceVersion"].asInt())
+        assertEquals("Second", stale["conflict"]["serverPayload"]["title"].asText())
+        assertEquals("Lost", stale["conflict"]["clientPayload"]["title"].asText())
+
+        assertEquals("ACCEPTED", json(push("op-4", 2, "", "DELETE").body!!)["outcomes"][0]["status"].asText())
+        val changes = json(get("/api/v1/sync/pull", token).body!!)["changes"]
+        val tombstone = changes.first { it["resourceId"].asText() == document.toString() && it["deleted"].asBoolean() }
+        assertEquals(3, tombstone["resourceVersion"].asInt())
+    }
+
+    @Test
     fun crossAccountRelationshipIsRejected() {
         val first = register("owner@example.com")
         val second = register("stranger@example.com")
