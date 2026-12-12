@@ -44,3 +44,11 @@ class EmbeddedPostgresApplicationTest {
         }
     }
 
+    @Autowired
+    lateinit var rest: TestRestTemplate
+
+    @Autowired
+    lateinit var objectMapper: ObjectMapper
+
+    @AfterAll
+    fun stop() {
