@@ -34,3 +34,11 @@ class AccountServiceTest {
         }
     }
 
+    private class FakeRefreshTokens : RefreshTokenRepository {
+        val revokedUsers = mutableListOf<UUID>()
+        override fun save(token: RefreshToken): RefreshToken = token
+        override fun findByHash(tokenHash: String): RefreshToken? = null
+        override fun revoke(id: UUID, at: Instant, replacedBy: UUID?) = Unit
+        override fun revokeAllForUser(userId: UUID, at: Instant) {
+            revokedUsers += userId
+        }
