@@ -133,3 +133,48 @@ fake evidence (T8); "no evidence" is a first-class answer.
 **Decision.** Sync uses an **op log** (put/delete/patch) with **vector clocks**; conflicts
 are **user-resolved**, not auto-merged; delivery is at-least-once, idempotent.
 
+**Context.** Convergence without split-brain (NFR-REL-3); privacy (E2E); reversibility.
+
+**Consequences.** Strong consistency guarantees; a resolution UI (M13); checksums guard
+corruption (NFR-REL-4).
+
+**Status.** Accepted.
+
+---
+
+## ADR-009 — RFC 7807 + path-versioned REST
+
+**Decision.** REST under `/api/v1`; errors as `application/problem+json` (RFC 7807);
+major-version path prefix; OpenAPI generated + committed.
+
+**Context.** Single developer; machine-readable contract; honest, stable error semantics.
+
+**Consequences.** Clean client error handling; versioning policy in `06` §5; CI OpenAPI
+drift gate keeps docs in sync (M19).
+
+**Status.** Accepted.
+
+---
+
+## ADR-010 — Single-developer, no premature abstraction
+
+**Decision.** Optimize the architecture for **one advanced developer**: few, small modules;
+pure-JVM domain; no premature microservices / CRDTs / multi-user.
+
+**Context.** Rules 11 & 15; PRD scope defers multi-user, CRDTs, iOS, model serving.
+
+**Consequences.** Low coordination cost; deferred work recorded (not built) in M20;
+extensibility points preserved (graph boundaries) without building them now.
+
+**Status.** Accepted.
+
+---
+
+## ADR-012 - Server tokens and account isolation
+
+**Decision.** The initial server authenticates with Argon2id passwords, short lived
+HS256 JWTs and opaque refresh tokens stored only as a SHA-256 hash. Every service call
+takes the account id from the token subject and every query is owner scoped.
+
+**Context.** The first backend milestone needs a working, defensible identity model
+without an external provider. The blueprint prefers standards based OIDC when one is

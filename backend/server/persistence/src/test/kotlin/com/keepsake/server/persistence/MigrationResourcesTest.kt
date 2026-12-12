@@ -16,3 +16,11 @@ class MigrationResourcesTest {
     fun migrationDefinesTheFoundationTables() {
         listOf("users", "refresh_tokens", "documents", "entities", "events", "relationships")
             .forEach { table ->
+                assertTrue(sql.contains("CREATE TABLE $table"), "missing table $table")
+            }
+    }
+
+    @Test
+    fun migrationEnforcesOwnershipAndUniqueness() {
+        assertTrue(sql.contains("uq_users_normalized_email"))
+        assertTrue(sql.contains("uq_documents_owner_client"))
