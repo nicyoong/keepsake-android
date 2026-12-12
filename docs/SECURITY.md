@@ -43,3 +43,48 @@ owner.
 
 - Every repository read is scoped by owner: `findByIdAndOwnerId`,
   `findAllByOwnerIdAndDeletedAtIsNull`.
+- Every service method takes the caller id and checks ownership before a write.
+- A record of another account is a 404, so the caller learns nothing about it.
+- A relationship checks both endpoints and the optional source document. A foreign or
+  missing endpoint is a 403 with `RELATIONSHIP_ENDPOINT_NOT_OWNED`, so a foreign id is
+  never echoed back.
+- Deactivation revokes all of the account refresh tokens. A deactivated account cannot
+  log in or refresh.
+
+The tests prove the boundary:
+
+- `DocumentServiceTest`, `EntityServiceTest`, `EventServiceTest` and
+  `RelationshipServiceTest` show that another owner gets not found or forbidden.
+- `EmbeddedPostgresApplicationTest` registers two accounts against a real PostgreSQL
+  schema and checks that the second account cannot read the first document and cannot
+  create a relationship with the first account endpoints.
+
+## 4. Transport and browser policy
+
+- Production assumes HTTPS. The backend sets
+  `server.forward-headers-strategy=framework` so a load balancer can terminate TLS.
+- CORS allows only the origins in `KEEPSAKE_ALLOWED_ORIGINS`. The default is empty in
+  the production profile and two local origins in the local profile. Wildcards are not
+  used.
+- CSRF is disabled because the API is stateless and token authenticated, not cookie
+  authenticated.
+- Sessions are stateless. No server side HTTP session is created.
+
+## 5. Abuse protection
+
+- `AuthRateLimitFilter` limits register, login and refresh per client address to 10
+  attempts per minute by default. It returns 429 `RATE_LIMITED` with `Retry-After`.
+- The limiter state is in memory, so it is per node. A multi node deployment needs a
+  shared store or an edge rate limiter.
+- Request bodies are bounded by the servlet defaults. DTO fields have explicit length
+  limits.
+
+## 6. Input and data safety
+
+- Jakarta Validation on every request DTO; the service repeats the important rules so a
+  non HTTP caller cannot bypass them.
+- Spring Data JPA uses parameter binding. No SQL string is built from user input.
+- Responses use dedicated DTOs. JPA entities, password hashes and normalized lookup
+  keys are not serialized.
+- Unknown JSON fields are rejected by Jackson's default configuration.
+- The error handler logs only the exception class and the correlation id. It never
