@@ -104,3 +104,11 @@ class RelationshipControllerTest {
         every { relationships.get(owner, id) } throws
             NotFoundException("RELATIONSHIP_NOT_FOUND", "Relationship not found")
         mvc.perform(get("/api/v1/relationships/$id").principal(principal()))
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun deleteReturnsNoContent() {
+        every { relationships.delete(owner, id) } returns true
+        mvc.perform(delete("/api/v1/relationships/$id").principal(principal()))
+            .andExpect(status().isNoContent)

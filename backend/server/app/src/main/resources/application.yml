@@ -88,3 +88,38 @@ spring:
   config:
     activate:
       on-profile: prod
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:10}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  forward-headers-strategy: framework
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+keepsake:
+  security:
+    jwt-secret: ${KEEPSAKE_JWT_SECRET}
+    issuer: keepsake-server
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    allowed-origins: ${KEEPSAKE_ALLOWED_ORIGINS}
+    max-auth-attempts-per-minute: ${KEEPSAKE_AUTH_ATTEMPTS_PER_MINUTE:10}
+
+logging:
+  level:
+    com.keepsake: INFO
+    org.springframework.security: WARN
