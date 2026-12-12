@@ -276,4 +276,19 @@ class EmbeddedPostgresApplicationTest {
         assertTrue(parts > 1)
         val firstSlice = bytes.copyOfRange(0, partSize)
         assertEquals(HttpStatus.OK, putPart(token, uploadId, 1, firstSlice, sha(firstSlice)).statusCode)
+        val incomplete = postEmpty(token, "/api/v1/uploads/$uploadId/complete")
+        assertEquals(HttpStatus.BAD_REQUEST, incomplete.statusCode)
+        assertEquals("UPLOAD_INCOMPLETE", json(incomplete.body!!)["code"].asText())
+        assertEquals(
+            HttpStatus.BAD_REQUEST,
+            putPart(token, uploadId, 2, firstSlice, "0".repeat(64)).statusCode,
+        )
+        for (number in 2..parts) {
+            val start = (number - 1) * partSize
+            val slice = bytes.copyOfRange(start, minOf(bytes.size, start + partSize))
+            assertEquals(HttpStatus.OK, putPart(token, uploadId, number, slice, sha(slice)).statusCode)
+        }
+        assertEquals(HttpStatus.OK, postEmpty(token, "/api/v1/uploads/$uploadId/complete").statusCode)
+    }
+
 }
