@@ -29,3 +29,11 @@ class RelationshipServiceTest {
     private val documentId = UUID.randomUUID()
     private val entityId = UUID.randomUUID()
     private val eventId = UUID.randomUUID()
+
+    private class FakeRelationships : RelationshipRepository {
+        val rows = linkedMapOf<UUID, RelationshipRecord>()
+        override fun findById(ownerId: UUID, id: UUID): RelationshipRecord? =
+            rows[id]?.takeIf { it.ownerId == ownerId }
+
+        override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<RelationshipRecord> {
+            val all = rows.values.filter { it.ownerId == ownerId }

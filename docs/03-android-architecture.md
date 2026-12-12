@@ -268,3 +268,48 @@ database as built: tables, indexes, sync metadata and the migration policy.
 - Confidence rules are documented on `Confidence`: HIGH needs a strict pattern, exact
   evidence and no validation conflict, MEDIUM allows one weakening factor, LOW covers
   heuristics and ambiguity, and UNVERIFIED means no evidence. Money is parsed with
+  BigDecimal only; dates stay `LocalDate` unless the source states an instant, and an
+  ambiguous numeric date is reported for review rather than silently reordered.
+- `EntityNormalizer` and `PersonOrgRecognizer`/`LocationProductRecognizer` produce
+  people, organizations, locations and products. Resolution reuses an entity only on
+  an exact kind and normalized name; similar names are not merged.
+- `RoomIntelligenceRepository` publishes in one transaction and preserves every row
+  whose review status is not MACHINE, including a user corrected category. Fields,
+  events, entities and runs are mapped by files next to the repository, and the
+  detail screen shows the category, review flag, issues, fields with evidence, dates,
+  amounts and entities. Confirm, edit, reject and uncertain call `ReviewField`, and the
+  category picker calls `CorrectDocumentCategory`.
+- `DocumentProcessingWorker` runs `AnalyzeDocument` after a successful processing
+  attempt. The detail screen can run it again, which publishes under the next
+  extraction version and keeps user reviewed values.
+- Known limits: the classifier and extractors are deterministic heuristics with no
+trained model, entity evidence is not stored per entity, and the UI does not filter
+or search extracted fields yet.
+
+### 9.6 Full text search as built (Prompt 10)
+
+- Search contracts live in `com.keepsake.domain.search` with no Android dependency:
+  `SearchQueryParser` and `SearchTokenizer` build a `ParsedSearchQuery`, `SearchFilter`
+  holds the filter dimensions, `SearchDocuments` validates a request, `SearchPage`
+  carries results plus a keyset cursor, `SnippetParser` turns marked source text into
+  `SnippetSegment` values, and `SearchRepository` and `SearchHistoryRepository` are the
+  data seams. `DocumentIndexer` lets a writer signal that a document changed.
+- The engine is SQLite FTS5 through `BundledSQLiteDriver`, because the Android platform
+  provider does not compile FTS5. `SearchIndexSchema` owns the virtual table and the key
+  map; `SearchQueryBuilder` quotes every term and binds every value, so no user text
+  reaches SQL syntax. `RoomSearchRepository` runs the page query, collapses duplicate
+  documents over a bounded candidate window and paginates by `(score, rowid)`.
+- Ranking is `bm25` with body, title, filename and metadata weights of 1, 8, 4 and 3,
+  ascending, with rowid as the tie break. Snippets come from `snippet` bounded to twelve
+  tokens, and Compose renders the parsed segments rather than HTML.
+- `SearchIndexWriter` maintains the derived index from document text and metadata and
+  is called after import, extraction, rename, tag changes, field review, category
+  correction and soft delete. The processing worker depends on the interface, whose
+  default implementation does nothing.
+- `features:search` is a stateless `SearchScreen` over an immutable `SearchUiState`. The
+  ViewModel debounces typing by 250 ms, cancels an outdated query with `collectLatest`,
+  keeps paging state and forwards one event per opened result. The screen renders
+  initial, history, invalid, error, loading, no result and result states, a filter
+  dialog and a load more control.
+- Opening a result navigates to `DocumentDetailRoute(documentId, page, chunkId,
+  highlight)`. The detail screen shows a banner and marks the phrase in the extracted
