@@ -56,3 +56,21 @@ lifetime, download lifetime and quota are configuration. A part is held in memor
 the whole document.
 
 ## 4. Download protocol
+
+`POST /api/v1/documents/{documentId}/downloads` checks ownership and availability and
+returns a random download id that expires after five minutes. `GET
+/api/v1/downloads/{downloadId}` checks the owner and expiry, then streams decrypted parts
+in order. The response sets content length, content type, accept ranges, an ETag of the
+SHA-256, the checksum header and a sanitized disposition. One `Range: bytes=a-b` request
+is supported. A whole part before the range is skipped without decryption.
+
+## 5. Encryption and key management
+
+- AES-256-GCM from the JDK provider, no hand written cryptography.
+- A random 96 bit nonce per part, written in the part header, so a nonce is never reused
+  with the same key.
+- The upload session id and part number are associated data, so a part cannot be moved or
+  renumbered without an authentication failure.
+- The key is a base64 32 byte value from `keepsake.storage.encryption-key`. The
+  production profile requires `KEEPSAKE_STORAGE_ENCRYPTION_KEY`.
+- No key is stored in a database row, a log line or a response.

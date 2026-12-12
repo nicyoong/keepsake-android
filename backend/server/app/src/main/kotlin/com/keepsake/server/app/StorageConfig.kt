@@ -63,3 +63,43 @@ class StorageConfig {
         transactions: StorageTransactions,
         storage: StorageProvider,
         encryption: StorageEncryption,
+        policy: StoragePolicy,
+        publisher: BinaryVersionPublished,
+        clock: Clock,
+    ): UploadService = UploadService(
+        documents, repository, transactions, storage, encryption, policy, publisher,
+    ) { Instant.now(clock) }
+
+    @Bean
+    fun downloadService(
+        repository: StorageRepository,
+        storage: StorageProvider,
+        encryption: StorageEncryption,
+        policy: StoragePolicy,
+        clock: Clock,
+    ): DownloadService = DownloadService(repository, storage, encryption, policy) { Instant.now(clock) }
+
+    @Bean
+    fun storageMaintenance(
+        repository: StorageRepository,
+        storage: StorageProvider,
+        uploads: UploadService,
+        policy: StoragePolicy,
+        clock: Clock,
+    ): StorageMaintenance = StorageMaintenance(repository, storage, uploads, policy) { Instant.now(clock) }
+
+    /**
+     * Binary state is metadata, so it travels through the change feed. The document
+     * version is unchanged; availability is an additional advisory field.
+     */
+    @Bean
+    fun binaryVersionPublished(sync: SyncStore): BinaryVersionPublished = BinaryVersionPublished { version ->
+        val current = sync.find(version.ownerId, SyncResourceType.DOCUMENT, version.documentId)
+        if (current != null) {
+            val payload = current.payload + mapOf(
+                "binaryState" to version.state.name,
+                "binaryVersion" to version.versionNumber.toString(),
+                "binarySha256" to version.sha256,
+                "binarySize" to version.fileSize.toString(),
+                "binaryMimeType" to version.mimeType,
+                "binaryEncryption" to version.encryptionAlgorithm,

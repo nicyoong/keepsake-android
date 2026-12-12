@@ -384,4 +384,27 @@ class EmbeddedPostgresApplicationTest {
         headers.setBearerAuth(token)
         headers.set("X-Part-SHA256", checksum)
         return rest.exchange(
+            "/api/v1/uploads/$uploadId/parts?partNumber=$number",
+            HttpMethod.POST, HttpEntity(bytes, headers), String::class.java,
+        )
+    }
+
+    private fun postEmpty(token: String, path: String): org.springframework.http.ResponseEntity<String> {
+        val headers = HttpHeaders()
+        headers.setBearerAuth(token)
+        return rest.exchange(path, HttpMethod.POST, HttpEntity<Void>(headers), String::class.java)
+    }
+
+    private fun download(token: String, documentId: String): ByteArray {
+        val created = post("/api/v1/documents/$documentId/downloads", "{}", token)
+        assertEquals(HttpStatus.CREATED, created.statusCode)
+        val downloadId = json(created.body!!)["downloadId"].asText()
+        val headers = HttpHeaders()
+        headers.setBearerAuth(token)
+        val response = rest.exchange(
+            "/api/v1/downloads/$downloadId", HttpMethod.GET, HttpEntity<Void>(headers), ByteArray::class.java,
+        )
+        assertEquals(HttpStatus.OK, response.statusCode)
+        return response.body!!
+    }
 }
