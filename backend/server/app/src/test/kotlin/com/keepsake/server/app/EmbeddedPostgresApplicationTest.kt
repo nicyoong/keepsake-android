@@ -101,3 +101,11 @@ class EmbeddedPostgresApplicationTest {
         val first = register("first@example.com")
         val second = register("second@example.com")
         val firstToken = first["accessToken"].asText()
+        val secondToken = second["accessToken"].asText()
+
+        val created = post(
+            "/api/v1/documents",
+            """{"title":"First lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}""",
+            firstToken,
+        )
+        assertEquals(HttpStatus.CREATED, created.statusCode)
