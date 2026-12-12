@@ -43,3 +43,18 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    fun provideRetrofit(client: OkHttpClient, json: Json): Retrofit =
+        Retrofit.Builder()
+            .baseUrl(BuildConfig.KEEPSAKE_API_BASE_URL)
+            .client(client)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+
+    @Provides
+    @Singleton
+    fun provideKeepsakeApi(retrofit: Retrofit): KeepsakeApi = retrofit.create(KeepsakeApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideApiCaller(json: Json): ApiCaller = ApiCaller(json)
+}
