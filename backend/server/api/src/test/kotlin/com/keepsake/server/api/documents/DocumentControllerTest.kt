@@ -60,3 +60,11 @@ class DocumentControllerTest {
     fun createReturnsCreatedWithTheServerId() {
         every { documents.create(owner, any(), any()) } returns document
         mvc.perform(
+            post("/api/v1/documents")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"title":"Lease","originalFilename":"lease.pdf","mimeType":"application/pdf",
+                       "documentType":"PDF","fileSize":1024,"tags":["home"],"clientId":"device-doc-1"}"""
+                )
+        )
