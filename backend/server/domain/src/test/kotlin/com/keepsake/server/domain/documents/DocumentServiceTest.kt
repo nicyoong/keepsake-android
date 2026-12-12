@@ -30,3 +30,11 @@ class DocumentServiceTest {
         }
 
         override fun save(document: DocumentMetadata): DocumentMetadata {
+            rows[document.id] = document
+            return document
+        }
+
+        override fun softDelete(ownerId: UUID, id: UUID, at: Instant): Boolean {
+            val row = rows[id]?.takeIf { it.ownerId == ownerId } ?: return false
+            rows[id] = row.copy(deletedAt = row.deletedAt ?: at, updatedAt = at)
+            return true
