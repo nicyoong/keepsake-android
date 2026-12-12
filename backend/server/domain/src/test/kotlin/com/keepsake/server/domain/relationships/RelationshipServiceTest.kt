@@ -45,3 +45,11 @@ class RelationshipServiceTest {
             return relationship
         }
 
+        override fun delete(ownerId: UUID, id: UUID): Boolean =
+            rows[id]?.takeIf { it.ownerId == ownerId }?.let { rows.remove(id); true } ?: false
+    }
+
+    private class FakeDocuments(private val rows: Map<UUID, UUID>) : DocumentRepository {
+        override fun findById(ownerId: UUID, id: UUID): DocumentMetadata? =
+            if (rows[id] == ownerId) document(id, ownerId) else null
+

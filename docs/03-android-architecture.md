@@ -358,3 +358,48 @@ or search extracted fields yet.
   and related document reads; `GraphEditor` owns creation, verification, deletion and
   merges. `NoGraphEditor` is the default for read only surfaces.
 - **Bounded traversal.** `GraphTraversal` walks breadth first from one root with a
+  visited set, a depth cap, node and edge caps, deterministic ordering and a truncation
+  flag. A screen never loads the whole graph.
+- **Evidence backed extraction.** `RelationshipExtraction` turns the published field
+  occurrences and event links of one document into typed edges. Co-occurrence alone
+  produces nothing, and every machine edge keeps its document id and confidence.
+- **Conservative resolution, reversible merges.** Exact names and aliases resolve;
+  similar names are suggestions. A merge writes an `entity_merges` row with the full
+  previous plan, rewrites endpoints, moves aliases, soft deletes the source and appends
+  a `graph_audit` row, so undo restores the earlier graph.
+- **User decisions survive.** Publication deletes only machine edges and inserts the
+  new ones in the existing transaction. Confirming, rejecting, editing or creating an
+  edge writes provenance `USER`, which the next publication preserves.
+- **Schema version 11.** Migration 10 to 11 copies `relationships` into
+  `graph_relationships`, creates `entity_aliases`, `entity_merges` and `graph_audit`,
+  and drops the old table only after the copy.
+- **Accessible visualization.** `GraphLayoutEngine` produces a deterministic radial
+  layout, `GraphCanvas` draws it once per state change, and a synchronized relationship
+  list names both ends, the direction, the evidence and the document for assistive
+  technology. Selection opens profiles and edge actions; every write reloads the slice.
+- **Search and timeline reuse it.** `SearchFilter.entityId` and `relationshipType`
+  compile to `EXISTS` subqueries over `graph_relationships` and `document_entities`, and
+  a graph event opens the existing timeline event. No parallel search or event model.
+- The full subsystem, its benchmark numbers and its limits are recorded in
+  `docs/KNOWLEDGE_GRAPH.md`; its tables are in `docs/DATABASE.md`.
+
+### 9.9 Android networking foundation as built (Prompt 13)
+
+- **`core:network` is opt in.** The module builds a Retrofit client with OkHttp, Kotlin
+  serialization and an `AuthInterceptor`. The Hilt module provides the client but no
+  feature calls it. Import, browsing, search, the timeline and the graph never wait for
+  a network call, and no Room repository was replaced.
+- **Wire models are separate.** `DocumentDto`, `EntityDto`, `EventDto`,
+  `RelationshipDto` and the auth models live in `core:network`. They are not Room
+  entities and never reach Compose. `RemoteMapping` maps a document and an entity to
+  the shared `core:model` types; events and relationships stay DTOs until the sync
+  milestone owns their local mapping.
+- **Tokens stay in memory.** `TokenStore` has an in-memory implementation in this
+  milestone. The access token is added as a bearer header only when present; the value
+  is never logged. No token is written to disk yet.
+- **Errors never escape.** `ApiCaller` turns a response into `Success`, `HttpError`
+  with the server code and correlation id, or `ConnectionError` with a stable reason.
+  A `401` is an `HttpError`, a dead socket is `ConnectionError("offline")`, and neither
+  is thrown into a ViewModel.
+- **Base URL per build.** Debug uses `http://10.0.2.2:8080/` for the emulator and the
+  debug manifest allows cleartext. Release uses an HTTPS placeholder and keeps
