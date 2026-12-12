@@ -101,3 +101,12 @@ class RelationshipServiceTest {
 
     private fun command() = CreateRelationshipCommand(
         NodeType.DOCUMENT, documentId, NodeType.ENTITY, entityId, RelationshipType.REFERENCES, 0.7f, documentId,
+    )
+
+    @Test
+    fun createKeepsDirectionAndConfidence() {
+        val relationship = service().create(owner, command(), now)
+        assertEquals(NodeType.DOCUMENT, relationship.sourceType)
+        assertEquals(NodeType.ENTITY, relationship.targetType)
+        assertEquals(RelationshipType.REFERENCES, relationship.relationshipType)
+        assertEquals(0.7f, relationship.confidence)

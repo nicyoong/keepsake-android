@@ -43,3 +43,48 @@ keepsake-server/
 :server:app  →  (api, ingest, sync, security, persistence)
 :server:api  →  domain, common
 :server:ingest → domain, common
+:server:sync   → domain, common
+:server:persistence → domain, common
+:server:security → common
+:server:domain → common
+:server:common → (no internal deps)
+```
+
+No module may depend on `api`/`persistence`; `domain` and `common` are leaves. This makes
+accidental coupling a build error, not a review complaint.
+
+## 4. Component responsibilities
+
+### 4.1 `:server:api`
+- REST controllers, request/response DTOs (Kotlin data classes), **OpenAPI** generation.
+- Map exceptions → RFC-7807 problem+json (`:server:common` error model).
+- **No business logic** — call domain use-cases.
+
+### 4.2 `:server:domain`
+- Entities: `Doc`, `Chunk`, `Extraction`, `SyncOp`, `User`, `Vault`.
+- Use-cases: `IngestDocument`, `QuerySync`, `CommitSync`, `ExportCorpus`, `DeleteCorpus`.
+- Repository interfaces: `DocRepo`, `ChunkRepo`, `SyncOpRepo`, `VaultRepo`.
+
+### 4.3 `:server:ingest`
+- **Parse** (PDF/office/text) → **extract** (entities, facts, summary) → **chunk** →
+  **embed** (server-side model or delegated on-device embedding — see ADR-006).
+- Runs as **Spring ApplicationEvents + `@Async`** or a **Quartz**-driven queue; per-doc
+  state machine `queued→parsing→extracted→embedded→ready|failed`, persisted so a restart
+  resumes (NFR-REL-1).
+- Idempotent on (content hash) — same as the on-device pipeline (`07-ingestion.md`).
+
+### 4.4 `:server:sync`
+- **E2E encryption**: the client encrypts each object with a **device-held key**
+  (Keystore-wrapped). The server stores `ciphertext + tag + checksum + op vector clock`;
+  it **cannot** decrypt. This is the core privacy property (NFR-SEC-2).
+- **Op-based log** (`SyncOp`) with a **vector clock** for convergence; conflicts are
+  surfaced, not auto-resolved (NFR-REL-3). At-least-once delivery + idempotent commit.
+
+### 4.5 `:server:persistence`
+- **Spring Data JDBC** (not JPA) for most tables — Keepsake's graph is shallow and we
+  want explicit SQL + Flyway ownership. JPA reserved for `User`/`Vault` if ORM is needed.
+- **pgvector** column on `chunk` for server-side embeddings when used (ADR-006).
+- **Flyway** owns all schema migrations in `:server:persistence/src/main/resources/db/migration`
+  (`V{n}__*.sql`). The Room migrations in `:core:database` are the **client** mirror.
+
+### 4.6 `:server:security`
