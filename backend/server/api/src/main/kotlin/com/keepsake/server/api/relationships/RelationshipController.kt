@@ -43,3 +43,10 @@ class RelationshipController(private val relationships: RelationshipService) {
     @GetMapping("/{id}")
     fun get(authentication: Authentication, @PathVariable id: UUID): RelationshipResponse =
         RelationshipResponse.from(relationships.get(authentication.userId(), id))
+
+    @DeleteMapping("/{id}")
+    fun delete(authentication: Authentication, @PathVariable id: UUID): ResponseEntity<Void> {
+        relationships.delete(authentication.userId(), id)
+        return ResponseEntity.noContent().build()
+    }
+}
