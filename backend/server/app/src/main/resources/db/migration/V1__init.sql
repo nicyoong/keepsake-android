@@ -1,2 +1,0 @@
--- Flyway migration 001: base schema
--- pgvector extension (required for semantic search)
