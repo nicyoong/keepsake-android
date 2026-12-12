@@ -95,3 +95,12 @@ class AuthServiceTest {
     fun duplicateEmailIsRejectedRegardlessOfCase() {
         service.register("ada@example.com", "correct horse 42", "Ada")
         assertThrows(ConflictException::class.java) {
+            service.register("ADA@EXAMPLE.COM", "correct horse 42", "Ada")
+        }
+    }
+
+    @Test
+    fun weakPasswordAndBadEmailAreRejected() {
+        assertThrows(BadRequestException::class.java) { service.register("ada@example.com", "short1", "Ada") }
+        assertThrows(BadRequestException::class.java) { service.register("ada@example.com", "onlyletters", "Ada") }
+        assertThrows(BadRequestException::class.java) { service.register("not-an-email", "correct horse 42", "Ada") }
