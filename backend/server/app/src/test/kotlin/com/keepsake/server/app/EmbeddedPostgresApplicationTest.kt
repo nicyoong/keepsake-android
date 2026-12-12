@@ -141,3 +141,11 @@ class EmbeddedPostgresApplicationTest {
         val secondToken = second["accessToken"].asText()
 
         val document = post(
+            "/api/v1/documents",
+            """{"title":"Lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}""",
+            firstToken,
+        )
+        val documentId = json(document.body!!)["id"].asText()
+        val entity = post(
+            "/api/v1/entities",
+            """{"kind":"ORG","canonicalName":"Acme"}""",

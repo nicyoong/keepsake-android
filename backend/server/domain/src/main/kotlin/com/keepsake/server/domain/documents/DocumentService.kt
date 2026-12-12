@@ -88,3 +88,42 @@ class DocumentService(private val documents: DocumentRepository) {
             title = command.title?.let { requireText(it, "title", 300) } ?: current.title,
             originalFilename = command.originalFilename
                 ?.let { requireText(it, "originalFilename", 255) } ?: current.originalFilename,
+            mimeType = command.mimeType?.let { requireText(it, "mimeType", 150) } ?: current.mimeType,
+            fileSize = command.fileSize ?: current.fileSize,
+            documentType = command.documentType ?: current.documentType,
+            creationDate = command.creationDate ?: current.creationDate,
+            lastModifiedAt = command.lastModifiedAt ?: current.lastModifiedAt,
+            processingStatus = command.processingStatus ?: current.processingStatus,
+            tags = command.tags?.let { normalizeTags(it) } ?: current.tags,
+            updatedAt = now,
+            version = current.version + 1,
+        )
+        return documents.save(updated)
+    }
+
+    /** Marks the row as deleted. A second delete keeps the original timestamp. */
+    fun softDelete(ownerId: UUID, id: UUID, now: Instant = Instant.now()): Boolean {
+        get(ownerId, id)
+        return documents.softDelete(ownerId, id, now)
+    }
+
+    private fun requireText(value: String, field: String, max: Int): String {
+        val clean = value.trim()
+        if (clean.isEmpty()) throw BadRequestException("VALIDATION_FAILED", "$field must not be blank")
+        if (clean.length > max) {
+            throw BadRequestException("VALIDATION_FAILED", "$field must be at most $max characters")
+        }
+        return clean
+    }
+
+    private fun normalizeTags(tags: List<String>): List<String> {
+        val clean = tags.map { it.trim() }.filter { it.isNotEmpty() }
+        if (clean.size > 32) {
+            throw BadRequestException("VALIDATION_FAILED", "At most 32 tags are allowed")
+        }
+        if (clean.any { it.length > 50 }) {
+            throw BadRequestException("VALIDATION_FAILED", "A tag must be at most 50 characters")
+        }
+        return clean.distinctBy { it.lowercase() }
+    }
+}
