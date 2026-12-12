@@ -116,3 +116,16 @@ must not be reused in production.
    RS256 or an OpenID Connect provider without changing the resource server wiring.
 5. Entity and event client ids are not mapped yet.
 6. The API supports page and size pagination, not a keyset cursor.
+
+## 8. Synchronization as built (Prompt 14)
+
+`server:domain` owns the protocol: operation and batch models, payload validation,
+cursor codec, device service, sync service and outcome factory. `server:persistence`
+owns JPA rows, mappers, the change log, processed operation keys and tombstones behind
+the `SyncStore` and `SyncTransactions` seams. `server:api` exposes push, pull, status and
+devices.
+
+Each operation is one transaction. The resource write, its change log row and the
+idempotency row commit together. The change feed uses a global sequence, not a
+timestamp. Cursors are signed with HMAC-SHA256 and scoped to the account. The embedded
+PostgreSQL integration test covers idempotent push, conflicts, tombstones and pull.

@@ -116,3 +116,16 @@ The tests prove the boundary:
 4. There is no MFA, email verification, password reset or account recovery yet.
 5. A deactivated account keeps its rows. Physical deletion and export are later work.
 6. Refresh token reuse detection revokes only the replayed token, not the whole family.
+
+## 10. Synchronization boundaries (Prompt 14)
+
+- Push, pull, status and device routes all resolve the account from the access token.
+- A client supplied owner id is never trusted. Resource lookups include the owner id.
+- A device id must belong to the account. It is an identifier, not a credential.
+- Cursors and idempotency keys are account scoped. A forged or cross-account cursor is
+  rejected.
+- Relationship endpoints must belong to the same account before a row is written.
+- Conflict responses contain only the caller's server row and the caller's payload.
+- Push payloads are validated for type, size and shape before a write.
+- Synchronization logs count requests, outcomes and latency. They do not log payloads or
+  document content.

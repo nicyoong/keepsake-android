@@ -200,3 +200,20 @@ Register and create a document:
       -H "Authorization: Bearer $TOKEN" \
       -H 'Content-Type: application/json' \
       -d '{"title":"Lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}'
+
+## 10. Synchronization and devices (Prompt 14)
+
+All routes require the bearer access token and are scoped to its account.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/v1/sync/push` | Apply up to 100 operations, each in its own transaction |
+| GET | `/api/v1/sync/pull?cursor=&limit=` | Read a sequence ordered change page |
+| GET | `/api/v1/sync/status` | Latest sequence and last successful device sync |
+| POST | `/api/v1/devices` | Register this install under the account |
+| GET | `/api/v1/devices` | List the account devices |
+| DELETE | `/api/v1/devices/{deviceId}` | Deactivate a device |
+
+Push outcomes are `ACCEPTED`, `ALREADY_APPLIED`, `CONFLICT`, `VALIDATION_REJECTED`,
+`UNAUTHORIZED` and `RETRYABLE_FAILURE`. The cursor is opaque, HMAC signed and account
+scoped. `docs/SYNC_PROTOCOL.md` has the envelopes, limits and cursor rules.

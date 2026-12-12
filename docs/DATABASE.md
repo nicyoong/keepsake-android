@@ -322,3 +322,17 @@ Differences from Room:
   index, processing jobs, reminders, aliases or graph audit tables.
 - Network edges are a directed row with a type string and two polymorphic endpoints;
   `docs/BACKEND_ARCHITECTURE.md` maps the Android node ids to that row.
+
+## Sync schema (Prompt 14)
+
+Room version 13 adds `syncId` and `serverVersion` to documents, entities, events and
+graph relationships, plus `sync_state`, `sync_conflicts` and `device_registrations`.
+`sync_operations` gains `syncId`, `payloadVersion`, `baseServerVersion`, `localSequence`,
+`deviceId`, `lastAttemptAt` and `errorCategory`. Migration 11 to 12 creates the support
+tables. Migration 12 to 13 backfills stable UUIDs and the outbox columns without deleting
+rows.
+
+PostgreSQL Flyway migrations V2 to V5 add `devices`, `processed_operations`,
+`change_log` and relationship tombstones. `change_log.sequence` is a `BIGSERIAL` primary
+key and the incremental cursor boundary. `processed_operations` is keyed by account and
+operation id. No destructive migration is used.

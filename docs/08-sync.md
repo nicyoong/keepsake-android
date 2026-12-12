@@ -1,4 +1,9 @@
-# Keepsake — Offline-First Synchronization Strategy
+# Keepsake - Offline-First Synchronization Strategy
+
+> **Implementation status.** The implemented Prompt 14 protocol is in
+> `docs/SYNC_PROTOCOL.md` and `docs/SYNC_CONFLICTS.md`. It uses server versions, a
+> signed sequence cursor and a transactional outbox. The encrypted vault design below
+> remains the long term privacy target and is not implemented yet.
 
 Keepsake is **local-first**: the entire core product (ingest, extract, search, grounded
 answers) works with **zero network**. The server is an **optional encrypted extension** for

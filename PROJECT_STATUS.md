@@ -60,6 +60,13 @@
   and explained related documents, a Compose canvas with a synchronized accessible
   relationship list, search filters by entity and relationship type, timeline cross
   links, schema version 11 and migration 10 to 11, and a host benchmark.
+- **Prompt 14** Offline first synchronization: a transactional Room outbox with
+  coalescing, a globally ordered PostgreSQL change feed, HMAC signed account scoped
+  cursors, idempotent batched push, optimistic concurrency, tombstone deletes,
+  dependency retries, device registration, a WorkManager worker with unique manual and
+  periodic jobs, a status and conflict review screen, and document capture and pull on
+  Android. The backend handles documents, entities, events and relationships; the
+  Android engine currently captures and applies documents only.
 - **Prompt 13** Backend foundation and Android API client: a Kotlin and Spring Boot
   modular monolith with a Flyway owned PostgreSQL schema, Argon2id passwords, HS256
   access tokens, hashed and rotating refresh tokens, account scoped authorization,
@@ -604,6 +611,43 @@ no synchronization, no binary upload and no automatic use of the network client.
   layouts in 2 ms.
 - **Not verified on a device.** No emulator was available, so the canvas was not tapped
   through and the benchmark is a host number.
+
+## Prompt 14 verification
+
+- **Backend build: PASS on JDK 17 with embedded PostgreSQL.**
+  `./gradlew build` completes, including Flyway V1 to V5, Hibernate validation, the
+  domain and API suites and the embedded PostgreSQL sync integration tests. Docker is
+  not installed, so the Testcontainers context test skips as before.
+- **Android build: PASS on JDK 17.** `:core:database:testDebugUnitTest`,
+  `:core:network:testDebugUnitTest`, `:features:sync:testDebugUnitTest`,
+  `:app:testDebugUnitTest` and `:app:assembleDebug` all succeed.
+- **Protocol tests.** Push is idempotent and pull returns the change, a stale update
+  returns a conflict with both payloads, a delete propagates a tombstone, payload size
+  limits reject an oversized value, and one failed operation does not fail its
+  neighbour.
+- **Android tests.** Migration 11 to 12 adds state, conflict and device tables.
+  Migration 12 to 13 backfills sync identities. Outbox ordering, retry state,
+  coalescing, document capture, push acceptance, conflict storage, pull create and
+  delete, cursor persistence, conflict resolution, worker retry policy and unique
+  WorkManager registration are covered.
+- **Not verified on a device.** No emulator is available. The sync screen was not
+  viewed, manual sync was not tapped on a phone, and no real two device run happened.
+
+## Prompt 14 limitations
+
+1. **Documents only on Android.** Entity, event and relationship sync exists on the
+   backend and in the wire models, but the Android recorder and pull application only
+   handle documents. A full corpus sync needs the other three handlers.
+2. **In memory tokens.** The token store is still in memory and there is no login UI in
+   this milestone, so sync cannot be exercised across an app restart from the phone.
+3. **No merged editor.** `resolveMerged` exists, but the screen offers only keep local
+   and keep server.
+4. **No tombstone collection.** Tombstones are retained indefinitely. Safe collection
+   needs device acknowledgement.
+5. **No performance measurement.** No benchmark was run for push, pull, initial sync or
+   outbox drain. No number is claimed.
+6. **Several commits exceed 99 lines.** The permanent rule is enforced by review, not a
+   hook. The repository history contains the exceptions and they are not rewritten.
 
 ## Prompt 12 limitations
 
