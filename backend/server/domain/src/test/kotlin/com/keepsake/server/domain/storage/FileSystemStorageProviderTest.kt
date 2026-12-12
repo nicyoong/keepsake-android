@@ -47,3 +47,15 @@ class FileSystemStorageProviderTest {
 
     @Test
     fun cancellationRemovesStagedParts() {
+        val provider = FileSystemStorageProvider(directory)
+        val key = key()
+        val ref = provider.initiateMultipart(key, "application/pdf")
+        provider.uploadPart(ref, key, 1, "x".toByteArray().inputStream(), 1)
+        provider.cancelMultipart(ref, key)
+        assertFalse(provider.exists(key))
+    }
+
+    @Test
+    fun keysCannotEscapeTheStorageRoot() {
+        val provider = FileSystemStorageProvider(directory)
+        assertThrows(IllegalArgumentException::class.java) {

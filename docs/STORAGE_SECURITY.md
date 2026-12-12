@@ -62,3 +62,13 @@ full disk encryption for its local copies.
 - Part checksums and the final SHA-256 are checked. A mismatch fails the upload.
 - Filenames are stripped of path separators, control characters and leading dots before
   they are stored or returned.
+
+## 6. Safe responses and logging
+
+- Error responses use the shared error body with a stable code. Storage exception text is
+  not returned.
+- The server does not log document bytes, encryption keys, signed URLs or download ids.
+- The download disposition filename is sanitized.
+- Download responses set `Cache-Control: no-store`.
+
+## 7. Quotas and abuse

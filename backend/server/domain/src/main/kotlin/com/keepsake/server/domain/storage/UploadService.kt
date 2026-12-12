@@ -253,3 +253,63 @@ class UploadService(
             }
         }
     }
+
+    private fun verify(session: UploadSession, parts: List<UploadPart>): VerifiedObject {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var head = ByteArray(0)
+        var offset = 0L
+        var total = 0L
+        for (part in parts.sortedBy { it.partNumber }) {
+            val encrypted = storage.open(session.objectKey, offset, part.storedSize)
+            val collector = HeadAndDigest(digest, head)
+            val written = encrypted.use {
+                encryption.decryptTo(it, StorageEncryption.associatedData(session.id, part.partNumber), collector)
+            }
+            head = collector.head
+            if (written != part.plainSize) throw IntegrityException("A part did not decrypt to its expected size")
+            total += written
+            offset += part.storedSize
+        }
+        if (total != session.expectedSize) throw IntegrityException("The stored object has the wrong size")
+        val sha = digest.digest().joinToString("") { "%02x".format(it) }
+        if (sha != session.expectedSha256) throw IntegrityException("The stored object has the wrong checksum")
+        if (!DocumentSignature.matches(session.mimeType, head)) {
+            throw IntegrityException("The stored object does not match its declared type")
+        }
+        return VerifiedObject(total, sha)
+    }
+
+    private fun expectedPartSize(session: UploadSession, partNumber: Int): Long {
+        val last = session.expectedParts
+        return if (partNumber < last) session.partSize else session.expectedSize - session.partSize * (last - 1)
+    }
+
+    private fun nextVersionNumber(ownerId: UUID, documentId: UUID): Int =
+        (repository.currentVersion(ownerId, documentId)?.versionNumber ?: 0) + 1
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private data class VerifiedObject(val size: Long, val sha256: String)
+
+    private class HeadAndDigest(private val digest: MessageDigest, initialHead: ByteArray) : java.io.OutputStream() {
+        var head: ByteArray = initialHead
+        private var captured = initialHead.size
+
+        override fun write(b: Int) {
+            digest.update(b.toByte())
+            if (captured < HEAD_BYTES) append(byteArrayOf(b.toByte()))
+        }
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            digest.update(b, off, len)
+            if (captured < HEAD_BYTES) {
+                val take = minOf(HEAD_BYTES - captured, len)
+                append(b.copyOfRange(off, off + take))
+            }
+        }
+
+        private fun append(bytes: ByteArray) {
+            head += bytes
+            captured += bytes.size
+        }
