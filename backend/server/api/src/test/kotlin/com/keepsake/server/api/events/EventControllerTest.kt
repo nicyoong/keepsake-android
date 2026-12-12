@@ -41,3 +41,11 @@ class EventControllerTest {
         eventDate = LocalDate.of(2026, 3, 1),
         startAt = null,
         endAt = null,
+        timezone = null,
+        allDay = true,
+        createdAt = now,
+        updatedAt = now,
+    )
+
+    @BeforeEach
+    fun setUp() {

@@ -88,3 +88,15 @@ data class DocumentResponse(
             title = document.title,
             originalFilename = document.originalFilename,
             mimeType = document.mimeType,
+            fileSize = document.fileSize,
+            documentType = document.documentType,
+            creationDate = document.creationDate,
+            lastModifiedAt = document.lastModifiedAt,
+            processingStatus = document.processingStatus,
+            tags = document.tags,
+            createdAt = document.createdAt,
+            updatedAt = document.updatedAt,
+            version = document.version,
+        )
+    }
+}
