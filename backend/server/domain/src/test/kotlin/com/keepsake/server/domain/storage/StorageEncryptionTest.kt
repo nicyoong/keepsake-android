@@ -33,3 +33,15 @@ class StorageEncryptionTest {
             other.decryptPart(encrypted.inputStream(), aad)
         }
     }
+
+    @Test
+    fun aModifiedCiphertextFailsAuthentication() {
+        val encrypted = encryption.encryptPart("secret".toByteArray().inputStream(), aad)
+        encrypted[encrypted.lastIndex] = (encrypted.last() + 1).toByte()
+        assertThrows(Exception::class.java) {
+            encryption.decryptPart(encrypted.inputStream(), aad)
+        }
+    }
+
+    @Test
+    fun aWrongAssociatedDataFailsAuthentication() {

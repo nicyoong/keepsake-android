@@ -93,3 +93,13 @@ upload session, and the document version state. The download states exist so And
 use the same names for its local transfer state.
 
 ## 5. Finalization and recovery
+
+The order is: complete the object, verify the object, then commit database state. A crash
+between object completion and the database commit leaves the session VERIFYING. The
+periodic cleanup job calls `complete` again for every VERIFYING session, which verifies
+the existing object and commits the version. A session is never marked AVAILABLE on a
+failed verification.
+
+If verification fails, the object is deleted, the quota reservation is released and the
+session becomes FAILED. A cancelled session aborts the multipart upload and releases its
+reservation. An expired ACTIVE session is aborted and released by the cleanup job.

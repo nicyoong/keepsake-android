@@ -50,3 +50,43 @@ class StorageEncryption(keyBase64: String) {
         val nonce = header.copyOfRange(1, HEADER_BYTES)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, nonce))
+        cipher.updateAAD(associatedData)
+        return try {
+            cipher.doFinal(content.readBytes())
+        } catch (failure: javax.crypto.AEADBadTagException) {
+            throw IntegrityException("Encrypted part failed authentication", failure)
+        }
+    }
+
+    /** Decrypts one part into [out] and returns the plaintext byte count. */
+    fun decryptTo(content: InputStream, associatedData: ByteArray, out: OutputStream): Long {
+        val header = content.readNBytes(HEADER_BYTES)
+        require(header.size == HEADER_BYTES && header[0] == VERSION) { "Malformed encrypted part" }
+        val nonce = header.copyOfRange(1, HEADER_BYTES)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, nonce))
+        cipher.updateAAD(associatedData)
+        var total = 0L
+        val buffer = ByteArray(BUFFER_BYTES)
+        CipherInputStream(content, cipher).use { input ->
+            while (true) {
+                val read = try {
+                    input.read(buffer)
+                } catch (failure: Exception) {
+                    if (failure is javax.crypto.AEADBadTagException ||
+                        failure.cause is javax.crypto.AEADBadTagException
+                    ) {
+                        throw IntegrityException("Encrypted part failed authentication", failure)
+                    }
+                    throw failure
+                }
+                if (read < 0) break
+                out.write(buffer, 0, read)
+                total += read
+            }
+        }
+        return total
+    }
+
+    private fun copy(bytes: ByteArray, output: ByteArrayOutputStream) {
+        output.write(bytes)
