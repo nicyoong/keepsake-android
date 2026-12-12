@@ -1,7 +1,0 @@
-# Build
-build/
-.gradle/
-.kotlin/
-out/
-
-# Android
