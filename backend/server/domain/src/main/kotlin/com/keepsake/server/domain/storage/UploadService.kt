@@ -313,3 +313,9 @@ class UploadService(
             head += bytes
             captured += bytes.size
         }
+
+        companion object {
+            private const val HEAD_BYTES = 16
+        }
+    }
+}

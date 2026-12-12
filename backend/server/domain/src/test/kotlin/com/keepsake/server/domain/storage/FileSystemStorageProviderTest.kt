@@ -59,3 +59,16 @@ class FileSystemStorageProviderTest {
     fun keysCannotEscapeTheStorageRoot() {
         val provider = FileSystemStorageProvider(directory)
         assertThrows(IllegalArgumentException::class.java) {
+            provider.put("../escape", "x".toByteArray().inputStream(), 1, "text/plain")
+        }
+    }
+
+    @Test
+    fun aRangeReadStartsAtTheOffset() {
+        val provider = FileSystemStorageProvider(directory)
+        val key = key()
+        provider.put(key, "0123456789".toByteArray().inputStream(), 10, "text/plain")
+        assertArrayEquals("345".toByteArray(), provider.open(key, 3, 3).readBytes())
+        assertTrue(Files.exists(directory))
+    }
+}

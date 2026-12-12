@@ -72,3 +72,17 @@ full disk encryption for its local copies.
 - Download responses set `Cache-Control: no-store`.
 
 ## 7. Quotas and abuse
+
+Account storage is capped by `storage_quota` and a pessimistic reservation. This limits
+disk use. It does not limit request rate. The existing authentication rate limiter is the
+only rate limiter in the backend, so upload and download endpoints do not have their own
+rate limit yet.
+
+## 8. Threats not covered
+
+- A compromised server can read every stored document.
+- No malware scan, PDF parser sandbox or content execution exists. The server never opens
+  a document with a parser during this milestone.
+- No antivirus, DLP, legal hold or per document access policy exists.
+- No signed URL provider exists, because only the streaming provider is implemented.
+- A stolen access token can read the account documents for the token lifetime.
