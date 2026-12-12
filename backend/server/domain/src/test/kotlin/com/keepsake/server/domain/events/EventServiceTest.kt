@@ -107,3 +107,11 @@ class EventServiceTest {
                 eventDate = null,
                 startAt = start,
                 endAt = start.plusSeconds(3600),
+                timezone = "Europe/Paris",
+                allDay = false,
+                documentId = null,
+            ),
+            now,
+        )
+        assertEquals(start, event.startAt)
+        assertEquals("Europe/Paris", event.timezone)
