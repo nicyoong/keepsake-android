@@ -25,3 +25,13 @@ annotations. The provider contract is:
 - read object metadata
 - delete an object
 - check whether an object exists
+
+`FileSystemStorageProvider` is the implemented durable provider. It writes objects under
+one root, stages multipart parts under `.uploads`, and rejects any key that resolves
+outside the root. It is used for local development and the integration tests. The S3
+compatible provider described by the milestone is not implemented in this branch; see
+the limitations.
+
+## 2. Object keys
+
+`ObjectKeyFactory` builds every key on the server:

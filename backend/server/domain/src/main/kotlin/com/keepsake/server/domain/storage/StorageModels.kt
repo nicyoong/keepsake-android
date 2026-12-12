@@ -83,3 +83,44 @@ data class UploadPart(
     val etag: String,
     val createdAt: Instant,
 )
+
+data class UploadSession(
+    val id: UUID,
+    val documentId: UUID,
+    val ownerId: UUID,
+    val deviceId: String?,
+    val expectedSize: Long,
+    val expectedSha256: String,
+    val mimeType: String,
+    val originalFilename: String,
+    val partSize: Long,
+    val expectedParts: Int,
+    val state: UploadState,
+    val objectKey: String,
+    val providerUploadId: String,
+    val storageProvider: String,
+    val encryptionAlgorithm: String,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val expiresAt: Instant,
+    val completedVersionId: UUID? = null,
+)
+
+data class DownloadSession(
+    val id: UUID,
+    val documentId: UUID,
+    val ownerId: UUID,
+    val versionId: UUID,
+    val deviceId: String?,
+    val createdAt: Instant,
+    val expiresAt: Instant,
+)
+
+data class StorageQuota(
+    val ownerId: UUID,
+    val maxBytes: Long,
+    val usedBytes: Long,
+    val reservedBytes: Long,
+) {
+    val availableBytes: Long get() = (maxBytes - usedBytes - reservedBytes).coerceAtLeast(0)
+}

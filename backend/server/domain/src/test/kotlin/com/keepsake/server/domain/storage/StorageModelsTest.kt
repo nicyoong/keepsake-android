@@ -29,3 +29,14 @@ class StorageModelsTest {
     fun deletionIsTerminal() {
         assertTrue(DocumentState.DELETION_PENDING.let { state ->
             DocumentState.values().none { state.canTransitionTo(it) }
+        })
+    }
+
+    @Test
+    fun partCountRoundsUp() {
+        val policy = StoragePolicy(partSize = 5, maxParts = 10)
+        assertTrue(policy.partsFor(1) == 1)
+        assertTrue(policy.partsFor(5) == 1)
+        assertTrue(policy.partsFor(6) == 2)
+    }
+}
