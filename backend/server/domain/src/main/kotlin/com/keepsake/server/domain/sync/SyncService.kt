@@ -24,15 +24,35 @@ class SyncService(
     private fun process(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
         SyncBatchValidator.validate(operation)?.let { return reject(ownerId, operation, it, now) }
         store.processed(ownerId, operation.operationId)?.let { return it }
-        if (operation.operationType != SyncOperationType.UPSERT || operation.baseVersion != 0L) {
+        if (operation.operationType == SyncOperationType.DELETE) {
             return reject(ownerId, operation, "This operation is not supported yet", now)
         }
         SyncPayloadValidator.validate(operation.resourceType, operation.payload)
             ?.let { return reject(ownerId, operation, it, now) }
+        return if (operation.baseVersion == 0L) create(ownerId, operation, now) else update(ownerId, operation, now)
+    }
+
+    private fun create(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
         val created = store.create(ownerId, operation.resourceType, operation.resourceId, operation.payload, now)
             ?: return reject(ownerId, operation, "The resource id already exists", now)
         store.appendChange(ownerId, created, SyncChangeType.CREATED, now)
         return accept(ownerId, operation, created.version, now)
+    }
+
+    private fun update(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
+        val current = store.find(ownerId, operation.resourceType, operation.resourceId)
+            ?: return save(ownerId, operation, SyncOutcomeFactory.retry(operation, "RESOURCE_MISSING", "Pull the resource before updating it"), now)
+        if (current.deleted || current.version != operation.baseVersion) {
+            return save(ownerId, operation, SyncOutcomeFactory.conflict(operation, current), now)
+        }
+        val updated = store.update(ownerId, operation.resourceType, operation.resourceId, operation.baseVersion, operation.payload, now)
+        if (updated != null) {
+            store.appendChange(ownerId, updated, SyncChangeType.UPDATED, now)
+            return accept(ownerId, operation, updated.version, now)
+        }
+        val latest = store.find(ownerId, operation.resourceType, operation.resourceId)
+            ?: return save(ownerId, operation, SyncOutcomeFactory.retry(operation, "RESOURCE_MISSING", "Pull the resource before updating it"), now)
+        return save(ownerId, operation, SyncOutcomeFactory.conflict(operation, latest), now)
     }
 
     private fun accept(ownerId: UUID, operation: SyncOperation, version: Long, now: Instant): SyncOutcome =
