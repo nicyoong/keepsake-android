@@ -96,3 +96,9 @@ class EntityControllerTest {
     fun confidenceOutOfRangeIsRejected() {
         mvc.perform(
             post("/api/v1/entities")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"kind":"ORG","canonicalName":"Acme","confidence":2.0}""")
+        ).andExpect(status().isBadRequest)
+    }
+}
