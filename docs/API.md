@@ -259,3 +259,9 @@ The download response carries `Content-Length`, `Content-Type`, `Accept-Ranges`,
 request returns 206 with `Content-Range`. Download ids expire after five minutes by
 default and are never public object URLs.
 
+Stable storage error codes: `UNSUPPORTED_MEDIA_TYPE`, `INVALID_CHECKSUM`,
+`FILE_TOO_LARGE`, `TOO_MANY_PARTS`, `INVALID_PART`, `PART_SIZE_MISMATCH`,
+`PART_CHECKSUM_MISMATCH`, `PART_ALREADY_EXISTS`, `PART_TOO_LARGE`,
+`UPLOAD_INCOMPLETE`, `UPLOAD_NOT_ACTIVE`, `UPLOAD_EXPIRED`, `UPLOAD_COMPLETED`,
+`QUOTA_EXCEEDED`, `DOCUMENT_NOT_AVAILABLE`, `DOWNLOAD_NOT_FOUND`, `DOWNLOAD_EXPIRED`,
+`INVALID_RANGE`, `STORAGE_UNAVAILABLE`.

@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import java.security.MessageDigest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -33,6 +35,8 @@ class EmbeddedPostgresApplicationTest {
 
     companion object {
         private val postgres: EmbeddedPostgres = EmbeddedPostgres.builder().start()
+        private val storageRoot: java.nio.file.Path =
+            java.nio.file.Files.createTempDirectory("keepsake-storage-test")
 
         @JvmStatic
         @DynamicPropertySource
@@ -41,6 +45,9 @@ class EmbeddedPostgresApplicationTest {
             registry.add("spring.datasource.username") { "postgres" }
             registry.add("spring.datasource.password") { "postgres" }
             registry.add("spring.datasource.driver-class-name") { "org.postgresql.Driver" }
+            registry.add("keepsake.storage.root") { storageRoot.toString() }
+            registry.add("keepsake.storage.part-size") { "8" }
+            registry.add("keepsake.security.max-auth-attempts-per-minute") { "1000" }
         }
     }
 

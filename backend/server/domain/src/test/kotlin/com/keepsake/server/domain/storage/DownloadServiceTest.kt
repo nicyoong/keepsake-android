@@ -96,3 +96,16 @@ class DownloadServiceTest {
         assertThrows(NotFoundException::class.java) {
             downloads.createSession(owner, UUID.randomUUID(), null, null)
         }
+    }
+
+    @Test
+    fun anInvalidRangeIsRejected() {
+        val session = downloads.createSession(owner, documentId, null, null)
+        assertThrows(com.keepsake.server.common.BadRequestException::class.java) {
+            downloads.write(owner, session.id, "bytes=9999-10000", ByteArrayOutputStream())
+        }
+        assertThrows(com.keepsake.server.common.BadRequestException::class.java) {
+            downloads.write(owner, session.id, "bytes=1-2,4-5", ByteArrayOutputStream())
+        }
+    }
+}

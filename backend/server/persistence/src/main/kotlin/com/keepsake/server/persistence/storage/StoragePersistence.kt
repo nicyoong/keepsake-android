@@ -312,3 +312,21 @@ private fun UploadSessionJpaEntity.toDomain() = UploadSession(
     partSize, expectedParts, UploadState.valueOf(state), objectKey, providerUploadId,
     storageProvider, encryptionAlgorithm, createdAt, updatedAt, expiresAt, completedVersionId,
 )
+
+private fun UploadSession.toEntity() = UploadSessionJpaEntity(
+    id, documentId, ownerId, deviceId, expectedSize, expectedSha256, mimeType, originalFilename,
+    partSize, expectedParts, state.name, objectKey, providerUploadId, storageProvider,
+    encryptionAlgorithm, createdAt, updatedAt, expiresAt, completedVersionId,
+)
+
+private fun UploadPartJpaEntity.toDomain() = UploadPart(partNumber, plainSize, storedSize, sha256, etag, createdAt)
+
+private fun DownloadSession.toEntity() = DownloadSessionJpaEntity(
+    id, documentId, ownerId, versionId, deviceId, createdAt, expiresAt,
+)
+
+private fun DownloadSessionJpaEntity.toDomain() = DownloadSession(
+    id, documentId, ownerId, versionId, deviceId, createdAt, expiresAt,
+)
+
+private fun StorageQuotaJpaEntity.toDomain() = StorageQuota(ownerId, maxBytes, usedBytes, reservedBytes)

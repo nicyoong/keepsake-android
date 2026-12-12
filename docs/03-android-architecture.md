@@ -406,3 +406,6 @@ or search extracted fields yet.
   cleartext disabled. No production credential is committed.
 - The server contract is in `docs/API.md`. Its build and test results are in
   `PROJECT_STATUS.md`.
+
+## Binary transfers (Prompt 15)
+
