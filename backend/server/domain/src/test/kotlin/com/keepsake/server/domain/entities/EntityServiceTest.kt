@@ -71,3 +71,11 @@ class EntityServiceTest {
         val other = service.create(owner, command().copy(kind = EntityKind.PERSON), now)
         assertEquals(EntityKind.PERSON, other.kind)
     }
+
+    @Test
+    fun anotherOwnerCannotReadOrUpdateTheEntity() {
+        val service = EntityService(FakeEntities())
+        val created = service.create(owner, command(), now)
+        val stranger = UUID.randomUUID()
+        assertThrows(NotFoundException::class.java) { service.get(stranger, created.id) }
+        assertThrows(NotFoundException::class.java) {

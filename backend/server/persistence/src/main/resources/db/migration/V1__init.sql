@@ -88,3 +88,42 @@ CREATE TABLE events (
     timezone     VARCHAR(64),
     all_day      BOOLEAN NOT NULL,
     created_at   TIMESTAMPTZ NOT NULL,
+    updated_at   TIMESTAMPTZ NOT NULL,
+    deleted_at   TIMESTAMPTZ,
+    version      BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT ck_events_shape CHECK (
+        (all_day AND event_date IS NOT NULL AND start_at IS NULL AND end_at IS NULL)
+        OR (NOT all_day AND start_at IS NOT NULL)
+    ),
+    CONSTRAINT ck_events_end_after_start CHECK (end_at IS NULL OR end_at > start_at)
+);
+
+CREATE INDEX idx_events_owner_date ON events (owner_id, event_date);
+CREATE INDEX idx_events_owner_start ON events (owner_id, start_at);
+CREATE INDEX idx_events_document ON events (document_id);
+
+CREATE TABLE relationships (
+    id                 UUID PRIMARY KEY,
+    owner_id           UUID NOT NULL REFERENCES users (id),
+    source_type        VARCHAR(20) NOT NULL,
+    source_id          UUID NOT NULL,
+    target_type        VARCHAR(20) NOT NULL,
+    target_id          UUID NOT NULL,
+    relationship_type  VARCHAR(40) NOT NULL,
+    confidence         REAL NOT NULL,
+    document_id        UUID REFERENCES documents (id) ON DELETE SET NULL,
+    created_at         TIMESTAMPTZ NOT NULL,
+    updated_at         TIMESTAMPTZ NOT NULL,
+    version            BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT ck_relationships_source_type CHECK (source_type IN ('DOCUMENT', 'ENTITY', 'EVENT')),
+    CONSTRAINT ck_relationships_target_type CHECK (target_type IN ('DOCUMENT', 'ENTITY', 'EVENT')),
+    CONSTRAINT ck_relationships_no_self CHECK (
+        NOT (source_type = target_type AND source_id = target_id)
+    ),
+    CONSTRAINT ck_relationships_confidence CHECK (confidence >= 0 AND confidence <= 1)
+);
+
+CREATE UNIQUE INDEX uq_relationships_edge
+    ON relationships (owner_id, source_type, source_id, target_type, target_id, relationship_type);
+CREATE INDEX idx_relationships_owner_source ON relationships (owner_id, source_type, source_id);
+CREATE INDEX idx_relationships_owner_target ON relationships (owner_id, target_type, target_id);
