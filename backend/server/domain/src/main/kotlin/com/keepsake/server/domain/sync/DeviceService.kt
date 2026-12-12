@@ -2,6 +2,7 @@ package com.keepsake.server.domain.sync
 
 import com.keepsake.server.common.BadRequestException
 import com.keepsake.server.common.ForbiddenException
+import com.keepsake.server.common.NotFoundException
 import java.time.Instant
 import java.util.UUID
 
@@ -50,6 +51,20 @@ class DeviceService(private val devices: DeviceRepository) {
 
     fun list(accountId: UUID): List<Device> =
         devices.findAll(accountId).sortedWith(compareBy({ it.registeredAt }, { it.id }))
+
+    fun deactivate(accountId: UUID, deviceId: UUID, now: Instant = Instant.now()): Device {
+        val device = devices.findById(deviceId)
+            ?.takeIf { it.accountId == accountId }
+            ?: throw NotFoundException("DEVICE_NOT_FOUND", "Device not found")
+        return devices.save(device.copy(active = false, lastSyncAt = now))
+    }
+
+    fun requireActive(accountId: UUID, deviceId: UUID): Device {
+        val device = devices.findById(deviceId)
+            ?.takeIf { it.accountId == accountId && it.active }
+            ?: throw ForbiddenException("DEVICE_INACTIVE", "The device is not active for this account")
+        return device
+    }
 
 
     private fun requireText(value: String, field: String, max: Int): String {

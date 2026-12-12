@@ -1,9 +1,11 @@
 package com.keepsake.server.domain.sync
 
 import com.keepsake.server.common.ForbiddenException
+import com.keepsake.server.common.NotFoundException
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -36,6 +38,15 @@ class DeviceServiceTest {
         assertThrows(ForbiddenException::class.java) {
             service.register(UUID.randomUUID(), id, "Other", "android", "1.0", now)
         }
+    }
+
+    @Test
+    fun `deactivate turns the device off and keeps it owned`() {
+        val id = UUID.randomUUID()
+        service.register(owner, id, "Pixel", "android", "1.0", now)
+        val device = service.deactivate(owner, id, now.plusSeconds(5))
+        assertFalse(device.active)
+        assertThrows(NotFoundException::class.java) { service.deactivate(UUID.randomUUID(), id, now) }
     }
 
 }
