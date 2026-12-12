@@ -128,3 +128,11 @@ class AuthServiceTest {
         }
     }
 
+    @Test
+    fun refreshRotatesAndRevokesTheOldToken() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        val second = service.refresh(first.refreshToken)
+        assertNotEquals(first.refreshToken, second.refreshToken)
+        val old = refreshTokens.findByHash(AuthService.hash(first.refreshToken))
+        assertTrue(old?.revokedAt != null)
+        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }

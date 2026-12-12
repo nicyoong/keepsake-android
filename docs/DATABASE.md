@@ -223,3 +223,48 @@ deleted document therefore does not block a fresh import of the same file.
    them, so re-embedding stays possible.
 4. Documents that predate this milestone cannot be migrated, because no earlier
    shipped schema exists. A development install is cleared instead.
+5. Entity evidence is not stored per entity. A recognized entity keeps its canonical
+   name, mention count and confidence; the field and event evidence is stored per row.
+6. The issue JSON is an internal format with no schema version. It is read
+   defensively: unreadable content yields an empty issue list.
+7. Room 2.8.5 cannot be used yet: its KSP processor crashes with Kotlin 2.0.20 and
+   KSP 1.0.25, so the project stays on 2.7.1 with the bundled SQLite driver.
+8. Aggregated events are a read model. `events` still holds one row per document, and
+   the merge is computed per query window, so no aggregate id is stable across edits.
+9. A reminder row describes intent, not delivery. The notification itself lives in the
+   system tray and is not stored.
+10. There is no schema for recurring events. The columns describe one occurrence; a
+   recurrence rule would need its own table.
+
+## Processing output (Prompt 08)
+
+- `processing_jobs` gained `stage`, `startedAt`, `completedAt`, `errorCategory` and
+  `recoverable` in version 2. The stage is the processing state machine value, the
+  category groups the failure for the UI and `recoverable` decides whether the worker
+  retries. One `EXTRACT` job per document keeps the attempt count and the last error.
+- `extracted_pages` (version 3) stores one row per page: document id, page number, the
+  normalized text and the `TextSource` that produced it. A unique index on
+  `(document_id, page_number)` means a repeated extraction replaces a page instead of
+  duplicating it.
+- `text_chunks` keeps the existing columns. `charStart` and `charEnd` are
+  page-local offsets into the normalized text of the chunk's page, `charEnd` exclusive.
+- Pages and chunks are replaced in one Room transaction, and the job and document rows
+  are updated after it commits. A failed run therefore never leaves half of the output
+  behind, and a retry produces the same chunk ids for the same text.
+
+## Knowledge graph (Prompt 12)
+
+- `graph_relationships` replaces `relationships` and stores endpoints by node id and
+  node type. A document or event endpoint is its prefixed id, an entity endpoint is the
+  existing entity id, so the graph adds no id table. The unique triple index makes a
+  repeated extraction an update, not a duplicate edge.
+- Provenance separates machine edges from user edges. A machine row carries the
+  document id and a confidence. Confirming or rejecting a row flips it to `USER`, and
+  the publisher deletes only machine rows before it republishes a document, so a user
+  decision survives reprocessing.
+- `entity_aliases` has a unique normalized alias and a foreign key to the entity, so one
+  alias resolves to one entity. `entity_merges` holds the source, the target, the JSON
+  plan with every previous endpoint and the undo time. `graph_audit` is append only and
+  records create, update, verify, delete, merge and unmerge actions with the actor.
+- Endpoints are polymorphic, so SQLite cannot enforce a foreign key on them. Integrity
+  is enforced by the publisher, by the document delete hook that removes its edges and
