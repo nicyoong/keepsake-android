@@ -51,6 +51,35 @@ internal class RoomSyncOutboxRepositoryTest {
     }
 
     @Test
+    fun `a create followed by an update keeps one merged operation`() = runTest {
+        repository.enqueue(operation, "{\"title\":\"Lease\"}")
+        repository.enqueue(operation.copy(id = "o2", createdAt = 2_000L), "{\"notes\":\"Signed\"}")
+
+        val stored = dao.nextBatch(10).single()
+        assertEquals("o1", stored.id)
+        assertEquals(0L, stored.baseServerVersion)
+        assertTrue(stored.payload!!.contains("Lease") && stored.payload!!.contains("Signed"))
+    }
+
+    @Test
+    fun `a create followed by a delete leaves no operation`() = runTest {
+        repository.enqueue(operation, "{}")
+        repository.enqueue(operation.copy(operationType = "DELETE"), null)
+
+        assertTrue(dao.nextBatch(10).isEmpty())
+    }
+
+    @Test
+    fun `an update followed by a delete keeps the server base version`() = runTest {
+        repository.enqueue(operation.copy(baseServerVersion = 3), "{}")
+        repository.enqueue(operation.copy(operationType = "DELETE"), null)
+
+        val stored = dao.nextBatch(10).single()
+        assertEquals("DELETE", stored.operationType)
+        assertEquals(3L, stored.baseServerVersion)
+    }
+
+    @Test
     fun `failed attempts leave the queue pending for a retry`() = runTest {
         repository.enqueue(operation, null)
 
@@ -64,7 +93,7 @@ internal class RoomSyncOutboxRepositoryTest {
     @Test
     fun `completing an operation drains it from the outbox`() = runTest {
         repository.enqueue(operation, null)
-        repository.enqueue(operation.copy(id = "o2", createdAt = 2_000L), null)
+        repository.enqueue(operation.copy(id = "o2", entityId = "d2", createdAt = 2_000L), null)
 
         assertEquals(listOf("o1", "o2"), repository.observePending().first().map { it.id })
 
