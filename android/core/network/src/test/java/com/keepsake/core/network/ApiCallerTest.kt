@@ -14,3 +14,11 @@ import org.junit.jupiter.api.Test
 import retrofit2.Retrofit
 import retrofit2.http.GET
 
+class ApiCallerTest {
+
+    private interface TestApi {
+        @GET("ok")
+        suspend fun ok(): AccountDto
+    }
+
+    private val server = MockWebServer()
