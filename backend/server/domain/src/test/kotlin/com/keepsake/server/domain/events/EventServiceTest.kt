@@ -172,3 +172,11 @@ class EventServiceTest {
         val service = service()
         val event = service.create(
             owner,
+            CreateEventCommand("Event", null, EventCategory.CUSTOM, LocalDate.of(2026, 3, 1), null, null, null, true, null),
+            now,
+        )
+        val stranger = UUID.randomUUID()
+        assertThrows(NotFoundException::class.java) { service.get(stranger, event.id) }
+        assertThrows(NotFoundException::class.java) { service.delete(stranger, event.id, now) }
+    }
+
