@@ -37,3 +37,11 @@ class RemoteMappingTest {
             documentType = "PDF",
             processingStatus = "READY",
             tags = listOf("home"),
+            createdAt = "2026-01-01T10:00:00Z",
+            updatedAt = "2026-01-02T10:00:00Z",
+            version = 3,
+        )
+        val document = dto.toDomain()
+        assertEquals("Lease", document.title)
+        assertEquals(DocType.PDF, document.type)
+        assertEquals(IngestState.READY, document.state)

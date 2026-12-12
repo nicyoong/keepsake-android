@@ -223,3 +223,48 @@
 
 ## Persistence decisions (Prompt 05)
 
+- **Schema replaced in place.** The pre-release scaffold database was still version 1
+  and no build had shipped it, so the schema was replaced at version 1 rather than
+  adding migrations for tables no user has. `fallbackToDestructiveMigration` is gone:
+  a breaking change now needs a real migration. A development device keeps the old
+  file, so uninstall the app before installing this build.
+- **ERD names win.** Where `docs/05-database-erd.md` and the prompt disagreed, the
+  ERD names are kept and mapped at the entity boundary: `name` is the original file
+  name, `type` is `DocType`, `state` is `IngestState`. `title` is added as the user
+  facing title and defaults to the file name.
+- **Chunk columns.** `seq`, `page`, `text`, `charStart` and `charEnd` from the ERD
+  became `chunkIndex`, `pageNumber`, `content`, `startOffset` and `endOffset`,
+  which say what they mean without a comment.
+- **Sync metadata everywhere.** Mutable rows carry `updatedAt`, `version` and
+  `syncStatus`, and deletes are tombstones. `sync_operations` is a real outbox
+  table, so phase two sync has somewhere to drain from without touching domain code.
+- **Uniqueness and indexes.** Unique indexes cover the natural keys (document id plus
+  version number, document id plus chunk order, entity kind plus normalized name, tag
+  name). The content hash index is deliberately non-unique because deduplication is a
+  repository rule, so a tombstoned document cannot block a fresh import.
+- **Schema export is git ignored.** Room writes JSON to `android/core/database/schemas`.
+  The generated file is large, so it stays out of the repository, and the version plus
+  the migration registry are the reviewable source of truth.
+- **DI and seams.** `DatabaseModule` owns the database instance and every repository.
+  Domain code depends only on `:domain` interfaces, so domain tests use fakes and
+  Room tests use in-memory databases.
+
+## Library decisions (Prompt 06)
+
+- **Categories are the type filter.** `DocType` is the only category the schema
+  stores, so the category chips and the type filter are one dimension. File format
+  and type mean the same thing here, which is stated in the filter dialog.
+- **Pagination is a growing query, not Paging 3.** The project has no Paging 3
+  dependency, so the view model keeps a visible row count and asks the database for
+  one more page at a time. Sorting and filtering therefore stay in SQL.
+- **Sorting is SQL.** Each order is a `CASE` expression inside the page query, so
+  the screen never sorts what it received and a large library costs one page.
+- **Search is `LIKE` for now.** The escaped pattern is honest about version 1 having
+  no FTS index. The search milestone replaces the scan, not the query object.
+- **Tags stay off the rows.** A row shows type, size, date, name and processing
+  state; tags appear on the document detail, which is where the tag repository is
+  already observed.
+- **One state object per screen.** `LibraryUiState` holds documents, total, query,
+  view mode and selection, and `LibraryUiEvent` carries outcomes that must be shown
+  once. Compose reads a single immutable value.
+
