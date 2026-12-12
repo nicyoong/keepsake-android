@@ -97,3 +97,15 @@ class UploadServiceTest {
     }
 
     @Test
+    fun aCorruptedObjectFailsVerificationAndReleasesTheQuota() {
+        val bytes = pdfBytes(3)
+        val session = create(bytes)
+        uploadParts(session.session, bytes)
+        val part = directory.resolve(".uploads").resolve(session.session.providerUploadId)
+            .resolve("00001.part")
+        val corrupted = Files.readAllBytes(part)
+        corrupted[corrupted.lastIndex] = (corrupted.last() + 1).toByte()
+        Files.write(part, corrupted)
+        assertThrows(IntegrityException::class.java) {
+            service.complete(owner, session.session.id)
+        }

@@ -59,3 +59,9 @@ not implemented, so deleting a document currently leaves its binary versions in 
 This is a deliberate safe default, not an oversight.
 
 ## Sync behavior
+
+Binary metadata is additional fields on the document change payload. The document
+metadata version does not change because availability is not a user edit. A device that
+already has a local file keeps it when an upload fails or a remote version changes.
+
+## Android
