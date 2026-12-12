@@ -133,3 +133,17 @@ class SecurityConfig {
     }
 
     private fun secretKey(properties: SecurityProperties): SecretKey =
+        SecretKeySpec(properties.jwtSecret.toByteArray(), "HmacSHA256")
+
+    private fun corsConfigurationSource(properties: SecurityProperties): CorsConfigurationSource {
+        val config = CorsConfiguration()
+        config.allowedOrigins = properties.allowedOrigins
+        config.allowedMethods = listOf("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+        config.allowedHeaders = listOf("Authorization", "Content-Type", CorrelationIdFilter.HEADER)
+        config.exposedHeaders = listOf(CorrelationIdFilter.HEADER)
+        config.maxAge = 3600
+        val source = UrlBasedCorsConfigurationSource()
+        source.registerCorsConfiguration("/api/**", config)
+        return source
+    }
+}

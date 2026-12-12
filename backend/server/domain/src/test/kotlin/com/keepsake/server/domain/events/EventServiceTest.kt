@@ -83,3 +83,11 @@ class EventServiceTest {
                 eventDate = LocalDate.of(2026, 3, 1),
                 startAt = null,
                 endAt = null,
+                timezone = "Europe/Paris",
+                allDay = true,
+                documentId = documentId,
+            ),
+            now,
+        )
+        assertEquals(LocalDate.of(2026, 3, 1), event.eventDate)
+        assertNull(event.startAt)
