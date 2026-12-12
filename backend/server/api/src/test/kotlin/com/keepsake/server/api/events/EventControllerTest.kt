@@ -98,3 +98,11 @@ class EventControllerTest {
                 .principal(principal())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
+                    """{"title":"Appointment","startAt":"2026-03-01T09:00:00Z","timezone":"Europe/Paris","allDay":false}"""
+                )
+        )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.startAt").value("2026-03-01T09:00:00Z"))
+            .andExpect(jsonPath("$.timezone").value("Europe/Paris"))
+    }
+
