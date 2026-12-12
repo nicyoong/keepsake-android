@@ -132,3 +132,44 @@ class UploadService(
         repository.saveSession(session.copy(updatedAt = now()))
         return UploadPartView(partNumber, expected, sha, etag, alreadyStored = false)
     }
+
+    fun complete(ownerId: UUID, sessionId: UUID): DocumentVersion {
+        val session = requireSession(ownerId, sessionId)
+        if (session.state == UploadState.COMPLETED) {
+            return session.completedVersionId?.let { repository.versionById(ownerId, it) }
+                ?: throw ConflictException("UPLOAD_NOT_COMPLETE", "The upload has no version")
+        }
+        if (session.state in setOf(UploadState.CANCELLED, UploadState.EXPIRED, UploadState.FAILED)) {
+            throw ConflictException("UPLOAD_NOT_ACTIVE", "The upload cannot be completed")
+        }
+        if (session.state == UploadState.ACTIVE && now().isAfter(session.expiresAt)) {
+            expire(session)
+            throw ConflictException("UPLOAD_EXPIRED", "The upload session has expired")
+        }
+        val parts = repository.parts(session.id)
+        requireAllParts(session, parts)
+        if (session.state == UploadState.ACTIVE) {
+            try {
+                storage.completeMultipart(
+                    session.providerUploadId, session.objectKey,
+                    parts.sortedBy { it.partNumber }.map { StoragePart(it.partNumber, it.etag) },
+                )
+            } catch (failure: Exception) {
+                throw ServiceUnavailableException("STORAGE_UNAVAILABLE", "Storage is not available")
+            }
+            repository.saveSession(session.copy(state = UploadState.VERIFYING, updatedAt = now()))
+        }
+        val verified = try {
+            verify(session, parts)
+        } catch (failure: IntegrityException) {
+            fail(session, parts)
+            throw failure
+        }
+        val existing = repository.versionById(ownerId, session.id)
+        val version = existing ?: transactions.run {
+            val number = nextVersionNumber(ownerId, session.documentId)
+            val saved = repository.saveVersion(
+                DocumentVersion(
+                    id = session.id, documentId = session.documentId, ownerId = ownerId,
+                    versionNumber = number, objectKey = session.objectKey,
+                    storageProvider = session.storageProvider,

@@ -134,3 +134,10 @@ class MutableClock(private var value: Instant) : () -> Instant {
         value = value.plusSeconds(seconds)
     }
 }
+
+fun pdfBytes(times: Int = 3): ByteArray =
+    ("%PDF-1.7\n% Keepsake test document\n" + "content line\n".repeat(times)).toByteArray()
+
+fun sha256(bytes: ByteArray): String =
+    java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it) }

@@ -33,3 +33,10 @@ hand.
   be moved to another session or renumbered without a tag failure.
 - The stored object is the sequence of encrypted parts. No plaintext is written to the
   provider.
+
+This protects data at rest in the object store. The server can decrypt every object, so
+this is not end to end encryption. No client side key exists in this milestone, and
+Android Keystore is not used for document keys. Android relies on app private storage and
+full disk encryption for its local copies.
+
+## 4. Key management
