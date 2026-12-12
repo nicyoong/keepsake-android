@@ -268,3 +268,48 @@ deleted document therefore does not block a fresh import of the same file.
   records create, update, verify, delete, merge and unmerge actions with the actor.
 - Endpoints are polymorphic, so SQLite cannot enforce a foreign key on them. Integrity
   is enforced by the publisher, by the document delete hook that removes its edges and
+  links, by a unique triple index, and by `GraphIntegrityRepository.report`, which
+  counts edges with a missing endpoint in tests and diagnostics. Node reads filter soft
+  deleted entities, so a tombstone is never returned.
+- Migration 10 to 11 copies the old rows before dropping the old table. It is a forward
+  migration with a rollback-free path, like every other step in this file.
+- The schema stays local. Relationships, aliases, merges and audits are not part of the
+  sync payload in this milestone.
+
+## Server database (Prompt 13)
+
+PostgreSQL 16 is the server database. Flyway owns the schema in
+`server/persistence/src/main/resources/db/migration`. Hibernate runs with
+`ddl-auto: validate` and never changes a table. The migration is version 1 because no
+server schema shipped before this milestone; the earlier scaffold tables were replaced
+in place, like the Android version 1 schema in Prompt 05.
+
+| Table | Purpose |
+|---|---|
+| `users` | account identity, normalized email, Argon2 hash, status, timestamps |
+| `refresh_tokens` | SHA-256 hash of a refresh token, expiry, revocation and rotation link |
+| `documents` | document metadata, optional device `client_id`, tags and soft delete |
+| `entities` | normalized entity, kind, aliases, confidence and soft delete |
+| `events` | date-only or timed event, category, document link and soft delete |
+| `relationships` | directed edge between two owned records, type, confidence and source document |
+
+Constraints and indexes:
+
+- `users.normalized_email` is unique. The status has a check constraint.
+- `refresh_tokens.token_hash` is unique with a 64 character SHA-256 hex value, and
+  `user_id` and `expires_at` are indexed for revocation and cleanup.
+- `documents (owner_id, client_id)` is unique, so a device record cannot be created
+twice for one account. The owner and creation time index serves the document list.
+- `entities (owner_id, kind, normalized_name)` is a partial unique index where the
+  entity is not deleted. A deleted entity does not block a new one with the same name.
+- `events` has a check constraint for the two shapes: a date-only event has a civil
+  date and no instant; a timed event has a start instant. `end_at` must be after
+  `start_at`.
+- `relationships` checks the endpoint types, the confidence range and a self link.
+  The unique index on owner, both endpoints and type prevents a duplicate edge. The
+  endpoints are polymorphic, so SQL cannot enforce a foreign key on them; the service
+  checks both records and the database keeps the indexes.
+- Every user owned table has a foreign key to `users (id)`. No table stores a file path,
+binary content or a password in plaintext.
+
+Differences from Room:

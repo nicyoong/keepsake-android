@@ -136,3 +136,11 @@ class AuthServiceTest {
         val old = refreshTokens.findByHash(AuthService.hash(first.refreshToken))
         assertTrue(old?.revokedAt != null)
         assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+        assertEquals(second.user.id, service.refresh(second.refreshToken).user.id)
+    }
+
+    @Test
+    fun expiredRefreshTokenIsRejected() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        clock.now = clock.now.plus(Duration.ofDays(31))
+        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
