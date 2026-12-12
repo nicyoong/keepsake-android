@@ -24,6 +24,15 @@ class SyncSchemaTest {
     }
 
     @Test
+    fun existingRowsBecomeTheFirstChangePage() {
+        val sql = sql("V4__backfill_change_log.sql")
+        listOf("DOCUMENT", "ENTITY", "EVENT", "RELATIONSHIP").forEach {
+            assertTrue(sql.contains("'$it'"), "missing backfill for $it")
+        }
+        assertTrue(sql.contains("jsonb_build_object"))
+    }
+
+    @Test
     fun theChangeLogIsOrderedByASequencePerAccount() {
         val sql = sql("V3__change_log.sql")
         assertTrue(sql.contains("CREATE TABLE change_log"))
