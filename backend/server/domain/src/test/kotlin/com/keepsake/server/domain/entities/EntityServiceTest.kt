@@ -96,3 +96,11 @@ class EntityServiceTest {
     @Test
     fun invalidConfidenceAndBlankNameAreRejected() {
         val service = EntityService(FakeEntities())
+        assertThrows(BadRequestException::class.java) { service.create(owner, command().copy(confidence = 2f), now) }
+        assertThrows(BadRequestException::class.java) { service.create(owner, command().copy(canonicalName = " "), now) }
+    }
+
+    @Test
+    fun archiveHidesTheEntity() {
+        val service = EntityService(FakeEntities())
+        val created = service.create(owner, command(), now)
