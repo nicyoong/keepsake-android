@@ -90,3 +90,11 @@ class EventControllerTest {
             eventDate = null,
             startAt = Instant.parse("2026-03-01T09:00:00Z"),
             timezone = "Europe/Paris",
+            allDay = false,
+        )
+        every { events.create(owner, any(), any()) } returns timed
+        mvc.perform(
+            post("/api/v1/events")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(

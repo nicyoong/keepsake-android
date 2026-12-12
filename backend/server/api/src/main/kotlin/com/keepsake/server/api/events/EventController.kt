@@ -43,3 +43,19 @@ class EventController(private val events: EventService) {
 
     @GetMapping("/{id}")
     fun get(authentication: Authentication, @PathVariable id: UUID): EventResponse =
+        EventResponse.from(events.get(authentication.userId(), id))
+
+    @PatchMapping("/{id}")
+    fun update(
+        authentication: Authentication,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateEventRequest,
+    ): EventResponse =
+        EventResponse.from(events.update(authentication.userId(), id, request.toCommand()))
+
+    @DeleteMapping("/{id}")
+    fun delete(authentication: Authentication, @PathVariable id: UUID): ResponseEntity<Void> {
+        events.delete(authentication.userId(), id)
+        return ResponseEntity.noContent().build()
+    }
+}
