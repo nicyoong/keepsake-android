@@ -31,3 +31,11 @@ class AuthServiceTest {
 
     private class FakeUsers : UserRepository {
         val rows = linkedMapOf<UUID, User>()
+        override fun findById(id: UUID): User? = rows[id]
+        override fun findByNormalizedEmail(normalizedEmail: String): User? =
+            rows.values.firstOrNull { it.normalizedEmail == normalizedEmail }
+
+        override fun save(user: User): User {
+            if (rows.values.any { it.normalizedEmail == user.normalizedEmail && it.id != user.id }) {
+                throw ConflictException("EMAIL_ALREADY_REGISTERED", "An account with this email already exists")
+            }
