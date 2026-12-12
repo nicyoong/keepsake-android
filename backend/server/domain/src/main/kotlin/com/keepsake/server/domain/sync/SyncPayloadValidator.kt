@@ -3,9 +3,12 @@ package com.keepsake.server.domain.sync
 import com.keepsake.server.domain.documents.DocumentType
 import com.keepsake.server.domain.entities.EntityKind
 import com.keepsake.server.domain.events.EventCategory
+import com.keepsake.server.domain.relationships.NodeType
+import com.keepsake.server.domain.relationships.RelationshipType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 /** Rejects a malformed payload before any row or change record is written. */
 object SyncPayloadValidator {
@@ -14,6 +17,7 @@ object SyncPayloadValidator {
         SyncResourceType.DOCUMENT -> document(payload)
         SyncResourceType.ENTITY -> entity(payload)
         SyncResourceType.EVENT -> event(payload)
+        SyncResourceType.RELATIONSHIP -> relationship(payload)
         else -> null
     }
 
@@ -64,6 +68,25 @@ object SyncPayloadValidator {
         if (end != null && !end.isAfter(start)) return "endAt must be after startAt"
         payload["timezone"]?.let { zone ->
             if (runCatching { ZoneId.of(zone) }.isFailure) return "timezone is not a valid zone"
+        }
+        return null
+    }
+
+    private fun relationship(payload: Map<String, String?>): String? {
+        if (payload["sourceType"] !in NodeType.entries.map { it.name }) return "sourceType is not valid"
+        if (payload["targetType"] !in NodeType.entries.map { it.name }) return "targetType is not valid"
+        if (payload["relationshipType"] !in RelationshipType.entries.map { it.name }) {
+            return "relationshipType is not valid"
+        }
+        val source = payload["sourceId"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            ?: return "sourceId is required"
+        val target = payload["targetId"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            ?: return "targetId is required"
+        if (payload["sourceType"] == payload["targetType"] && source == target) {
+            return "a relationship cannot point at itself"
+        }
+        payload["confidence"]?.let { value ->
+            if (value.toFloatOrNull()?.let { it in 0f..1f } != true) return "confidence must be between 0 and 1"
         }
         return null
     }

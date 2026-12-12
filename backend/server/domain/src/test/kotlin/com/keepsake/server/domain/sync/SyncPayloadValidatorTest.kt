@@ -65,4 +65,23 @@ class SyncPayloadValidatorTest {
             SyncPayloadValidator.validate(SyncResourceType.EVENT, event + ("endAt" to "2026-04-01T09:00:00Z")),
         )
     }
+
+    @Test
+    fun `a relationship needs two valid endpoints and a type`() {
+        val relationship = mapOf(
+            "sourceType" to "DOCUMENT",
+            "sourceId" to java.util.UUID.randomUUID().toString(),
+            "targetType" to "ENTITY",
+            "targetId" to java.util.UUID.randomUUID().toString(),
+            "relationshipType" to "REFERENCES",
+        )
+        assertNull(SyncPayloadValidator.validate(SyncResourceType.RELATIONSHIP, relationship))
+        assertEquals(
+            "a relationship cannot point at itself",
+            SyncPayloadValidator.validate(
+                SyncResourceType.RELATIONSHIP,
+                relationship + ("targetType" to "DOCUMENT") + ("targetId" to relationship["sourceId"]!!),
+            ),
+        )
+    }
 }
