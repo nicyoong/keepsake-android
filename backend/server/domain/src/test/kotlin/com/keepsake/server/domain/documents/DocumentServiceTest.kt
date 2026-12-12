@@ -54,3 +54,11 @@ class DocumentServiceTest {
     )
 
     @Test
+    fun createTrimsTextAndNormalizesTags() {
+        val service = DocumentService(FakeDocuments())
+        val created = service.create(owner, command(title = "  Lease  ", listOf("Home", " home ", "")), now)
+        assertEquals("Lease", created.title)
+        assertEquals(listOf("Home"), created.tags)
+        assertEquals(ProcessingStatus.QUEUED, created.processingStatus)
+        assertEquals(now, created.createdAt)
+    }
