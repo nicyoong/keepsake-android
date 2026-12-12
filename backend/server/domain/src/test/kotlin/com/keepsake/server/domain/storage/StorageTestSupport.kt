@@ -85,3 +85,14 @@ class InMemoryStorageRepository(private val maxBytes: Long = 1024) : StorageRepo
 
     override fun reserve(ownerId: UUID, sessionId: UUID, bytes: Long, maxBytes: Long, now: Instant) {
         if (maxBytes - used - reserved < bytes) {
+            throw ConflictException("QUOTA_EXCEEDED", "The account storage quota is exhausted")
+        }
+        reservations[sessionId] = bytes
+        reserved += bytes
+    }
+
+    override fun consume(ownerId: UUID, sessionId: UUID, bytes: Long, now: Instant) {
+        val held = reservations.remove(sessionId) ?: return
+        reserved -= held
+        used += held
+    }
