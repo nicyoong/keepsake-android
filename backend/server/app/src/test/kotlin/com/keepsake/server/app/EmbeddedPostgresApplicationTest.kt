@@ -68,3 +68,11 @@ class EmbeddedPostgresApplicationTest {
         val headers = HttpHeaders()
         if (token != null) headers.setBearerAuth(token)
         return rest.exchange(path, HttpMethod.GET, HttpEntity<Void>(headers), String::class.java)
+    }
+
+    private fun register(email: String): JsonNode {
+        val response = post(
+            "/api/v1/auth/register",
+            """{"email":"$email","password":"correct horse 42","displayName":"Test"}""",
+        )
+        assertEquals(HttpStatus.CREATED, response.statusCode)
