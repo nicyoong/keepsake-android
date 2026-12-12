@@ -19,4 +19,7 @@ interface SyncStateDao {
 
     @Query("UPDATE sync_state SET cursor = :cursor, lastSuccessAt = :at, state = :state, lastErrorCategory = NULL WHERE id = 1")
     suspend fun markSuccess(cursor: String, at: Long, state: String): Int
+
+    @Query("UPDATE sync_state SET state = :state, lastErrorCategory = :category WHERE id = 1")
+    suspend fun markState(state: String, category: String?): Int
 }

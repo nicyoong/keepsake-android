@@ -57,4 +57,10 @@ interface SyncOperationDao {
 
     @Query("DELETE FROM sync_operations WHERE id = :id")
     suspend fun remove(id: String): Int
+
+    @Query(
+        "UPDATE sync_operations SET status = 'FAILED', attemptCount = attemptCount + 1, " +
+            "errorCategory = :category, lastAttemptAt = :at, updatedAt = :at WHERE id = :id",
+    )
+    suspend fun failPermanently(id: String, category: String, at: Long): Int
 }

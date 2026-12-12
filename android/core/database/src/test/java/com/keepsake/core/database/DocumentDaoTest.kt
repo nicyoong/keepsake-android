@@ -28,6 +28,15 @@ internal class DocumentDaoTest {
     fun tearDown() = db.close()
 
     @Test
+    fun `a record is found by its stable sync identity`() = runTest {
+        dao.upsert(doc("d1").copy(syncId = "sync-1"))
+
+        assertEquals("d1", dao.bySyncId("sync-1")!!.id)
+        assertEquals(1, dao.markSynced("d1", 4, 6_000L))
+        assertEquals(4L, dao.byId("d1")!!.serverVersion)
+    }
+
+    @Test
     fun `document keeps identity and file metadata`() = runTest {
         dao.upsert(doc("d1"))
 

@@ -20,6 +20,15 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE id = :id")
     suspend fun byId(id: String): DocumentEntity?
 
+    @Query("SELECT * FROM documents WHERE syncId = :syncId LIMIT 1")
+    suspend fun bySyncId(syncId: String): DocumentEntity?
+
+    @Query(
+        "UPDATE documents SET serverVersion = :version, syncStatus = 'SYNCED', updatedAt = :at " +
+            "WHERE id = :id",
+    )
+    suspend fun markSynced(id: String, version: Long, at: Long): Int
+
     @Query("DELETE FROM documents WHERE id = :id")
     suspend fun delete(id: String): Int
 
