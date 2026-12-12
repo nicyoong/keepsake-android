@@ -409,3 +409,18 @@ or search extracted fields yet.
 
 ## Binary transfers (Prompt 15)
 
+- Room version 14 adds `local_transfers` and `transfer_parts`. A transfer row is the
+  durable unit of work: direction, state, remote document id, session id, expected size,
+  checksum, part size, part count and bytes transferred.
+- `DocumentTransferEngine` reads a local document row, checks the source size and SHA-256
+  before upload, sends missing parts only, and completes the session. A source that
+  changed during the upload is never reported as uploaded.
+- Downloads create a fresh short lived download id per run, resume from the current
+  temporary file length with a `Range` request, verify size and SHA-256, then rename the
+  temporary file into `keepsake/downloads/{documentId}/v1.bin` and update the document
+  row in one Room write.
+- `TransferWorker` runs with a connected network constraint and exponential backoff.
+  `TransferScheduler` keeps one unique job and one periodic job, and the application
+  registers the periodic job at startup.
+- The transfer engine does not change metadata or delete a local file when a transfer
+  fails. Offline document browsing is unchanged.

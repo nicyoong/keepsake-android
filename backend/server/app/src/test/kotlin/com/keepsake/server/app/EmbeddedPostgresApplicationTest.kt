@@ -240,4 +240,28 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(HttpStatus.CREATED, created.statusCode)
         assertNotNull(json(created.body!!)["id"].asText())
     }
+
+    @Test
+    fun aDocumentBinaryUploadsDownloadsAndReplacesItsVersion() {
+        val token = register("storage@example.com")["accessToken"].asText()
+        val documentId = createDocument(token)
+        val first = pdf(4)
+        val versionOne = upload(token, documentId, first)
+        assertEquals(1, versionOne["versionNumber"].asInt())
+        assertEquals(sha(first), versionOne["sha256"].asText())
+        assertArrayEquals(first, download(token, documentId))
+
+        val usageResponse = get("/api/v1/storage/usage", token)
+        assertEquals(HttpStatus.OK, usageResponse.statusCode, usageResponse.body)
+        val usage = json(usageResponse.body!!)
+        assertEquals(first.size.toLong(), usage["usedBytes"].asLong())
+
+        val second = pdf(9)
+        val versionTwo = upload(token, documentId, second)
+        assertEquals(2, versionTwo["versionNumber"].asInt())
+        assertArrayEquals(second, download(token, documentId))
+        val versions = json(get("/api/v1/documents/$documentId/versions", token).body!!)
+        assertEquals(2, versions.size())
+    }
+
 }
