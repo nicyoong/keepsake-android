@@ -173,3 +173,43 @@ class UploadService(
                     id = session.id, documentId = session.documentId, ownerId = ownerId,
                     versionNumber = number, objectKey = session.objectKey,
                     storageProvider = session.storageProvider,
+                    originalFilename = session.originalFilename, mimeType = session.mimeType,
+                    fileSize = verified.size, sha256 = verified.sha256,
+                    encryptionAlgorithm = session.encryptionAlgorithm, state = DocumentState.AVAILABLE,
+                    deviceId = session.deviceId, createdAt = now(),
+                ),
+            )
+            repository.consume(ownerId, session.id, session.expectedSize, now())
+            repository.setDocumentState(ownerId, session.documentId, DocumentState.AVAILABLE, now())
+            repository.saveSession(
+                session.copy(state = UploadState.COMPLETED, completedVersionId = saved.id, updatedAt = now()),
+            )
+            saved
+        }
+        publisher.published(version)
+        return version
+    }
+
+    fun cancel(ownerId: UUID, sessionId: UUID) {
+        val session = requireSession(ownerId, sessionId)
+        if (session.state == UploadState.COMPLETED) {
+            throw ConflictException("UPLOAD_COMPLETED", "A completed upload cannot be cancelled")
+        }
+        if (session.state != UploadState.CANCELLED) {
+            runCatching { storage.cancelMultipart(session.providerUploadId, session.objectKey) }
+            runCatching { storage.delete(session.objectKey) }
+            repository.release(ownerId, session.id, session.expectedSize, now())
+            repository.saveSession(session.copy(state = UploadState.CANCELLED, updatedAt = now()))
+        }
+    }
+
+    private fun view(session: UploadSession) = UploadSessionView(
+        session = session,
+        uploadedParts = repository.parts(session.id).sortedBy { it.partNumber },
+        nextPartNumber = repository.parts(session.id).map { it.partNumber }.toSet()
+            .let { used -> (1..session.expectedParts).firstOrNull { it !in used } ?: 0 },
+        uploadedBytes = repository.parts(session.id).sumOf { it.plainSize },
+    )
+
+    private fun requireSession(ownerId: UUID, sessionId: UUID): UploadSession =
+        repository.session(ownerId, sessionId)

@@ -40,3 +40,12 @@ Android Keystore is not used for document keys. Android relies on app private st
 full disk encryption for its local copies.
 
 ## 4. Key management
+
+- The key is external configuration, never a source constant in production.
+- The local and test profiles have a development key. The production profile requires
+  `KEEPSAKE_STORAGE_ENCRYPTION_KEY`.
+- There is one key and no key id, rotation or re-wrap. Rotating it requires a controlled
+  re-encryption job, which is not implemented.
+- No key material is written to a database row, a log line or an API response.
+- A lost key makes existing objects unreadable. This is stated, not recovered by a
+  fallback.

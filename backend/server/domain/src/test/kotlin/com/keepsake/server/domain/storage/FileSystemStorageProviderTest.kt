@@ -10,3 +10,16 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+
+class FileSystemStorageProviderTest {
+
+    @TempDir
+    lateinit var directory: Path
+
+    private fun key(): String =
+        ObjectKeyFactory.key(UUID.randomUUID(), UUID.randomUUID(), 1)
+
+    @Test
+    fun aSmallObjectIsStoredAndReadBack() {
+        val provider = FileSystemStorageProvider(directory)
+        val key = key()
