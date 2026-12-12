@@ -83,3 +83,11 @@ class AuthControllerTest {
             .andExpect(jsonPath("$.fieldErrors").isArray)
     }
 
+    @Test
+    fun badCredentialsReturnUnauthorized() {
+        every { auth.login(any(), any()) } throws
+            UnauthorizedException("AUTH_INVALID_CREDENTIALS", "Email or password is incorrect")
+        mvc.perform(
+            post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"email":"ada@example.com","password":"wrong password"}""")

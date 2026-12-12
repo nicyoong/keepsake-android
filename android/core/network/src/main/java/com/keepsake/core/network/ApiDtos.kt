@@ -178,3 +178,7 @@ data class RelationshipDto(
     val relationshipType: String,
     val confidence: Float,
     val documentId: String? = null,
+    val createdAt: String,
+    val updatedAt: String,
+    val version: Long,
+)
