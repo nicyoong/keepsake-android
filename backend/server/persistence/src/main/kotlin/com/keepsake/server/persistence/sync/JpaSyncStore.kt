@@ -7,6 +7,7 @@ import com.keepsake.server.domain.sync.SyncChangeType
 import com.keepsake.server.domain.sync.ResourceSnapshot
 import com.keepsake.server.domain.sync.SyncOutcome
 import com.keepsake.server.domain.sync.SyncResourceType
+import com.keepsake.server.persistence.entities.EntityJpaEntity
 import com.keepsake.server.persistence.entities.EntityJpaRepository
 import com.keepsake.server.persistence.documents.DocumentJpaEntity
 import com.keepsake.server.persistence.documents.DocumentJpaRepository
@@ -37,39 +38,71 @@ class JpaSyncStore(
         SyncResourceType.DOCUMENT -> documents.findByIdAndOwnerId(id, ownerId)?.let {
             ResourceSnapshot(type, id, it.version, it.deletedAt != null, DocumentSyncMapper.payload(it))
         }
+        SyncResourceType.ENTITY -> entities.findByIdAndOwnerId(id, ownerId)?.let {
+            ResourceSnapshot(type, id, it.version, it.deletedAt != null, EntitySyncMapper.payload(it))
+        }
         else -> null
     }
 
     fun create(ownerId: UUID, type: SyncResourceType, id: UUID, payload: Map<String, String?>, now: Instant): ResourceSnapshot? {
-        if (type != SyncResourceType.DOCUMENT || documents.existsById(id)) return null
-        val row = DocumentJpaEntity(id = id, ownerId = ownerId, createdAt = now, version = 1)
-        DocumentSyncMapper.apply(row, payload, now)
-        return documents.save(row).let { ResourceSnapshot(type, id, it.version, false, DocumentSyncMapper.payload(it)) }
+        if (type == SyncResourceType.DOCUMENT) {
+            if (documents.existsById(id)) return null
+            val row = DocumentJpaEntity(id = id, ownerId = ownerId, createdAt = now, version = 1)
+            DocumentSyncMapper.apply(row, payload, now)
+            return documents.save(row).let { ResourceSnapshot(type, id, it.version, false, DocumentSyncMapper.payload(it)) }
+        }
+        if (type == SyncResourceType.ENTITY) {
+            if (entities.existsById(id)) return null
+            val row = EntitySyncMapper.newRow(ownerId, id, now, payload)
+            row.version = 1
+            return entities.save(row).let { ResourceSnapshot(type, id, it.version, false, EntitySyncMapper.payload(it)) }
+        }
+        return null
     }
 
     fun update(ownerId: UUID, type: SyncResourceType, id: UUID, expected: Long, payload: Map<String, String?>, now: Instant): ResourceSnapshot? {
-        if (type != SyncResourceType.DOCUMENT) return null
-        val row = documents.findByIdAndOwnerId(id, ownerId) ?: return null
-        if (row.deletedAt != null || row.version != expected) return null
-        DocumentSyncMapper.apply(row, payload, now)
-        row.version = expected + 1
-        return documents.save(row).let { ResourceSnapshot(type, id, it.version, false, DocumentSyncMapper.payload(it)) }
+        if (type == SyncResourceType.DOCUMENT) {
+            val row = documents.findByIdAndOwnerId(id, ownerId) ?: return null
+            if (row.deletedAt != null || row.version != expected) return null
+            DocumentSyncMapper.apply(row, payload, now)
+            row.version = expected + 1
+            return documents.save(row).let { ResourceSnapshot(type, id, it.version, false, DocumentSyncMapper.payload(it)) }
+        }
+        if (type == SyncResourceType.ENTITY) {
+            val row = entities.findByIdAndOwnerId(id, ownerId) ?: return null
+            if (row.deletedAt != null || row.version != expected) return null
+            EntitySyncMapper.apply(row, payload, now)
+            row.version = expected + 1
+            return entities.save(row).let { ResourceSnapshot(type, id, it.version, false, EntitySyncMapper.payload(it)) }
+        }
+        return null
     }
 
     fun delete(ownerId: UUID, type: SyncResourceType, id: UUID, expected: Long, now: Instant): ResourceSnapshot? {
-        if (type != SyncResourceType.DOCUMENT) return null
-        val row = documents.findByIdAndOwnerId(id, ownerId) ?: return null
-        if (row.deletedAt != null || row.version != expected) return null
-        row.deletedAt = now
-        row.updatedAt = now
-        row.version = expected + 1
-        return documents.save(row).let {
-            ResourceSnapshot(type, id, it.version, true, DocumentSyncMapper.payload(it))
+        if (type == SyncResourceType.DOCUMENT) {
+            val row = documents.findByIdAndOwnerId(id, ownerId) ?: return null
+            if (row.deletedAt != null || row.version != expected) return null
+            row.deletedAt = now
+            row.updatedAt = now
+            row.version = expected + 1
+            return documents.save(row).let { ResourceSnapshot(type, id, it.version, true, DocumentSyncMapper.payload(it)) }
         }
+        if (type == SyncResourceType.ENTITY) {
+            val row = entities.findByIdAndOwnerId(id, ownerId) ?: return null
+            if (row.deletedAt != null || row.version != expected) return null
+            row.deletedAt = now
+            row.updatedAt = now
+            row.version = expected + 1
+            return entities.save(row).let { ResourceSnapshot(type, id, it.version, true, EntitySyncMapper.payload(it)) }
+        }
+        return null
     }
 
-    fun dependencyExists(ownerId: UUID, type: SyncResourceType, id: UUID): Boolean =
-        type == SyncResourceType.DOCUMENT && documents.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
+    fun dependencyExists(ownerId: UUID, type: SyncResourceType, id: UUID): Boolean = when (type) {
+        SyncResourceType.DOCUMENT -> documents.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
+        SyncResourceType.ENTITY -> entities.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
+        else -> false
+    }
 
     fun processed(ownerId: UUID, operationId: String): SyncOutcome? =
         processedRows.findById(ProcessedOperationId(ownerId, operationId)).orElse(null)

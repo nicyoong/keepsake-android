@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import com.keepsake.server.domain.sync.SyncResourceType
 import com.keepsake.server.persistence.documents.DocumentJpaEntity
+import com.keepsake.server.persistence.entities.EntityJpaEntity
+import com.keepsake.server.persistence.entities.EntityJpaRepository
 import com.keepsake.server.persistence.documents.DocumentJpaRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -16,9 +18,10 @@ import org.junit.jupiter.api.Test
 class JpaSyncStoreDocumentTest {
     private val mapper = ObjectMapper().registerKotlinModule()
     private val documents = mockk<DocumentJpaRepository>()
+    private val entityRows = mockk<EntityJpaRepository>()
     private val store = JpaSyncStore(
         mockk(), mockk(), mockk(), SyncOutcomeCodec(mapper), mapper, documents,
-        mockk(), mockk(), mockk(), mockk(),
+        entityRows, mockk(), mockk(), mockk(),
     )
     private val owner = UUID.randomUUID()
     private val id = UUID.randomUUID()
@@ -35,6 +38,18 @@ class JpaSyncStoreDocumentTest {
         val created = store.create(owner, SyncResourceType.DOCUMENT, id, payload, Instant.EPOCH)!!
         assertEquals(1L, created.version)
         assertEquals("Lease", created.payload["title"])
+    }
+
+    @Test
+    fun `an entity create normalizes its name`() {
+        every { entityRows.existsById(id) } returns false
+        every { entityRows.save(any()) } answers { firstArg<EntityJpaEntity>() }
+        val created = store.create(
+            owner, SyncResourceType.ENTITY, id,
+            mapOf("kind" to "ORG", "canonicalName" to "Acme Corp"), Instant.EPOCH,
+        )!!
+        assertEquals("acme corp", created.payload["normalizedName"])
+        assertEquals(1L, created.version)
     }
 
     @Test
