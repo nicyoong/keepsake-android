@@ -158,3 +158,11 @@ class RelationshipServiceTest {
                     RelationshipType.RELATED_TO, 1f, null,
                 ),
                 now,
+            )
+        }
+        assertThrows(BadRequestException::class.java) {
+            service().create(owner, command().copy(confidence = 1.5f), now)
+        }
+    }
+
+    @Test
