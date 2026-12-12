@@ -17,6 +17,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class JpaSyncStoreDocumentTest {
@@ -88,6 +89,11 @@ class JpaSyncStoreDocumentTest {
         )!!
         assertEquals(source.toString(), created.payload["sourceId"])
         assertEquals(1L, created.version)
+    }
+
+    @Test
+    fun `the store implements the sync seam`() {
+        assertTrue(store is com.keepsake.server.domain.sync.SyncStore)
     }
 
     @Test

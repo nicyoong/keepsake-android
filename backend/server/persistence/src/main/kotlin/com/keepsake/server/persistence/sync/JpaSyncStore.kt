@@ -7,6 +7,7 @@ import com.keepsake.server.domain.sync.SyncChangeType
 import com.keepsake.server.domain.sync.ResourceSnapshot
 import com.keepsake.server.domain.sync.SyncOutcome
 import com.keepsake.server.domain.sync.SyncResourceType
+import com.keepsake.server.domain.sync.SyncStore
 import com.keepsake.server.persistence.entities.EntityJpaEntity
 import com.keepsake.server.persistence.entities.EntityJpaRepository
 import com.keepsake.server.persistence.documents.DocumentJpaEntity
@@ -34,9 +35,9 @@ class JpaSyncStore(
     private val events: EventJpaRepository,
     private val relationships: RelationshipJpaRepository,
     private val em: EntityManager,
-) {
+) : SyncStore {
 
-    fun find(ownerId: UUID, type: SyncResourceType, id: UUID): ResourceSnapshot? = when (type) {
+    override fun find(ownerId: UUID, type: SyncResourceType, id: UUID): ResourceSnapshot? = when (type) {
         SyncResourceType.DOCUMENT -> documents.findByIdAndOwnerId(id, ownerId)?.let {
             ResourceSnapshot(type, id, it.version, it.deletedAt != null, DocumentSyncMapper.payload(it))
         }
@@ -52,7 +53,7 @@ class JpaSyncStore(
         else -> null
     }
 
-    fun create(ownerId: UUID, type: SyncResourceType, id: UUID, payload: Map<String, String?>, now: Instant): ResourceSnapshot? {
+    override fun create(ownerId: UUID, type: SyncResourceType, id: UUID, payload: Map<String, String?>, now: Instant): ResourceSnapshot? {
         if (type == SyncResourceType.DOCUMENT) {
             if (documents.existsById(id)) return null
             val row = DocumentJpaEntity(id = id, ownerId = ownerId, createdAt = now, version = 1)
@@ -80,7 +81,7 @@ class JpaSyncStore(
         return null
     }
 
-    fun update(ownerId: UUID, type: SyncResourceType, id: UUID, expected: Long, payload: Map<String, String?>, now: Instant): ResourceSnapshot? {
+    override fun update(ownerId: UUID, type: SyncResourceType, id: UUID, expected: Long, payload: Map<String, String?>, now: Instant): ResourceSnapshot? {
         if (type == SyncResourceType.DOCUMENT) {
             val row = documents.findByIdAndOwnerId(id, ownerId) ?: return null
             if (row.deletedAt != null || row.version != expected) return null
@@ -112,7 +113,7 @@ class JpaSyncStore(
         return null
     }
 
-    fun delete(ownerId: UUID, type: SyncResourceType, id: UUID, expected: Long, now: Instant): ResourceSnapshot? {
+    override fun delete(ownerId: UUID, type: SyncResourceType, id: UUID, expected: Long, now: Instant): ResourceSnapshot? {
         if (type == SyncResourceType.DOCUMENT) {
             val row = documents.findByIdAndOwnerId(id, ownerId) ?: return null
             if (row.deletedAt != null || row.version != expected) return null
@@ -148,24 +149,24 @@ class JpaSyncStore(
         return null
     }
 
-    fun dependencyExists(ownerId: UUID, type: SyncResourceType, id: UUID): Boolean = when (type) {
+    override fun dependencyExists(ownerId: UUID, type: SyncResourceType, id: UUID): Boolean = when (type) {
         SyncResourceType.DOCUMENT -> documents.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
         SyncResourceType.ENTITY -> entities.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
         SyncResourceType.EVENT -> events.findByIdAndOwnerId(id, ownerId)?.deletedAt == null
         else -> false
     }
 
-    fun processed(ownerId: UUID, operationId: String): SyncOutcome? =
+    override fun processed(ownerId: UUID, operationId: String): SyncOutcome? =
         processedRows.findById(ProcessedOperationId(ownerId, operationId)).orElse(null)
             ?.let { outcomes.decode(it.outcome) }
 
-    fun recordProcessed(ownerId: UUID, operationId: String, outcome: SyncOutcome, now: Instant) {
+    override fun recordProcessed(ownerId: UUID, operationId: String, outcome: SyncOutcome, now: Instant) {
         processedRows.save(
             ProcessedOperationJpaEntity(ownerId, operationId, outcomes.encode(outcome), now),
         )
     }
 
-    fun appendChange(ownerId: UUID, snapshot: com.keepsake.server.domain.sync.ResourceSnapshot, type: SyncChangeType, now: Instant) {
+    override fun appendChange(ownerId: UUID, snapshot: ResourceSnapshot, type: SyncChangeType, now: Instant) {
         changeRows.save(
             ChangeLogJpaEntity(
                 ownerId = ownerId,
@@ -180,14 +181,14 @@ class JpaSyncStore(
         )
     }
 
-    fun changes(ownerId: UUID, afterSequence: Long, limit: Int): List<SyncChange> =
+    override fun changes(ownerId: UUID, afterSequence: Long, limit: Int): List<SyncChange> =
         changeRows.findByOwnerIdAndSequenceGreaterThanOrderBySequenceAsc(
             ownerId, afterSequence, PageRequest.of(0, limit),
         ).map { it.toDomain(mapper) }
 
-    fun latestSequence(ownerId: UUID): Long = changeRows.latestSequence(ownerId)
+    override fun latestSequence(ownerId: UUID): Long = changeRows.latestSequence(ownerId)
 
-    fun lastSuccessfulSync(ownerId: UUID): Instant? = deviceRows.lastSyncAt(ownerId)
+    override fun lastSuccessfulSync(ownerId: UUID): Instant? = deviceRows.lastSyncAt(ownerId)
 }
 
 internal fun ChangeLogJpaEntity.toDomain(mapper: ObjectMapper): SyncChange = SyncChange(
