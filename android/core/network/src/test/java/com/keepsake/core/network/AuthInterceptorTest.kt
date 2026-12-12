@@ -17,3 +17,12 @@ class AuthInterceptorTest {
     fun tearDown() {
         server.shutdown()
     }
+
+    private fun callWith(store: TokenStore): okhttp3.Response {
+        server.enqueue(MockResponse().setBody("{}"))
+        val client = OkHttpClient.Builder().addInterceptor(AuthInterceptor(store)).build()
+        val request = Request.Builder().url(server.url("/api/v1/account")).build()
+        return client.newCall(request).execute()
+    }
+
+    @Test
