@@ -88,3 +88,7 @@ interface KeepsakeApi {
 
     @GET("api/v1/relationships/{id}")
     suspend fun relationship(@Path("id") id: String): RelationshipDto
+
+    @DELETE("api/v1/relationships/{id}")
+    suspend fun deleteRelationship(@Path("id") id: String)
+}
