@@ -16,7 +16,6 @@ import com.keepsake.server.persistence.events.EventJpaEntity
 import com.keepsake.server.persistence.events.EventJpaRepository
 import com.keepsake.server.persistence.relationships.RelationshipJpaEntity
 import com.keepsake.server.persistence.relationships.RelationshipJpaRepository
-import jakarta.persistence.EntityManager
 import java.time.Instant
 import java.util.UUID
 import org.springframework.data.domain.PageRequest
@@ -34,7 +33,6 @@ class JpaSyncStore(
     private val entities: EntityJpaRepository,
     private val events: EventJpaRepository,
     private val relationships: RelationshipJpaRepository,
-    private val em: EntityManager,
 ) : SyncStore {
 
     override fun find(ownerId: UUID, type: SyncResourceType, id: UUID): ResourceSnapshot? = when (type) {

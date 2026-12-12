@@ -18,7 +18,13 @@ class SyncService(
         devices.requireActive(ownerId, batch.deviceId)
         val now = clock()
         val outcomes = batch.operations.map { operation ->
-            transactions.run { process(ownerId, operation, now) }
+            try {
+                transactions.run { process(ownerId, operation, now) }
+            } catch (ex: Exception) {
+                SyncOutcomeFactory.retry(
+                    operation, "SYNC_RETRY", "The operation could not be applied",
+                )
+            }
         }
         return SyncBatchResult(outcomes, now)
     }
