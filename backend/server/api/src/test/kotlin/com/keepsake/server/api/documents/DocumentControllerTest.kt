@@ -85,3 +85,11 @@ class DocumentControllerTest {
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.fieldErrors[0].field").value("title"))
     }
+
+    @Test
+    fun listUsesThePageConvention() {
+        every { documents.list(owner, 0, 1) } returns PageResult(listOf(document), 0, 1, 2)
+        mvc.perform(get("/api/v1/documents?page=0&size=1").principal(principal()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items[0].title").value("Lease"))
+            .andExpect(jsonPath("$.hasNext").value(true))
