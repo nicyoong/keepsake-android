@@ -69,3 +69,11 @@ class RelationshipServiceTest {
             if (rows[id] == ownerId) entity(id, ownerId) else null
 
         override fun findByNormalizedName(ownerId: UUID, kind: EntityKind, normalizedName: String) = null
+        override fun findAll(ownerId: UUID, page: Int, size: Int) = PageResult(emptyList<EntityRecord>(), page, size, 0)
+        override fun save(entity: EntityRecord) = entity
+        override fun softDelete(ownerId: UUID, id: UUID, at: Instant) = false
+
+        private fun entity(id: UUID, ownerId: UUID) = EntityRecord(
+            id, ownerId, EntityKind.ORG, "Acme", "acme", emptyList(), 1f, Instant.EPOCH, Instant.EPOCH,
+        )
+    }
