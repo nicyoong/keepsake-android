@@ -8,3 +8,28 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+class StorageEncryptionTest {
+
+    private val encryption = StorageEncryption(StorageTestData.key())
+    private val aad = StorageEncryption.associatedData(UUID.randomUUID(), 1)
+
+    @Test
+    fun aPartRoundTripsAndKeepsTheNonceUnique() {
+        val plain = "keepsake document bytes".toByteArray()
+        val first = encryption.encryptPart(plain.inputStream(), aad)
+        val second = encryption.encryptPart(plain.inputStream(), aad)
+        assertNotEquals(first.toList(), second.toList())
+        assertArrayEquals(plain, encryption.decryptPart(first.inputStream(), aad))
+    }
+
+    @Test
+    fun aDifferentKeyCannotDecryptThePart() {
+        val other = StorageEncryption(
+            Base64.getEncoder().encodeToString(ByteArray(32) { (it + 99).toByte() }),
+        )
+        val encrypted = encryption.encryptPart("secret".toByteArray().inputStream(), aad)
+        assertThrows(Exception::class.java) {
+            other.decryptPart(encrypted.inputStream(), aad)
+        }
+    }

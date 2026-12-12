@@ -86,3 +86,10 @@ is never loaded.
     VERIFIED -> AVAILABLE, DELETION_PENDING
     FAILED -> UPLOAD_PENDING, CANCELLED, DELETION_PENDING
     CANCELLED -> UPLOAD_PENDING, DELETION_PENDING
+    DELETION_PENDING -> terminal
+
+The server stores ACTIVE, VERIFYING, COMPLETED, CANCELLED, EXPIRED and FAILED for an
+upload session, and the document version state. The download states exist so Android can
+use the same names for its local transfer state.
+
+## 5. Finalization and recovery
