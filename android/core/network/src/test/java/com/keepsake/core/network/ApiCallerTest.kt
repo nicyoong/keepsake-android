@@ -39,3 +39,11 @@ class ApiCallerTest {
     fun tearDown() {
         runCatching { server.shutdown() }
     }
+
+    @Test
+    fun successfulResponseIsMappedToSuccess() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"id":"u1","email":"ada@example.com","displayName":"Ada","status":"ACTIVE",
+                   "createdAt":"2026-01-01T10:00:00Z","updatedAt":"2026-01-01T10:00:00Z"}"""
+            )
