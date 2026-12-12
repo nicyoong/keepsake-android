@@ -99,3 +99,11 @@ class AuthControllerTest {
     @Test
     fun logoutRevokesTheTokenAndReturnsNoContent() {
         every { auth.logout(any()) } returns Unit
+        mvc.perform(
+            post("/api/v1/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"refreshToken":"refresh-token"}""")
+        ).andExpect(status().isNoContent)
+        verify { auth.logout("refresh-token") }
+    }
+

@@ -43,3 +43,10 @@ class ApiCaller(
                 correlationId = parsed?.correlationId,
             )
         } catch (ex: SocketTimeoutException) {
+            ApiResult.ConnectionError("timeout")
+        } catch (ex: IOException) {
+            ApiResult.ConnectionError("offline")
+        } catch (ex: Exception) {
+            ApiResult.ConnectionError("unexpected")
+        }
+}
