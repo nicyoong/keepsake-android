@@ -43,3 +43,48 @@ data class AuthResponseDto(
     val user: AccountDto,
 )
 
+@Serializable
+data class FieldErrorDto(val field: String, val message: String)
+
+@Serializable
+data class ApiErrorDto(
+    val code: String,
+    val message: String,
+    val status: Int,
+    val fieldErrors: List<FieldErrorDto> = emptyList(),
+    val correlationId: String? = null,
+    val timestamp: String? = null,
+)
+
+@Serializable
+data class PageDto<T>(
+    val items: List<T>,
+    val page: Int,
+    val size: Int,
+    val total: Long,
+    val hasNext: Boolean,
+)
+
+@Serializable
+data class DocumentDto(
+    val id: String,
+    val clientId: String? = null,
+    val title: String,
+    val originalFilename: String,
+    val mimeType: String,
+    val fileSize: Long? = null,
+    val documentType: String,
+    val creationDate: String? = null,
+    val lastModifiedAt: String? = null,
+    val processingStatus: String,
+    val tags: List<String> = emptyList(),
+    val createdAt: String,
+    val updatedAt: String,
+    val version: Long,
+)
+
+@Serializable
+data class CreateDocumentRequestDto(
+    val title: String,
+    val originalFilename: String,
+    val mimeType: String,

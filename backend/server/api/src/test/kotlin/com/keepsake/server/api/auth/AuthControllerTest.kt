@@ -59,3 +59,11 @@ class AuthControllerTest {
     }
 
     @Test
+    fun duplicateEmailReturnsConflictWithACode() {
+        every { auth.register(any(), any(), any()) } throws
+            ConflictException("EMAIL_ALREADY_REGISTERED", "An account with this email already exists")
+        mvc.perform(
+            post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"email":"ada@example.com","password":"correct horse 42","displayName":"Ada"}""")
+        )
