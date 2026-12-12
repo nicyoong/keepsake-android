@@ -26,6 +26,7 @@ dependencies {
     runtimeOnly(libs.postgres.driver)
 
     testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.mockk)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.postgres.module)
     testImplementation(libs.postgres.driver)
