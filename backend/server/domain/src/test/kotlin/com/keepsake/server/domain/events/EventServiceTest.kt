@@ -75,3 +75,11 @@ class EventServiceTest {
     @Test
     fun dateOnlyEventKeepsTheCivilDateAndNoInstant() {
         val event = service().create(
+            owner,
+            CreateEventCommand(
+                title = " Renewal ",
+                description = null,
+                category = EventCategory.POLICY_RENEWAL,
+                eventDate = LocalDate.of(2026, 3, 1),
+                startAt = null,
+                endAt = null,
