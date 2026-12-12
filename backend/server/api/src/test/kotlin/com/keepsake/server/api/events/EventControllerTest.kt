@@ -25,3 +25,11 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class EventControllerTest {
+
+    private val events = mockk<EventService>()
+    private lateinit var mvc: MockMvc
+    private val owner = UUID.randomUUID()
+    private val id = UUID.randomUUID()
+    private val now = Instant.parse("2026-01-01T10:00:00Z")
+    private val dateOnly = EventRecord(
+        id = id,
