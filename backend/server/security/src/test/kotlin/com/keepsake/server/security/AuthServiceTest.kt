@@ -63,3 +63,11 @@ class AuthServiceTest {
         }
     }
 
+    private class FakeIssuer : TokenIssuer {
+        var counter = 0
+        override fun issue(user: User, now: Instant): AccessToken {
+            counter++
+            return AccessToken("access-${user.id}-$counter", now.plus(Duration.ofMinutes(15)))
+        }
+    }
+
