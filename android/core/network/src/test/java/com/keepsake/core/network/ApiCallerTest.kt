@@ -63,3 +63,11 @@ class ApiCallerTest {
         )
         val result = caller.call { api().ok() }
         assertTrue(result is ApiResult.HttpError)
+        result as ApiResult.HttpError
+        assertEquals(401, result.status)
+        assertEquals("UNAUTHORIZED", result.code)
+        assertEquals("req-1", result.correlationId)
+    }
+
+    @Test
+    fun unreadableErrorBodyStillProducesAStableCode() = runTest {
