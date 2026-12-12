@@ -44,3 +44,25 @@ class ObjectKeyAndPolicyTest {
     @Test
     fun declaredTypeAndChecksumAreValidated() {
         assertEquals("application/pdf", DocumentContentPolicy.requireAcceptable(" APPLICATION/PDF ", "x.pdf"))
+        assertThrows(BadRequestException::class.java) {
+            DocumentContentPolicy.requireAcceptable("application/x-msdownload", "x.exe")
+        }
+        assertEquals("a".repeat(64), DocumentContentPolicy.requireSha256("A".repeat(64)))
+        assertThrows(BadRequestException::class.java) {
+            DocumentContentPolicy.requireSha256("not-a-checksum")
+        }
+    }
+
+    @Test
+    fun signaturesMatchTheDeclaredType() {
+        assertTrue(DocumentSignature.matches("application/pdf", "%PDF-1.7".toByteArray()))
+        assertFalse(DocumentSignature.matches("application/pdf", "PK\u0003\u0004".toByteArray()))
+        assertTrue(
+            DocumentSignature.matches(
+                "image/png",
+                byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A),
+            ),
+        )
+        assertFalse(DocumentSignature.matches("image/jpeg", "%PDF-1.7".toByteArray()))
+    }
+}

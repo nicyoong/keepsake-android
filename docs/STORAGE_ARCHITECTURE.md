@@ -62,3 +62,12 @@ sanitized for display only and never become a path.
    checksum. It also checks the leading bytes against the declared type.
 8. Only then does one transaction write the `document_version` row, consume the quota
    reservation, mark the stored document AVAILABLE and save the completed session.
+
+No step exposes a document as available before step 8. `complete` is idempotent because
+the version id equals the upload session id. A retry after a crash returns or writes the
+same version.
+
+Part size defaults to 5 MiB. The policy also limits the file size, the part count, the
+account quota, the session lifetime and the download session lifetime. Limits are read
+from `keepsake.storage.*` configuration. Parts are bounded in memory; the full document
+is never loaded.
