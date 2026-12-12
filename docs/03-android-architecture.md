@@ -133,3 +133,48 @@ database as built: tables, indexes, sync metadata and the migration policy.
 - Observable reads return `Flow`. One time reads and writes are `suspend`, and
   mutations report a boolean or `Result` so every layer can show an honest failure.
 - Timestamps are UTC epoch milliseconds. A date only value keeps its own column
+  instead of a truncated timestamp, so a timezone change cannot move it to another
+  day.
+- Soft delete is the only removal path for user data. `deletedAt` marks the tombstone,
+  active queries filter it out, and the queued `sync_operations` row carries the
+  delete for a future sync worker.
+- FTS5 and the vector sidecar are not part of version 1. Search arrives in its own
+  milestone, which adds a Room `@Fts5` entity next to `text_chunks`.
+
+## 10. Offline-first boundary
+
+- The **default** data path is local: `DocumentRepository` → Room/FTS/vector store.
+- The **optional** server data source (`:core:network`) sits **behind** the same
+  repository interfaces and is only active when the user opts into sync (`08-sync.md`).
+- No feature is blocked on the network; `SyncRepository` is the only place the app
+  touches the wire.
+
+## 11. Testing seams
+
+- `:domain` is pure JVM → JUnit 5 + MockK for repository interfaces.
+- ViewModels: `:features:*` with `MockK` on use-cases; `runTest` for `StateFlow`.
+- Compose UI tests: key screens with `createAndroidComposeRule` (Robolectric), asserting
+  the four states render.
+- See `10-testing-strategy.md` for the full matrix.
+
+### 9.2 Library feature as built (Prompt 06)
+
+- `:features:library` owns the destination: `LibraryScreen` renders an immutable
+  `LibraryUiState`, `LibraryViewModel` owns the query, and `LibraryEntry` collects the
+  state with `collectAsStateWithLifecycle` and turns one shot events into messages.
+- `:domain` owns `LibraryQuery` (search, sort, filter, date range), the six sort
+  options, the date presets and the page size bounds. `ObserveLibraryPage`,
+  `ObserveLibraryCount` and `DeleteDocuments` are the use cases the screen calls.
+- `DATABASE.md` describes the SQL behind the page and the count. The screen never
+  sorts a full collection in memory: every order and filter is a query parameter.
+- Pagination is a growing `LIMIT`: the view model keeps a visible count and raises it
+  by one page, and `LibraryUiState.canLoadMore` hides the control at the total.
+- Category chips are shortcuts for the single `LibraryFilter.type` dimension, because
+  `DocType` is the only category in the schema. Type and file format are the same
+  filter and the filter dialog is the one place that composes type, status and date.
+- Selection is a set of document ids in the view model. Bulk delete asks for
+  confirmation, then reports the outcome as a `LibraryUiEvent`.
+- `DocumentDetailScreen` shows one document with its tags, its metadata and an
+  explicit notice when the stored file is not on the device.
+
+### 9.3 Ingestion as built (Prompt 07)
