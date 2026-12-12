@@ -43,3 +43,22 @@ dependencies {
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)
 
+    testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.postgres.module)
+    testImplementation(libs.zonky.embedded.postgres)
+    testImplementation(libs.postgres.driver)
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+}
+
+tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
+    archiveFileName = "keepsake-server.jar"
+}
+
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    jvmArgs = listOf("-Xmx512m")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}

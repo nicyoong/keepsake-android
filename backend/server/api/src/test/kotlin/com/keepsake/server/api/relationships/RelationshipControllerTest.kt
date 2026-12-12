@@ -56,3 +56,11 @@ class RelationshipControllerTest {
 
     @Test
     fun createKeepsTheDirectionAndTypes() {
+        every { relationships.create(owner, any(), any()) } returns relationship
+        mvc.perform(
+            post("/api/v1/relationships")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"sourceType":"DOCUMENT","sourceId":"$documentId","targetType":"ENTITY",
+                       "targetId":"$entityId","relationshipType":"REFERENCES","confidence":0.8}"""
