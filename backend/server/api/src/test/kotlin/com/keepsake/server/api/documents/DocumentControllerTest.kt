@@ -44,3 +44,11 @@ class DocumentControllerTest {
         creationDate = null,
         lastModifiedAt = null,
         processingStatus = ProcessingStatus.QUEUED,
+        tags = listOf("home"),
+        createdAt = now,
+        updatedAt = now,
+    )
+
+    @BeforeEach
+    fun setUp() {
+        mvc = TestMvc.build(DocumentController(documents))
