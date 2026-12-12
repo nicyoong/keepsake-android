@@ -59,3 +59,31 @@ data class SyncBatchResult(
     val outcomes: List<SyncOutcome>,
     val serverTime: Instant,
 )
+
+enum class SyncChangeType { CREATED, UPDATED, DELETED }
+
+/** One durable entry of the server feed. The full payload is the state at this change. */
+data class SyncChange(
+    val sequence: Long,
+    val resourceType: SyncResourceType,
+    val resourceId: UUID,
+    val resourceVersion: Long,
+    val changeType: SyncChangeType,
+    val ownerId: UUID,
+    val changedAt: Instant,
+    val deleted: Boolean,
+    val payload: Map<String, String?>,
+)
+
+data class SyncPullPage(
+    val changes: List<SyncChange>,
+    val nextCursor: String,
+    val hasMore: Boolean,
+    val latestSequence: Long,
+)
+
+data class SyncStatus(
+    val latestSequence: Long,
+    val serverTime: Instant,
+    val lastSuccessfulSyncAt: Instant?,
+)
