@@ -39,4 +39,30 @@ class SyncPayloadValidatorTest {
             SyncPayloadValidator.validate(SyncResourceType.ENTITY, entity + ("kind" to "ALIEN")),
         )
     }
+
+    @Test
+    fun `a dated event keeps a civil date and no instant`() {
+        val event = mapOf("title" to "Rent", "category" to "PAYMENT_DUE", "allDay" to "true", "eventDate" to "2026-04-01")
+        assertNull(SyncPayloadValidator.validate(SyncResourceType.EVENT, event))
+        assertEquals(
+            "an all day event must not have an instant",
+            SyncPayloadValidator.validate(SyncResourceType.EVENT, event + ("startAt" to "2026-04-01T00:00:00Z")),
+        )
+    }
+
+    @Test
+    fun `a timed event needs an ordered range`() {
+        val event = mapOf(
+            "title" to "Call",
+            "category" to "APPOINTMENT",
+            "allDay" to "false",
+            "startAt" to "2026-04-01T10:00:00Z",
+            "endAt" to "2026-04-01T11:00:00Z",
+        )
+        assertNull(SyncPayloadValidator.validate(SyncResourceType.EVENT, event))
+        assertEquals(
+            "endAt must be after startAt",
+            SyncPayloadValidator.validate(SyncResourceType.EVENT, event + ("endAt" to "2026-04-01T09:00:00Z")),
+        )
+    }
 }

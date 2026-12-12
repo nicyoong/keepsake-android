@@ -2,6 +2,10 @@ package com.keepsake.server.domain.sync
 
 import com.keepsake.server.domain.documents.DocumentType
 import com.keepsake.server.domain.entities.EntityKind
+import com.keepsake.server.domain.events.EventCategory
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** Rejects a malformed payload before any row or change record is written. */
 object SyncPayloadValidator {
@@ -9,6 +13,7 @@ object SyncPayloadValidator {
     fun validate(type: SyncResourceType, payload: Map<String, String?>): String? = when (type) {
         SyncResourceType.DOCUMENT -> document(payload)
         SyncResourceType.ENTITY -> entity(payload)
+        SyncResourceType.EVENT -> event(payload)
         else -> null
     }
 
@@ -30,6 +35,35 @@ object SyncPayloadValidator {
         text(payload, "canonicalName", 200)?.let { return it }
         payload["confidence"]?.let { value ->
             if (value.toFloatOrNull()?.let { it in 0f..1f } != true) return "confidence must be between 0 and 1"
+        }
+        return null
+    }
+
+    private fun event(payload: Map<String, String?>): String? {
+        text(payload, "title", 300)?.let { return it }
+        if (payload["category"] !in EventCategory.entries.map { it.name }) return "category is not valid"
+        if ((payload["description"]?.length ?: 0) > 2000) return "description is too long"
+        val allDay = payload["allDay"]?.toBooleanStrictOrNull() ?: return "allDay is required"
+        return if (allDay) dateOnly(payload) else timed(payload)
+    }
+
+    private fun dateOnly(payload: Map<String, String?>): String? {
+        val date = payload["eventDate"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: return "eventDate is required for an all day event"
+        if (payload["startAt"] != null || payload["endAt"] != null) {
+            return "an all day event must not have an instant"
+        }
+        return if (date.year > 9999) "eventDate is out of range" else null
+    }
+
+    private fun timed(payload: Map<String, String?>): String? {
+        val start = payload["startAt"]?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            ?: return "startAt is required for a timed event"
+        val end = payload["endAt"]?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        if (payload["endAt"] != null && end == null) return "endAt is not a valid instant"
+        if (end != null && !end.isAfter(start)) return "endAt must be after startAt"
+        payload["timezone"]?.let { zone ->
+            if (runCatching { ZoneId.of(zone) }.isFailure) return "timezone is not a valid zone"
         }
         return null
     }
