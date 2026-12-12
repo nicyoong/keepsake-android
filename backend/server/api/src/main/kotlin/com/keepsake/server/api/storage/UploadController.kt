@@ -83,3 +83,9 @@ class UploadController(
     @GetMapping("/documents/{documentId}/versions")
     fun versions(authentication: Authentication, @PathVariable documentId: UUID): List<DocumentVersionResponse> =
         repository.versions(authentication.userId(), documentId).map(DocumentVersionResponse::from)
+
+    private fun toResponse(view: com.keepsake.server.domain.storage.UploadSessionView) =
+        UploadSessionResponse.from(
+            view.session, view.uploadedParts, view.nextPartNumber, view.uploadedBytes,
+        )
+}

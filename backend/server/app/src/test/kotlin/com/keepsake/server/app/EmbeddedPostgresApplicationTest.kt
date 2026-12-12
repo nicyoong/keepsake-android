@@ -313,4 +313,22 @@ class EmbeddedPostgresApplicationTest {
         )
     }
 
+    @Test
+    fun aDownloadSupportsOneByteRange() {
+        val token = register("range@example.com")["accessToken"].asText()
+        val documentId = createDocument(token)
+        val bytes = pdf(3)
+        upload(token, documentId, bytes)
+        val created = post("/api/v1/documents/$documentId/downloads", "{}", token)
+        val downloadId = json(created.body!!)["downloadId"].asText()
+        val headers = HttpHeaders()
+        headers.setBearerAuth(token)
+        headers.set(HttpHeaders.RANGE, "bytes=1-3")
+        val response = rest.exchange(
+            "/api/v1/downloads/$downloadId", HttpMethod.GET, HttpEntity<Void>(headers), ByteArray::class.java,
+        )
+        assertEquals(HttpStatus.PARTIAL_CONTENT, response.statusCode)
+        assertArrayEquals(bytes.copyOfRange(1, 4), response.body!!)
+    }
+
 }

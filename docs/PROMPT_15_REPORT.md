@@ -9,3 +9,19 @@ built. It does not claim behavior that was not observed.
 
 Secure document storage and transfer is implemented as a backend subsystem plus an
 Android transfer client.
+
+- Backend: provider seam, durable filesystem provider, resumable multipart upload
+  sessions, per part checksums, AES-256-GCM encryption, final size and SHA-256
+  verification, immutable document versions, transactional quota reservations,
+  authenticated short lived downloads with one byte range, cleanup and interrupted
+  finalization recovery, and binary availability fields on the sync change feed.
+- Android: Room version 14 transfer tables, a resumable upload and download engine,
+  atomic download promotion, size and checksum verification, and a WorkManager worker
+  and scheduler.
+
+## 2. Storage architecture
+
+Metadata and bytes are separate. PostgreSQL owns document identity, version rows,
+sessions, parts and quotas. A `StorageProvider` owns bytes. The domain layer has no
+vendor type. Object keys are generated on the server as
+`documents/{ownerId}/{documentId}/v{n}-{random}` and are never accepted from a client.
