@@ -73,3 +73,27 @@ class UploadServiceTest {
         val bytes = pdfBytes(2)
         val session = create(bytes)
         val part = firstPart(session.session, bytes)
+        assertThrows(BadRequestException::class.java) {
+            service.putPart(owner, session.session.id, 1, "0".repeat(64), part.second.inputStream())
+        }
+    }
+
+    @Test
+    fun anInterruptedUploadResumesWithoutResendingParts() {
+        val bytes = pdfBytes(6)
+        val session = create(bytes)
+        val first = firstPart(session.session, bytes)
+        service.putPart(owner, session.session.id, 1, first.first, first.second.inputStream())
+        assertThrows(BadRequestException::class.java) {
+            service.complete(owner, session.session.id)
+        }
+        for (number in 2..session.session.expectedParts) {
+            val slice = slice(session.session, bytes, number)
+            service.putPart(owner, session.session.id, number, sha256(slice), slice.inputStream())
+        }
+        val version = service.complete(owner, session.session.id)
+        assertEquals(DocumentState.AVAILABLE, version.state)
+        assertEquals(1, repository.parts(session.session.id).count { it.partNumber == 1 })
+    }
+
+    @Test

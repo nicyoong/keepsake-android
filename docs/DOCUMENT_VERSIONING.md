@@ -46,3 +46,16 @@ fails cleanly instead of overwriting history. The affected session can be comple
 after the failure.
 
 ## History
+
+`GET /api/v1/documents/{documentId}/versions` lists versions oldest first. It returns the
+version number, state, size, checksum, MIME type, original filename, encryption algorithm
+and creation time. It does not return an object key.
+
+## Deletion
+
+Metadata deletion remains a soft delete through the sync tombstone. Version rows and
+objects are not deleted by that action. A retention policy that removes old versions is
+not implemented, so deleting a document currently leaves its binary versions in place.
+This is a deliberate safe default, not an oversight.
+
+## Sync behavior
