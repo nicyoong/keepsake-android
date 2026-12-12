@@ -123,3 +123,11 @@ class EventServiceTest {
             service().create(
                 owner,
                 CreateEventCommand(
+                    "Bad", null, EventCategory.CUSTOM,
+                    LocalDate.of(2026, 3, 1), Instant.parse("2026-03-01T09:00:00Z"),
+                    null, null, true, null,
+                ),
+                now,
+            )
+        }
+    }
