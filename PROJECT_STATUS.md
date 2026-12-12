@@ -43,3 +43,48 @@
   the platform build has no FTS5, a derived index of document text and metadata, a safe
   query parser with phrases, prefixes and exclusions, BM25 ranking with bounded
   snippets, SQL filters, keyset pagination, query history, index maintenance on every
+  content change, a debounced search screen, and navigation to the matching page with
+  a highlighted phrase.
+- **Prompt 11** Timeline and event intelligence: a read model that aggregates the
+  events of several documents in a bounded window, four distinct timing shapes so a
+  date only event never becomes an instant, temporal SQL queries, a month calendar and
+  event list with detail, editor, filter and settings sheets, persisted reminders with
+  per category lead policies, WorkManager scheduling with unique work, notifications
+  that hide details by default, reconciliation at startup, boot, time and time zone
+  changes, schema version 10, migration 9 to 10, and tests at every layer.
+
+- **Prompt 12** Local knowledge graph: a domain model that reuses entities, documents
+  and events, typed directed relationships with endpoint types and provenance, evidence
+  backed extraction from published fields and events, conservative resolution with
+  aliases and reversible audited merges, bounded cycle safe traversal, node profiles
+  and explained related documents, a Compose canvas with a synchronized accessible
+  relationship list, search filters by entity and relationship type, timeline cross
+  links, schema version 11 and migration 10 to 11, and a host benchmark.
+- **Prompt 13** Backend foundation and Android API client: a Kotlin and Spring Boot
+  modular monolith with a Flyway owned PostgreSQL schema, Argon2id passwords, HS256
+  access tokens, hashed and rotating refresh tokens, account scoped authorization,
+  document, entity, event and relationship APIs under `/api/v1`, one error body with a
+  correlation id, OpenAPI, a Docker Compose stack and an inert Retrofit client in
+  `core:network` plus the Android to backend mapping.
+
+## Backend decisions (Prompt 13)
+
+- **Modular monolith, feature packages.** Six Gradle modules keep the dependency rule
+  enforceable and packages group each feature by API, service, domain and persistence.
+  No microservice and no second domain model exists.
+- **Spring Boot 3.4.1 on Java 17 bytecode.** Spring Boot 4 was not stable with the
+  selected security, springdoc and Kotlin libraries. The host runs JDK 17, so source and
+  bytecode target 17 while the Docker image uses Java 21.
+- **Flyway owns PostgreSQL.** Hibernate is set to `validate`. UUID primary keys,
+  foreign keys, partial unique indexes, check constraints for event shape and
+  relationship endpoints, and soft delete timestamps are in one migration file.
+- **Self contained identity, documented exit.** Argon2id passwords, short lived HS256
+  JWTs and opaque refresh tokens stored only as SHA-256 hashes. Refresh rotates on use.
+  The OIDC migration path is in `docs/SECURITY.md`; no fake OAuth exists.
+- **Ownership at the service boundary.** Every read is scoped by owner and a foreign id
+  is a 404. A relationship checks both endpoints and returns 403 when either is not
+  owned, so a foreign id is never confirmed.
+- **One error body.** Controllers and security filters both write `ErrorResponse` with
+  a code, message, optional field errors, status, timestamp and correlation id.
+- **Dates stay dates.** The event table has a check constraint for the date-only shape
+  and the service never converts a civil date to a UTC instant.
