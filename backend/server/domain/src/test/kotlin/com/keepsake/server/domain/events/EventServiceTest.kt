@@ -180,3 +180,11 @@ class EventServiceTest {
         assertThrows(NotFoundException::class.java) { service.delete(stranger, event.id, now) }
     }
 
+    @Test
+    fun updateChangesTitleAndBumpsVersion() {
+        val service = service()
+        val event = service.create(
+            owner,
+            CreateEventCommand("Old", null, EventCategory.CUSTOM, LocalDate.of(2026, 3, 1), null, null, null, true, null),
+            now,
+        )
