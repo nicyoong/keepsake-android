@@ -34,3 +34,12 @@ class AuthControllerTest {
         displayName = "Ada",
         status = AccountStatus.ACTIVE,
         createdAt = now,
+        updatedAt = now,
+    )
+    private val result = AuthResult("access-token", "refresh-token", now.plusSeconds(900), now.plusSeconds(3600), user)
+
+    @BeforeEach
+    fun setUp() {
+        mvc = TestMvc.build(AuthController(auth))
+    }
+
