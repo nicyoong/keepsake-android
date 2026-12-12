@@ -72,3 +72,11 @@ class EntityControllerTest {
                 .principal(principal())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"kind":"ORG","canonicalName":"Acme Ltd"}""")
+        )
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ENTITY_ALREADY_EXISTS"))
+    }
+
+    @Test
+    fun anotherAccountsEntityIsNotFound() {
+        every { entities.get(owner, id) } throws NotFoundException("ENTITY_NOT_FOUND", "Entity not found")
