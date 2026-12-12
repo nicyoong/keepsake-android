@@ -79,3 +79,7 @@ class AccountControllerTest {
     fun deactivateReturnsTheDeactivatedAccount() {
         every { accounts.deactivate(user.id, any()) } returns user.copy(status = AccountStatus.DEACTIVATED)
         mvc.perform(post("/api/v1/account/deactivate").principal(principal()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.status").value("DEACTIVATED"))
+    }
+}
