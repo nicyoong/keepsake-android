@@ -31,3 +31,12 @@ class RelationshipControllerTest {
     private val owner = UUID.randomUUID()
     private val id = UUID.randomUUID()
     private val documentId = UUID.randomUUID()
+    private val entityId = UUID.randomUUID()
+    private val now = Instant.parse("2026-01-01T10:00:00Z")
+    private val relationship = RelationshipRecord(
+        id = id,
+        ownerId = owner,
+        sourceType = NodeType.DOCUMENT,
+        sourceId = documentId,
+        targetType = NodeType.ENTITY,
+        targetId = entityId,
