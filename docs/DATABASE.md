@@ -178,3 +178,48 @@ deleted document therefore does not block a fresh import of the same file.
 - Migration 9 to 10 adds the timeline and reminder tables and the event columns in one
   transaction. The new event columns are nullable except the flags and timestamps that
   have defaults, so existing rows stay readable. No row is dropped and no event is
+  rewritten.
+- Migration 10 to 11 creates the graph tables, copies every `relationships` row into
+  `graph_relationships` with entity endpoint types, maps the old verification text to
+  the new status, creates the indexes and only then drops the old table. It runs in one
+  transaction, so a failure leaves version 10 intact. The old table is the only thing
+  this migration removes, and its rows are copied first.
+
+## Timeline and reminders (Prompt 11)
+
+- `events` keeps one row per extracted event. It gained `category`, `ends_on`, `end_at`,
+  `all_day`, `event_timezone`, `completed_at`, `dismissed_at`, `user_created` and
+  `reminder_lead_days`. `ends_on` and `end_at` keep a duration distinct from the start,
+  `event_date` stays the local civil date for a date-only event, and timestamp columns
+  are null when the document gave no time of day. A date-only event is never written as
+  a UTC midnight instant.
+- `event_documents` links one event to every document that supports it: event id,
+  document id, role (`PRIMARY` or `SUPPORTING`), the evidence span and the creation
+  time. Both foreign keys cascade, and a unique index on `(event_id, document_id)` keeps
+  a repeated publication idempotent. The link rows are written by the intelligence
+  publisher in the same transaction as the event.
+- `reminders` stores one row per planned reminder: id, event id, trigger instant,
+  status (`SCHEDULED`, `DELIVERED`, `CANCELLED`, `FAILED`), the lead in days, the work
+  name, the last attempt and the failure reason. The status records what the app asked
+  for and what the platform accepted, so a reminder the OS never accepted is never
+  reported as scheduled.
+- `reminder_policies` stores a per-category override of the lead days and the enabled
+  flag. Absence means the default in `ReminderPolicy`, so a default change reaches every
+  category the user did not edit.
+- Indexes: `event_documents(document_id)`, `reminders(event_id)`, `reminders` on
+  `(status, trigger_at)` for the due sweep, and `reminder_policies(category)`. The event
+  timeline query uses `events(document_id)` and the `events(event_date)` index.
+- Room reads and writes these rows through `TimelineEventDao`, `ReminderDao` and
+  `ReminderPolicyDao`. Events are filtered and ordered in SQL; the aggregator only
+  merges the bounded result window in memory.
+
+## Limitations
+
+1. Room 2.7.1 has no partial index annotation, so a content hash lookup filters
+   tombstones in SQL instead of relying on an index predicate.
+2. The full text index is derived and updated by `DocumentIndexer`. A write that
+   bypasses the repositories will not update it until `rebuild()` runs.
+3. Embeddings are not stored yet. Chunks record only the model name that will produce
+   them, so re-embedding stays possible.
+4. Documents that predate this milestone cannot be migrated, because no earlier
+   shipped schema exists. A development install is cleared instead.

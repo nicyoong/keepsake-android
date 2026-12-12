@@ -120,3 +120,11 @@ class AuthServiceTest {
     }
 
     @Test
+    fun deactivatedAccountCannotLogin() {
+        val result = service.register("ada@example.com", "correct horse 42", "Ada")
+        users.rows[result.user.id] = result.user.copy(status = AccountStatus.DEACTIVATED)
+        assertThrows(UnauthorizedException::class.java) {
+            service.login("ada@example.com", "correct horse 42")
+        }
+    }
+
