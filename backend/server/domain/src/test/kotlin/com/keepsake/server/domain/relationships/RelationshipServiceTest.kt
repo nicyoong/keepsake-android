@@ -61,3 +61,11 @@ class RelationshipServiceTest {
         private fun document(id: UUID, ownerId: UUID) = DocumentMetadata(
             id, ownerId, null, "Doc", "doc.pdf", "application/pdf", 1,
             DocumentType.PDF, null, null, ProcessingStatus.READY, emptyList(), Instant.EPOCH, Instant.EPOCH,
+        )
+    }
+
+    private class FakeEntities(private val rows: Map<UUID, UUID>) : EntityRepository {
+        override fun findById(ownerId: UUID, id: UUID): EntityRecord? =
+            if (rows[id] == ownerId) entity(id, ownerId) else null
+
+        override fun findByNormalizedName(ownerId: UUID, kind: EntityKind, normalizedName: String) = null
