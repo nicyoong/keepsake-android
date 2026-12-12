@@ -109,3 +109,11 @@ class DocumentControllerTest {
         mvc.perform(
             patch("/api/v1/documents/$id")
                 .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"New lease","tags":[]}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.title").value("New lease"))
+            .andExpect(jsonPath("$.version").value(1))
+    }
+
