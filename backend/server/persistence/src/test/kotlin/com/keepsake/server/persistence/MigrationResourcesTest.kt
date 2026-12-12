@@ -24,3 +24,11 @@ class MigrationResourcesTest {
     fun migrationEnforcesOwnershipAndUniqueness() {
         assertTrue(sql.contains("uq_users_normalized_email"))
         assertTrue(sql.contains("uq_documents_owner_client"))
+        assertTrue(sql.contains("uq_relationships_edge"))
+        assertTrue(sql.contains("REFERENCES users (id)"))
+    }
+
+    @Test
+    fun migrationKeepsTheDateOnlyEventShape() {
+        assertTrue(sql.contains("ck_events_shape"))
+        assertTrue(sql.contains("all_day AND event_date IS NOT NULL AND start_at IS NULL"))

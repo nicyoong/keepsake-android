@@ -178,3 +178,48 @@ takes the account id from the token subject and every query is owner scoped.
 
 **Context.** The first backend milestone needs a working, defensible identity model
 without an external provider. The blueprint prefers standards based OIDC when one is
+available, but none is provisioned here.
+
+**Consequences.** Registration and login work with no third party. The cost is one
+shared signing secret and no MFA or recovery yet. The resource server is the migration
+path: swap the decoder for an issuer and keep the same authorization checks.
+
+**Status.** Accepted.
+
+---
+
+## ADR-013 - The server stores metadata, the device owns content
+
+**Decision.** The server stores account, document metadata, entity, event and
+relationship rows. It stores no document bytes, no extracted text and no AI output.
+The Android app keeps local data authoritative and no feature depends on the network.
+
+**Context.** The product is local first and private by design. Prompt 13 explicitly
+develops the foundation and defers synchronization and binary upload.
+
+**Consequences.** The API is a contract, not a remote source of truth. A later sync
+milestone adds encrypted object transfer and a device id mapping for entities and
+events. The server remains useful only as an optional extension.
+
+**Status.** Accepted.
+
+---
+
+## ADR-011 - Compose design system in `:core:ui`
+
+**Decision.** The reusable Compose design system lives in `:core:ui`. Feature modules
+consume tokens and components from that module instead of styling themselves.
+`KeepsakeTheme` owns theme selection and provides Material roles plus a semantic
+color layer (`KeepsakeTheme.colors`) for success, warning, error, info, disabled,
+selected, focus, borders, and text tiers. Spacing uses a 4dp scale. Typography uses
+the system sans family. Icons come from Material Icons, outlined at rest and filled
+when selected, through `KeepsakeIcons`. A developer showcase and Compose previews
+cover every component in both themes.
+
+**Context.** The blueprint names `:core:ui` as the design system module. The product
+needs a calm, local-first visual identity without adding a bundled font asset or a
+second icon family.
+
+**Consequences.** Screens pass state and callbacks into stateless components; only
+transient visual state (for example, an open dropdown) stays local. The app root
+owns `KeepsakeTheme`, so the scaffold does not wrap content in a second theme.
