@@ -55,3 +55,11 @@ class EntityServiceTest {
         assertEquals("jose garcia", EntityService.normalize("  José   Garcia "))
     }
 
+    @Test
+    fun createNormalizesTheNameAndDeduplicatesAliases() {
+        val service = EntityService(FakeEntities())
+        val entity = service.create(owner, command("  Acme  Ltd "), now)
+        assertEquals("acme ltd", entity.normalizedName)
+        assertEquals(listOf("ACME"), entity.aliases)
+    }
+
