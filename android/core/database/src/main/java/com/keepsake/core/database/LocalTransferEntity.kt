@@ -29,3 +29,45 @@ data class LocalTransferEntity(
     val mimeType: String,
     val expectedSize: Long,
     val sha256: String,
+    val partSize: Long,
+    val expectedParts: Int,
+    val bytesTransferred: Long,
+    val attemptCount: Int,
+    val lastError: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "transfer_parts",
+    primaryKeys = ["transferId", "partNumber"],
+    indices = [Index("transferId")],
+)
+data class TransferPartEntity(
+    val transferId: String,
+    val partNumber: Int,
+    val size: Long,
+    val sha256: String,
+    val etag: String,
+    val createdAt: Long,
+)
+
+@Dao
+interface LocalTransferDao {
+    @Query(
+        "SELECT * FROM local_transfers WHERE state IN ('PENDING','UPLOADING','DOWNLOADING','VERIFYING') " +
+            "ORDER BY createdAt LIMIT :limit",
+    )
+    suspend fun active(limit: Int): List<LocalTransferEntity>
+
+    @Query("SELECT * FROM local_transfers WHERE id = :id")
+    suspend fun byId(id: String): LocalTransferEntity?
+
+    @Query("SELECT * FROM local_transfers ORDER BY updatedAt DESC LIMIT :limit")
+    suspend fun recent(limit: Int): List<LocalTransferEntity>
+
+    @Query(
+        "SELECT count(*) FROM local_transfers " +
+            "WHERE state IN ('PENDING','UPLOADING','DOWNLOADING','VERIFYING')",
+    )
+    fun observeActiveCount(): Flow<Int>

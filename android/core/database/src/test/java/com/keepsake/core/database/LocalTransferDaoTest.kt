@@ -23,3 +23,27 @@ internal class LocalTransferDaoTest {
         ).build()
     }
     private val transfers get() = db.localTransferDao()
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun `a transfer keeps its direction, source and progress`() = runTest {
+        transfers.upsert(transfer("t1", "d1", "UPLOAD", "PENDING", 1_000L))
+        val stored = transfers.byId("t1")!!
+
+        assertEquals("UPLOAD", stored.direction)
+        assertEquals("d1", stored.documentId)
+        assertEquals(4_000L, stored.expectedSize)
+        assertEquals(1, transfers.observeActiveCount().first())
+    }
+
+    @Test
+    fun `completed parts survive a new transfer read`() = runTest {
+        transfers.upsert(transfer("t1", "d1", "UPLOAD", "UPLOADING", 1_000L))
+        transfers.upsertPart(TransferPartEntity("t1", 2, 4, "b", "e2", 2_000L))
+        transfers.upsertPart(TransferPartEntity("t1", 1, 4, "a", "e1", 2_000L))
+
+        assertEquals(listOf(1, 2), transfers.parts("t1").map { it.partNumber })
+        assertEquals(8L, transfers.parts("t1").sumOf { it.size })
+    }

@@ -92,3 +92,20 @@ used once. `release` returns reserved once. Cancelled, failed and expired sessio
 their reservation. Quota is based on the server checked size, not a client claim.
 
 ## 7. Recovery and cleanup
+
+- A crash between object completion and the database commit leaves the session VERIFYING.
+  The cleanup job calls completion again, which verifies the existing object and commits
+  it. A failed verification deletes the object, releases the quota and marks the session
+  FAILED.
+- Expired ACTIVE sessions are aborted and released.
+- Expired download sessions are deleted.
+- The Android table stores every completed part and the temporary download file keeps
+  received bytes, so process death resumes without resending parts or bytes.
+- Objects are never deleted only because a database row looks inconsistent.
+
+## 8. Android client
+
+`DocumentTransferEngine` enqueues an upload from a local document row, checks the source
+size and SHA-256 before the first part and again after completion, sends only missing
+parts, and records each part. A changed source fails with `SOURCE_CHANGED` and is not
+reported as uploaded.
