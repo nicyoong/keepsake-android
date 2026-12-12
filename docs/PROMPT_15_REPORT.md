@@ -228,3 +228,11 @@ headroom left under the 100 line limit.
 | 56 | Add createUpload to the keepsake api | 60 |
 | 57 | Add DocumentTransferEngine to the document transfer engine | 71 |
 | 58 | Add enqueueDownload to the document transfer engine | 52 |
+| 59 | Add cancel to the document transfer engine | 63 |
+| 60 | Add stored to the document transfer engine | 53 |
+| 61 | Add input to the document transfer engine | 64 |
+| 62 | Add now to the document transfer engine | 60 |
+| 63 | Add the TransferRemote contract | 68 |
+| 64 | Add completeUpload to the transfer remote | 50 |
+| 65 | Add TransferScheduler to the transfer worker | 59 |
+| 66 | Add files to the transfer module | 55 |

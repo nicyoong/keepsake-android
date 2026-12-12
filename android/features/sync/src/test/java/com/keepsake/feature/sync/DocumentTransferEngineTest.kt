@@ -145,3 +145,15 @@ internal class DocumentTransferEngineTest {
                 it.writeBytes(bytes)
             }
             "keepsake/documents/$id/original.pdf"
+        } else {
+            ""
+        }
+        db.documentDao().upsert(
+            DocumentEntity(
+                id = id, contentHash = sha(bytes), name = "lease.pdf", title = "Lease",
+                mimeType = "application/pdf", fileSize = bytes.size.toLong(),
+                storagePath = path, type = "PDF", state = "READY", summary = null,
+                checksum = sha(bytes), createdAt = 1_000L, updatedAt = 1_000L,
+                deletedAt = null, syncStatus = "LOCAL", version = 1,
+                syncId = "remote-$id", serverVersion = 1,
+            ),

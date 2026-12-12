@@ -218,3 +218,36 @@ class DocumentTransferEngine @Inject constructor(
         is TransferFatal -> error.category
         is TransferRetryable -> error.category
         else -> "NETWORK"
+    }
+
+    private fun now(): Long = System.currentTimeMillis()
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    companion object {
+        const val UPLOAD = "UPLOAD"
+        const val DOWNLOAD = "DOWNLOAD"
+        const val PENDING = "PENDING"
+        const val UPLOADING = "UPLOADING"
+        const val DOWNLOADING = "DOWNLOADING"
+        const val COMPLETED = "COMPLETED"
+        const val FAILED = "FAILED"
+        const val CANCELLED = "CANCELLED"
+        private const val SYNCED = "SYNCED"
+        private const val MAX_PER_RUN = 5
+    }
+}
