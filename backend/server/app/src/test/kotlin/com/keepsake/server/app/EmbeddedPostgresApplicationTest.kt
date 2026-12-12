@@ -76,3 +76,12 @@ class EmbeddedPostgresApplicationTest {
             """{"email":"$email","password":"correct horse 42","displayName":"Test"}""",
         )
         assertEquals(HttpStatus.CREATED, response.statusCode)
+        return json(response.body!!)
+    }
+
+    @Test
+    fun healthIsPublicAndDatabaseIsReachable() {
+        val response = get("/api/v1/health")
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("ok", json(response.body!!)["status"].asText())
+    }
