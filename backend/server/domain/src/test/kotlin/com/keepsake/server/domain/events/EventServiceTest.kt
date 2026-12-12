@@ -139,3 +139,12 @@ class EventServiceTest {
             service().create(
                 owner,
                 CreateEventCommand("Bad", null, EventCategory.CUSTOM, null, start, start.minusSeconds(1), "UTC", false, null),
+                now,
+            )
+        }
+        assertThrows(BadRequestException::class.java) {
+            service().create(
+                owner,
+                CreateEventCommand("Bad", null, EventCategory.CUSTOM, null, start, null, "Not/AZone", false, null),
+                now,
+            )
