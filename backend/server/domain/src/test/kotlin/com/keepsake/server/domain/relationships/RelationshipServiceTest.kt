@@ -134,3 +134,11 @@ class RelationshipServiceTest {
         assertEquals("RELATIONSHIP_ENDPOINT_NOT_OWNED", error.code)
     }
 
+    @Test
+    fun aMissingEndpointIsNotDisclosed() {
+        assertThrows(ForbiddenException::class.java) {
+            service().create(
+                owner,
+                CreateRelationshipCommand(
+                    NodeType.DOCUMENT, documentId, NodeType.EVENT, UUID.randomUUID(),
+                    RelationshipType.REFERENCES, 1f, null,
