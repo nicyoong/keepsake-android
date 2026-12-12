@@ -88,3 +88,48 @@ accidental coupling a build error, not a review complaint.
   (`V{n}__*.sql`). The Room migrations in `:core:database` are the **client** mirror.
 
 ### 4.6 `:server:security`
+- Spring Security: **stateless JWT (RS256)** for API authN; **per-user, per-scope**
+  authorization; opaque, per-user **key vault** for sync key material (NFR-SEC-5).
+- **No anonymous read/write** (NFR-SEC-5); all routes require auth except
+  `/health` and static `/api/openapi.json`.
+
+### 4.7 `:server:app`
+- `@SpringBootApplication`, component scan, config (Kotlin `@ConfigurationProperties`),
+  OpenAPI endpoint, graceful shutdown.
+
+## 5. Configuration & profiles
+
+| Profile | Purpose |
+|---|---|
+| `local` | H2 or local Postgres, in-memory vector store, no TLS — dev only |
+| `test` | Testcontainers Postgres + pgvector, deterministic crypto fixtures |
+| `prod` | Postgres + pgvector, TLS, real JWT keys, rate limits |
+
+`application-{profile}.yml` in `:server:app`. Secrets come from the environment, never
+committed.
+
+## 6. Data layer (links to `05-database-erd.md`)
+
+PostgreSQL tables (server) and Room tables (client) share **logical** schema; physical
+types differ (pgvector vs binary, timestamptz vs epoch). The shared **domain entities**
+in `:server:domain` / `:core:model` are the single source of truth; both sides map to it.
+
+## 7. Observability & ops
+
+- **Micrometer** + OpenTelemetry traces; structured **JSON logs**; **no PII in logs**
+  (NFR-SEC-3) — log ids/hashes only, never document content.
+- `/actuator/health`, `/actuator/info`; readiness gates on DB + crypto.
+- CI: `:server` runs `./gradlew test` (unit) + `:server:testcontainers` (integration with
+  real Postgres+pgvector) before merge.
+
+## 8. Build & run
+
+```
+:server:app  →  single fat jar (bootJar)
+Dockerfile    →  jlink/JRE-based image (not full JDK), runs on Postgres 16 + pgvector
+migrations    →  Flyway runs on startup (guarded, single-node)
+```
+
+## 9. Testing seams (links to `10-testing-strategy.md`)
+
+- `:server:domain` + `:server:common`: pure JVM, JUnit 5 + MockK.

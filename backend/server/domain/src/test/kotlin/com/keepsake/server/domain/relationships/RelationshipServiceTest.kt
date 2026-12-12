@@ -110,3 +110,11 @@ class RelationshipServiceTest {
         assertEquals(NodeType.ENTITY, relationship.targetType)
         assertEquals(RelationshipType.REFERENCES, relationship.relationshipType)
         assertEquals(0.7f, relationship.confidence)
+    }
+
+    @Test
+    fun anEndpointOwnedByAnotherUserIsForbidden() {
+        val foreignDocument = UUID.randomUUID()
+        val svc = RelationshipService(
+            FakeRelationships(),
+            FakeDocuments(mapOf(foreignDocument to stranger)),
