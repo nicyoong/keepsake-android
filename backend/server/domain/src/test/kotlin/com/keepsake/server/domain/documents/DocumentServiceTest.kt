@@ -46,3 +46,11 @@ class DocumentServiceTest {
         title = title,
         originalFilename = "lease.pdf",
         mimeType = "application/pdf",
+        fileSize = 1024,
+        documentType = DocumentType.PDF,
+        creationDate = null,
+        lastModifiedAt = null,
+        tags = tags,
+    )
+
+    @Test
