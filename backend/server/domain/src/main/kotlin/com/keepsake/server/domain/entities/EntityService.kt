@@ -88,3 +88,41 @@ class EntityService(private val entities: EntityRepository) {
     private fun requireConfidence(value: Float): Float {
         if (value !in 0f..1f) {
             throw BadRequestException("VALIDATION_FAILED", "Confidence must be between 0 and 1")
+        }
+        return value
+    }
+
+    private fun normalizeAliases(aliases: List<String>): List<String> {
+        val clean = aliases.map { it.trim() }.filter { it.isNotEmpty() }
+        if (clean.size > 32) {
+            throw BadRequestException("VALIDATION_FAILED", "At most 32 aliases are allowed")
+        }
+        if (clean.any { it.length > 200 }) {
+            throw BadRequestException("VALIDATION_FAILED", "An alias must be at most 200 characters")
+        }
+        return clean.distinctBy { normalize(it) }
+    }
+
+    private fun requireText(value: String, field: String, max: Int): String {
+        val clean = value.trim()
+        if (clean.isEmpty()) throw BadRequestException("VALIDATION_FAILED", "$field must not be blank")
+        if (clean.length > max) {
+            throw BadRequestException("VALIDATION_FAILED", "$field must be at most $max characters")
+        }
+        return clean
+    }
+
+    private fun requirePage(page: Int, size: Int) {
+        if (page < 0) throw BadRequestException("VALIDATION_FAILED", "Page must not be negative")
+        if (size !in 1..100) throw BadRequestException("VALIDATION_FAILED", "Size must be between 1 and 100")
+    }
+
+    companion object {
+        /** Lower case, trimmed and diacritic free, so "Jose" and "JOSÉ" share a key. */
+        fun normalize(name: String): String {
+            val folded = Normalizer.normalize(name.trim(), Normalizer.Form.NFD)
+                .replace("\\p{Mn}+".toRegex(), "")
+            return folded.lowercase(Locale.ROOT).replace("\\s+".toRegex(), " ")
+        }
+    }
+}

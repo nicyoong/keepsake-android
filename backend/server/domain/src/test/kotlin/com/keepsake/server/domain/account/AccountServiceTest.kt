@@ -10,3 +10,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class AccountServiceTest {
+
+    private val now = Instant.parse("2026-01-01T10:00:00Z")
+    private val user = User(
+        id = UUID.randomUUID(),
+        email = "Ada@Example.com",
+        normalizedEmail = "ada@example.com",
+        passwordHash = "hash",
+        displayName = "Ada",
