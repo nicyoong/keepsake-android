@@ -99,3 +99,11 @@ class EventServiceTest {
     fun timedEventKeepsTheZoneAndEnd() {
         val start = Instant.parse("2026-03-01T09:00:00Z")
         val event = service().create(
+            owner,
+            CreateEventCommand(
+                title = "Appointment",
+                description = "Clinic",
+                category = EventCategory.APPOINTMENT,
+                eventDate = null,
+                startAt = start,
+                endAt = start.plusSeconds(3600),
