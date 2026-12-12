@@ -67,3 +67,11 @@ class EventServiceTest {
             tags = emptyList(),
             createdAt = Instant.EPOCH,
             updatedAt = Instant.EPOCH,
+        )
+    }
+
+    private fun service() = EventService(FakeEvents(), FakeDocuments(owner, documentId))
+
+    @Test
+    fun dateOnlyEventKeepsTheCivilDateAndNoInstant() {
+        val event = service().create(

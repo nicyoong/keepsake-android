@@ -43,3 +43,48 @@ class SecurityConfig {
     @Bean
     fun clock(): Clock = Clock.systemUTC()
 
+    @Bean
+    fun jwtEncoder(properties: SecurityProperties): JwtEncoder {
+        properties.requireValidSecret()
+        val secret = secretKey(properties)
+        return NimbusJwtEncoder(ImmutableSecret(secret))
+    }
+
+    @Bean
+    fun jwtDecoder(properties: SecurityProperties): JwtDecoder {
+        properties.requireValidSecret()
+        val decoder = NimbusJwtDecoder.withSecretKey(secretKey(properties))
+            .macAlgorithm(MacAlgorithm.HS256)
+            .build()
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer))
+        return decoder
+    }
+
+    @Bean
+    fun tokenIssuer(encoder: JwtEncoder, properties: SecurityProperties, clock: Clock): TokenIssuer =
+        JwtTokenIssuer(encoder, properties, clock)
+
+    @Bean
+    fun authService(
+        users: UserRepository,
+        refreshTokens: RefreshTokenRepository,
+        passwordEncoder: PasswordEncoder,
+        tokenIssuer: TokenIssuer,
+        properties: SecurityProperties,
+        clock: Clock,
+    ): AuthService = AuthService(users, refreshTokens, passwordEncoder, tokenIssuer, properties, clock)
+
+    @Bean
+    fun authRateLimiter(properties: SecurityProperties): AuthRateLimiter =
+        AuthRateLimiter(properties.maxAuthAttemptsPerMinute)
+
+    @Bean
+    fun correlationIdFilter(): CorrelationIdFilter = CorrelationIdFilter()
+
+    @Bean
+    fun authRateLimitFilter(limiter: AuthRateLimiter, writer: SecurityErrorWriter): AuthRateLimitFilter =
+        AuthRateLimitFilter(limiter, writer)
+
+    @Bean
+    fun securityFilterChain(
+        http: HttpSecurity,
