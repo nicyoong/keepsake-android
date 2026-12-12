@@ -21,7 +21,7 @@ class SyncServiceUpdateTest {
 
     private fun service(store: SyncStore): SyncService {
         val repo = Devices(Device(device, owner, "Pixel", "android", "1.0", Instant.EPOCH))
-        return SyncService(store, DeviceService(repo), InlineTransactions) { Instant.EPOCH }
+        return SyncService(store, DeviceService(repo), InlineTransactions, SyncCursorCodec("test")) { Instant.EPOCH }
     }
 
     private fun operation(base: Long) = SyncOperation(

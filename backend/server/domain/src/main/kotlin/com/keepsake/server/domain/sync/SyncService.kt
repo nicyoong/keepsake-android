@@ -1,5 +1,6 @@
 package com.keepsake.server.domain.sync
 
+import com.keepsake.server.common.BadRequestException
 import java.time.Instant
 import java.util.UUID
 
@@ -8,6 +9,7 @@ class SyncService(
     private val store: SyncStore,
     private val devices: DeviceService,
     private val transactions: SyncTransactions,
+    private val cursorCodec: SyncCursorCodec,
     private val clock: () -> Instant = Instant::now,
 ) {
 
@@ -20,6 +22,23 @@ class SyncService(
         }
         return SyncBatchResult(outcomes, now)
     }
+
+    fun pull(ownerId: UUID, cursor: String, limit: Int = 50): SyncPullPage {
+        if (limit !in 1..200) throw BadRequestException("SYNC_LIMIT_INVALID", "The page limit must be between 1 and 200")
+        val after = if (cursor.isBlank()) 0L else cursorCodec.decode(cursor, ownerId)
+        val latest = store.latestSequence(ownerId)
+        if (after > latest) throw BadRequestException("SYNC_CURSOR_AHEAD", "The cursor is ahead of the server feed")
+        val rows = store.changes(ownerId, after, limit + 1)
+        val page = rows.take(limit)
+        val next = page.lastOrNull()?.sequence ?: after
+        return SyncPullPage(page, cursorCodec.encode(ownerId, next), rows.size > limit, latest)
+    }
+
+    fun status(ownerId: UUID): SyncStatus = SyncStatus(
+        latestSequence = store.latestSequence(ownerId),
+        serverTime = clock(),
+        lastSuccessfulSyncAt = store.lastSuccessfulSync(ownerId),
+    )
 
     private fun process(ownerId: UUID, operation: SyncOperation, now: Instant): SyncOutcome {
         SyncBatchValidator.validate(operation)?.let { return reject(ownerId, operation, it, now) }

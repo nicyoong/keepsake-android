@@ -28,6 +28,7 @@ class SyncServiceDependencyTest {
             store,
             DeviceService(Devices(Device(device, owner, "Pixel", "android", "1.0", Instant.EPOCH))),
             InlineTransactions,
+            SyncCursorCodec("test"),
         ) { Instant.EPOCH }
         val operation = SyncOperation(
             "op-1", SyncResourceType.RELATIONSHIP, UUID.randomUUID(), SyncOperationType.UPSERT, 0L, 1,

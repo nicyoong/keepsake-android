@@ -23,6 +23,7 @@ class SyncServiceDeleteTest {
         store,
         DeviceService(Devices(Device(device, owner, "Pixel", "android", "1.0", Instant.EPOCH))),
         InlineTransactions,
+        SyncCursorCodec("test"),
     ) { Instant.EPOCH }
 
     private fun operation(base: Long = 2L) = SyncOperation(

@@ -27,7 +27,7 @@ class SyncServiceCreateTest {
         every { store.appendChange(any(), any(), any(), any()) } returns Unit
         every { store.recordProcessed(any(), any(), any(), any()) } returns Unit
         val devices = TestDevices(Device(device, owner, "Pixel", "android", "1.0", Instant.EPOCH))
-        val service = SyncService(store, DeviceService(devices), InlineTransactions) { Instant.EPOCH }
+        val service = SyncService(store, DeviceService(devices), InlineTransactions, SyncCursorCodec("test")) { Instant.EPOCH }
         val operation = SyncOperation(
             "op-1", SyncResourceType.DOCUMENT, resource, SyncOperationType.UPSERT, 0L, 1,
             mapOf("title" to "Lease", "originalFilename" to "lease.pdf", "mimeType" to "application/pdf", "documentType" to "PDF"),
