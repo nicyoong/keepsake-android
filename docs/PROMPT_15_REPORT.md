@@ -80,3 +80,15 @@ decrypt every object. There is no key id, rotation, re-wrap, device key or Andro
 Keystore document key. A lost key makes existing objects unreadable.
 
 ## 6. Versioning and quota
+
+Every completed upload creates one immutable `document_version`. Version numbers start at
+one, a unique `(document_id, version_number)` rejects concurrent duplicates, and old rows
+and objects are never overwritten. The current version is the highest number. The history
+endpoint lists versions without object keys.
+
+`storage_quota` holds limit, used and reserved bytes. `reserve` takes a pessimistic row
+lock and compares available space with the expected size. `consume` moves reserved to
+used once. `release` returns reserved once. Cancelled, failed and expired sessions release
+their reservation. Quota is based on the server checked size, not a client claim.
+
+## 7. Recovery and cleanup

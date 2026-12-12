@@ -60,6 +60,14 @@ keepsake:
     access-token-ttl: 15m
     refresh-token-ttl: 30d
     allowed-origins: ${KEEPSAKE_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+  storage:
+    root: ${KEEPSAKE_STORAGE_ROOT:build/keepsake-storage}
+    encryption-key: ${KEEPSAKE_STORAGE_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    part-size: ${KEEPSAKE_STORAGE_PART_SIZE:5242880}
+    max-file-size: ${KEEPSAKE_STORAGE_MAX_FILE_SIZE:209715200}
+    max-quota-bytes: ${KEEPSAKE_STORAGE_MAX_QUOTA_BYTES:2147483648}
+    upload-session-ttl-hours: ${KEEPSAKE_STORAGE_UPLOAD_TTL_HOURS:24}
+    download-session-ttl-seconds: ${KEEPSAKE_STORAGE_DOWNLOAD_TTL_SECONDS:300}
 
 ---
 spring:
@@ -86,6 +94,14 @@ keepsake:
   sync:
     cursor-secret: ${KEEPSAKE_SYNC_CURSOR_SECRET:test-sync-cursor-secret}
     allowed-origins: []
+  storage:
+    root: ${KEEPSAKE_STORAGE_ROOT:build/test-storage}
+    encryption-key: ${KEEPSAKE_STORAGE_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    part-size: 5242880
+    max-file-size: 209715200
+    max-quota-bytes: 2147483648
+    upload-session-ttl-hours: 24
+    download-session-ttl-seconds: 300
 
 ---
 spring:
@@ -124,6 +140,14 @@ keepsake:
     refresh-token-ttl: 30d
     allowed-origins: ${KEEPSAKE_ALLOWED_ORIGINS}
     max-auth-attempts-per-minute: ${KEEPSAKE_AUTH_ATTEMPTS_PER_MINUTE:10}
+  storage:
+    root: ${KEEPSAKE_STORAGE_ROOT:/var/lib/keepsake/objects}
+    encryption-key: ${KEEPSAKE_STORAGE_ENCRYPTION_KEY}
+    part-size: ${KEEPSAKE_STORAGE_PART_SIZE:5242880}
+    max-file-size: ${KEEPSAKE_STORAGE_MAX_FILE_SIZE:209715200}
+    max-quota-bytes: ${KEEPSAKE_STORAGE_MAX_QUOTA_BYTES:2147483648}
+    upload-session-ttl-hours: ${KEEPSAKE_STORAGE_UPLOAD_TTL_HOURS:24}
+    download-session-ttl-seconds: ${KEEPSAKE_STORAGE_DOWNLOAD_TTL_SECONDS:300}
 
 logging:
   level:
