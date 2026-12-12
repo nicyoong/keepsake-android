@@ -43,3 +43,39 @@ The local profile expects `localhost:5432/keepsake` with user and password
 | `DATABASE_PASSWORD` | database password |
 | `KEEPSAKE_JWT_SECRET` | HMAC secret, at least 32 bytes, required in production |
 | `KEEPSAKE_ALLOWED_ORIGINS` | comma separated CORS origins, empty means none |
+| `KEEPSAKE_AUTH_ATTEMPTS_PER_MINUTE` | login and registration rate limit per client |
+
+Never commit a real secret. The local profile default is a development placeholder.
+
+## Tests
+
+    cd backend
+    ./gradlew build
+
+Unit tests cover the domain services, JWT, passwords, rate limiting and controllers.
+`EmbeddedPostgresApplicationTest` starts an embedded PostgreSQL server, runs Flyway,
+validates the JPA mappings and checks registration, login, refresh rotation, account
+isolation and cross-account relationship rejection. `ApplicationContextTest` uses
+Testcontainers and skips when Docker is absent.
+
+## Database reset (development only)
+
+    cd infrastructure
+    docker compose down -v
+
+This deletes the local volume and all development data.
+
+## Module boundaries
+
+| Module | Responsibility |
+|---|---|
+| `:server:common` | error model, pagination, no framework |
+| `:server:domain` | account, document, entity, event and relationship rules and repository interfaces |
+| `:server:persistence` | JPA entities, Spring Data repositories and the Flyway migration |
+| `:server:security` | JWT, Argon2, refresh tokens, filters, Spring Security configuration |
+| `:server:api` | controllers, DTOs, error mapping and OpenAPI |
+| `:server:app` | composition root, configuration and startup |
+| `:server:ingest`, `:server:sync` | reserved for later milestones |
+
+More detail is in `docs/BACKEND_ARCHITECTURE.md`, `docs/API.md` and
+`docs/SECURITY.md`.

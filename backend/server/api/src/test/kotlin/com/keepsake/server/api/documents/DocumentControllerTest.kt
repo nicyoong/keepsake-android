@@ -117,3 +117,11 @@ class DocumentControllerTest {
             .andExpect(jsonPath("$.version").value(1))
     }
 
+    @Test
+    fun deleteReturnsNoContent() {
+        every { documents.softDelete(owner, id, any()) } returns true
+        mvc.perform(delete("/api/v1/documents/$id").principal(principal()))
+            .andExpect(status().isNoContent)
+        verify { documents.softDelete(owner, id, any()) }
+    }
+
