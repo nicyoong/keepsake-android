@@ -92,3 +92,57 @@ class UploadPartJpaEntity(
     @Column(nullable = false) var etag: String = "",
     @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
 )
+
+@Entity
+@Table(name = "download_session")
+class DownloadSessionJpaEntity(
+    @Id var id: UUID = UUID.randomUUID(),
+    @Column(name = "document_id", nullable = false) var documentId: UUID = UUID.randomUUID(),
+    @Column(name = "owner_id", nullable = false) var ownerId: UUID = UUID.randomUUID(),
+    @Column(name = "version_id", nullable = false) var versionId: UUID = UUID.randomUUID(),
+    @Column(name = "device_id") var deviceId: String? = null,
+    @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
+    @Column(name = "expires_at", nullable = false) var expiresAt: Instant = Instant.EPOCH,
+)
+
+@Entity
+@Table(name = "storage_quota")
+class StorageQuotaJpaEntity(
+    @Id @Column(name = "owner_id") var ownerId: UUID = UUID.randomUUID(),
+    @Column(name = "max_bytes", nullable = false) var maxBytes: Long = 0,
+    @Column(name = "used_bytes", nullable = false) var usedBytes: Long = 0,
+    @Column(name = "reserved_bytes", nullable = false) var reservedBytes: Long = 0,
+    @Column(name = "updated_at", nullable = false) var updatedAt: Instant = Instant.EPOCH,
+)
+
+@Entity
+@Table(name = "storage_reservation")
+class StorageReservationJpaEntity(
+    @Id @Column(name = "upload_session_id") var uploadSessionId: UUID = UUID.randomUUID(),
+    @Column(name = "owner_id", nullable = false) var ownerId: UUID = UUID.randomUUID(),
+    @Column(nullable = false) var bytes: Long = 0,
+    @Column(nullable = false) var state: String = "RESERVED",
+    @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
+    @Column(name = "updated_at", nullable = false) var updatedAt: Instant = Instant.EPOCH,
+)
+
+interface StoredDocumentJpaRepository : JpaRepository<StoredDocumentJpaEntity, UUID>
+interface DocumentVersionJpaRepository : JpaRepository<DocumentVersionJpaEntity, UUID> {
+    fun findByIdAndOwnerId(id: UUID, ownerId: UUID): DocumentVersionJpaEntity?
+    fun findTopByOwnerIdAndDocumentIdOrderByVersionNumberDesc(ownerId: UUID, documentId: UUID): DocumentVersionJpaEntity?
+    fun findAllByOwnerIdAndDocumentIdOrderByVersionNumberAsc(ownerId: UUID, documentId: UUID): List<DocumentVersionJpaEntity>
+}
+interface UploadSessionJpaRepository : JpaRepository<UploadSessionJpaEntity, UUID> {
+    fun findByIdAndOwnerId(id: UUID, ownerId: UUID): UploadSessionJpaEntity?
+    fun findFirstByOwnerIdAndDocumentIdAndExpectedSizeAndExpectedSha256AndState(
+        ownerId: UUID, documentId: UUID, expectedSize: Long, expectedSha256: String, state: String,
+    ): UploadSessionJpaEntity?
+    fun findAllByState(state: String): List<UploadSessionJpaEntity>
+}
+interface UploadPartJpaRepository : JpaRepository<UploadPartJpaEntity, UUID> {
+    fun findAllBySessionIdOrderByPartNumberAsc(sessionId: UUID): List<UploadPartJpaEntity>
+    fun findBySessionIdAndPartNumber(sessionId: UUID, partNumber: Int): UploadPartJpaEntity?
+}
+interface DownloadSessionJpaRepository : JpaRepository<DownloadSessionJpaEntity, UUID> {
+    fun findByIdAndOwnerId(id: UUID, ownerId: UUID): DownloadSessionJpaEntity?
+    fun deleteByExpiresAtBefore(moment: Instant): Long

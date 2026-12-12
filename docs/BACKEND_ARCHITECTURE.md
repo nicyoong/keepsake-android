@@ -129,3 +129,16 @@ Each operation is one transaction. The resource write, its change log row and th
 idempotency row commit together. The change feed uses a global sequence, not a
 timestamp. Cursors are signed with HMAC-SHA256 and scoped to the account. The embedded
 PostgreSQL integration test covers idempotent push, conflicts, tombstones and pull.
+
+## 12. Storage subsystem (Prompt 15)
+
+- `server/domain/.../storage` owns the provider contract, the state machine, object key
+  generation, content policy, AES-256-GCM part encryption, upload and download
+  orchestration, and cleanup rules. It has no vendor or Spring type.
+- `server/persistence/.../storage` maps the seven storage tables with JPA and implements
+  the store. Quota reservation, consumption and release each run in one transaction and
+  take a row lock. Version, session and quota finalization share one transaction through
+  `StorageTransactions`.
+- `server/api/.../storage` exposes upload, part, complete, cancel, versions, download and
+  usage routes. Part bytes are read from the request stream. A part is bounded to the
+  configured part size.
