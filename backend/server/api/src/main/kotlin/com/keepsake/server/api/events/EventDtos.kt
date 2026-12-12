@@ -43,3 +43,48 @@ data class UpdateEventRequest(
     @field:Size(max = 2000) val description: String? = null,
     val category: EventCategory? = null,
     val eventDate: LocalDate? = null,
+    val startAt: Instant? = null,
+    val endAt: Instant? = null,
+    @field:Size(max = 64) val timezone: String? = null,
+    val allDay: Boolean? = null,
+    val documentId: UUID? = null,
+) {
+    fun toCommand() = UpdateEventCommand(
+        title = title,
+        description = description,
+        category = category,
+        eventDate = eventDate,
+        startAt = startAt,
+        endAt = endAt,
+        timezone = timezone,
+        allDay = allDay,
+        documentId = documentId,
+    )
+}
+
+data class EventResponse(
+    val id: UUID,
+    val documentId: UUID?,
+    val title: String,
+    val description: String?,
+    val category: EventCategory,
+    val eventDate: LocalDate?,
+    val startAt: Instant?,
+    val endAt: Instant?,
+    val timezone: String?,
+    val allDay: Boolean,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val version: Long,
+) {
+    companion object {
+        fun from(event: EventRecord) = EventResponse(
+            id = event.id,
+            documentId = event.documentId,
+            title = event.title,
+            description = event.description,
+            category = event.category,
+            eventDate = event.eventDate,
+            startAt = event.startAt,
+            endAt = event.endAt,
+            timezone = event.timezone,

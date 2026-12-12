@@ -106,3 +106,11 @@ class EventControllerTest {
             .andExpect(jsonPath("$.timezone").value("Europe/Paris"))
     }
 
+    @Test
+    fun anotherAccountsEventIsNotFound() {
+        every { events.get(owner, id) } throws NotFoundException("EVENT_NOT_FOUND", "Event not found")
+        mvc.perform(get("/api/v1/events/$id").principal(principal()))
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
