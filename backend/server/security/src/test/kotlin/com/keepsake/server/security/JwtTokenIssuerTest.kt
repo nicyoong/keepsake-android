@@ -36,3 +36,11 @@ class JwtTokenIssuerTest {
     )
 
     @Test
+    fun issuedTokenCarriesTheSubjectEmailAndExpiry() {
+        val properties = SecurityProperties(jwtSecret = secret, accessTokenTtl = Duration.ofMinutes(15))
+        val token = JwtTokenIssuer(encoder, properties, clock).issue(user, now)
+        val decoded = decoder.decode(token.value)
+        assertEquals(user.id.toString(), decoded.subject)
+        assertEquals("ada@example.com", decoded.getClaimAsString("email"))
+        assertEquals(now.plus(Duration.ofMinutes(15)), decoded.expiresAt)
+        assertEquals("keepsake-server", decoded.getClaimAsString("iss"))
