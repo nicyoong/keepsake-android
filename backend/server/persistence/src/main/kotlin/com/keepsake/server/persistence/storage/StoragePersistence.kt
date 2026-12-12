@@ -55,3 +55,40 @@ class DocumentVersionJpaEntity(
     @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
     @Column(name = "deleted_at") var deletedAt: Instant? = null,
 )
+
+@Entity
+@Table(name = "upload_session")
+class UploadSessionJpaEntity(
+    @Id var id: UUID = UUID.randomUUID(),
+    @Column(name = "document_id", nullable = false) var documentId: UUID = UUID.randomUUID(),
+    @Column(name = "owner_id", nullable = false) var ownerId: UUID = UUID.randomUUID(),
+    @Column(name = "device_id") var deviceId: String? = null,
+    @Column(name = "expected_size", nullable = false) var expectedSize: Long = 0,
+    @Column(name = "expected_sha256", nullable = false) var expectedSha256: String = "",
+    @Column(name = "mime_type", nullable = false) var mimeType: String = "",
+    @Column(name = "original_filename", nullable = false) var originalFilename: String = "",
+    @Column(name = "part_size", nullable = false) var partSize: Long = 0,
+    @Column(name = "expected_parts", nullable = false) var expectedParts: Int = 0,
+    @Column(nullable = false) var state: String = UploadState.ACTIVE.name,
+    @Column(name = "object_key", nullable = false) var objectKey: String = "",
+    @Column(name = "provider_upload_id", nullable = false) var providerUploadId: String = "",
+    @Column(name = "storage_provider", nullable = false) var storageProvider: String = "",
+    @Column(name = "encryption_algorithm", nullable = false) var encryptionAlgorithm: String = "",
+    @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
+    @Column(name = "updated_at", nullable = false) var updatedAt: Instant = Instant.EPOCH,
+    @Column(name = "expires_at", nullable = false) var expiresAt: Instant = Instant.EPOCH,
+    @Column(name = "completed_version_id") var completedVersionId: UUID? = null,
+)
+
+@Entity
+@Table(name = "upload_part")
+class UploadPartJpaEntity(
+    @Id var id: UUID = UUID.randomUUID(),
+    @Column(name = "session_id", nullable = false) var sessionId: UUID = UUID.randomUUID(),
+    @Column(name = "part_number", nullable = false) var partNumber: Int = 1,
+    @Column(name = "plain_size", nullable = false) var plainSize: Long = 0,
+    @Column(name = "stored_size", nullable = false) var storedSize: Long = 0,
+    @Column(nullable = false) var sha256: String = "",
+    @Column(nullable = false) var etag: String = "",
+    @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
+)

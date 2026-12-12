@@ -364,3 +364,9 @@ Constraints and indexes:
 - `storage_reservation` allows only RESERVED, CONSUMED or RELEASED.
 - Owner and state indexes serve quota and cleanup queries.
 - Quota mutations take a pessimistic row lock on `storage_quota`.
+
+Room version 14 adds `local_transfers` and `transfer_parts` through migration 13 to 14.
+`local_transfers` stores direction, state, remote document id, session id, expected size,
+checksum, part size, part count, bytes transferred, attempts and error category. It is
+the durable resume record. `transfer_parts` stores each completed part checksum and ETag
+with a composite primary key. Both tables are additive.
