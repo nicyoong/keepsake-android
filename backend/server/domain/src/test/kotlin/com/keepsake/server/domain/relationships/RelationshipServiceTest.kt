@@ -85,3 +85,11 @@ class RelationshipServiceTest {
         override fun findAll(ownerId: UUID, page: Int, size: Int) = PageResult(emptyList<EventRecord>(), page, size, 0)
         override fun save(event: EventRecord) = event
         override fun softDelete(ownerId: UUID, id: UUID, at: Instant) = false
+
+        private fun event(id: UUID, ownerId: UUID) = EventRecord(
+            id, ownerId, null, "Event", null, EventCategory.CUSTOM,
+            LocalDate.of(2026, 1, 1), null, null, null, true, Instant.EPOCH, Instant.EPOCH,
+        )
+    }
+
+    private fun service() = RelationshipService(
