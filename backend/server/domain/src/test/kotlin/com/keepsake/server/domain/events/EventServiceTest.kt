@@ -34,3 +34,11 @@ class EventServiceTest {
         override fun save(event: EventRecord): EventRecord {
             rows[event.id] = event
             return event
+        }
+
+        override fun softDelete(ownerId: UUID, id: UUID, at: Instant): Boolean {
+            val row = rows[id]?.takeIf { it.ownerId == ownerId } ?: return false
+            rows[id] = row.copy(deletedAt = row.deletedAt ?: at, updatedAt = at)
+            return true
+        }
+    }
