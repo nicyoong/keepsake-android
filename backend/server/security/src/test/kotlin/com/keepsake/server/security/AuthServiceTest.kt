@@ -55,3 +55,11 @@ class AuthServiceTest {
 
         override fun revoke(id: UUID, at: Instant, replacedBy: UUID?) {
             rows[id]?.let { rows[id] = it.copy(revokedAt = it.revokedAt ?: at, replacedBy = replacedBy) }
+        }
+
+        override fun revokeAllForUser(userId: UUID, at: Instant) {
+            rows.values.filter { it.userId == userId && it.revokedAt == null }
+                .forEach { rows[it.id] = it.copy(revokedAt = at) }
+        }
+    }
+
