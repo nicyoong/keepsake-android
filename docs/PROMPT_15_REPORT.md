@@ -274,3 +274,7 @@ headroom left under the 100 line limit.
 7. Downloads always use the current version on Android. Historical versions are
    available only through the API.
 8. The change feed carries availability fields, but the Android sync engine ignores them
+   and does not enqueue a download automatically.
+9. A server restart during an upload is handled by session state and the provider's
+   durable parts, but this was not exercised with a real provider restart.
+10. No large file or throughput measurement was made.

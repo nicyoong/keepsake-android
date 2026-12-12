@@ -214,3 +214,16 @@ private class FakeRemote : TransferRemote {
 
     override suspend fun createDownload(documentId: String) = DownloadTicketDto(
         downloadId = "download-1", documentId = documentId, versionId = "v1", expiresAt = "later",
+        fileSize = downloadBytes.size.toLong(),
+        sha256 = declaredSha ?: MessageDigest.getInstance("SHA-256").digest(downloadBytes)
+            .joinToString("") { "%02x".format(it) },
+        mimeType = "application/pdf", originalFilename = "lease.pdf",
+    )
+
+    override suspend fun downloadRange(downloadId: String, offset: Long): InputStream {
+        lastRangeOffset = offset
+        return downloadBytes.copyOfRange(offset.toInt(), downloadBytes.size).inputStream()
+    }
+
+    override suspend fun usage() = StorageUsageDto(1, 0, 0, 1)
+}

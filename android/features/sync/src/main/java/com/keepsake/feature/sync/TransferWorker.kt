@@ -53,3 +53,13 @@ class TransferScheduler @Inject constructor(
             PERIODIC_TRANSFER,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<TransferWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build(),
+        )
+    }
+
+    companion object {
+        const val UNIQUE_TRANSFER = "keepsake.transfer"
+        const val PERIODIC_TRANSFER = "keepsake.transfer.periodic"
+    }
+}
