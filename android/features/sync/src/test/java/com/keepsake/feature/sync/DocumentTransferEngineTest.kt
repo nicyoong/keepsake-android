@@ -37,3 +37,15 @@ internal class DocumentTransferEngineTest {
     @Before
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java,
+        ).build()
+        root = Files.createTempDirectory("keepsake-transfer").toFile()
+        remote = FakeRemote()
+        engine = DocumentTransferEngine(db, remote, TransferFileStore(root))
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        root.deleteRecursively()
+    }

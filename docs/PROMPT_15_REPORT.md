@@ -154,3 +154,11 @@ Not run:
 - No performance benchmark. Upload throughput, download throughput, memory, resume
   efficiency, checksum time and finalization latency were not measured. No numbers are
   invented.
+
+## 10. Git commits
+
+All work is on `feature/prompt-15-document-storage`. A follow-up request asked
+for a history where every commit changes fewer than 100 lines and carries its
+implementation and test code together, so the branch was rebuilt in one pass
+with the same final tree. No prohibited dash character was found in the changed
+source files or the commit messages.
