@@ -93,3 +93,11 @@ class DocumentControllerTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.items[0].title").value("Lease"))
             .andExpect(jsonPath("$.hasNext").value(true))
+    }
+
+    @Test
+    fun anotherAccountsDocumentIsNotFound() {
+        every { documents.get(owner, id) } throws NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
+        mvc.perform(get("/api/v1/documents/$id").principal(principal()))
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FOUND"))
