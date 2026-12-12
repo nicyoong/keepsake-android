@@ -42,3 +42,11 @@ class EventServiceTest {
             return true
         }
     }
+
+    private class FakeDocuments(private val owner: UUID, private val id: UUID) : DocumentRepository {
+        override fun findById(ownerId: UUID, id: UUID): DocumentMetadata? =
+            if (ownerId == this.owner && id == this.id) row() else null
+
+        override fun findByClientId(ownerId: UUID, clientId: String): DocumentMetadata? = null
+        override fun findAll(ownerId: UUID, page: Int, size: Int) = PageResult(emptyList<DocumentMetadata>(), page, size, 0)
+        override fun save(document: DocumentMetadata) = document
