@@ -43,3 +43,19 @@ class DocumentController(private val documents: DocumentService) {
 
     @GetMapping("/{id}")
     fun get(authentication: Authentication, @PathVariable id: UUID): DocumentResponse =
+        DocumentResponse.from(documents.get(authentication.userId(), id))
+
+    @PatchMapping("/{id}")
+    fun update(
+        authentication: Authentication,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateDocumentRequest,
+    ): DocumentResponse =
+        DocumentResponse.from(documents.update(authentication.userId(), id, request.toCommand()))
+
+    @DeleteMapping("/{id}")
+    fun delete(authentication: Authentication, @PathVariable id: UUID): ResponseEntity<Void> {
+        documents.softDelete(authentication.userId(), id)
+        return ResponseEntity.noContent().build()
+    }
+}
