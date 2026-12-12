@@ -53,3 +53,43 @@ class UploadService(
         documents.findById(ownerId, documentId)
             ?: throw NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
         val mime = DocumentContentPolicy.requireAcceptable(command.mimeType, command.originalFilename)
+        val sha = DocumentContentPolicy.requireSha256(command.sha256)
+        val filename = ObjectKeyFactory.sanitizeFilename(command.originalFilename)
+        if (command.expectedSize !in 1..policy.maxFileSize) {
+            throw BadRequestException("FILE_TOO_LARGE", "The file size is not allowed")
+        }
+        repository.findActiveSession(ownerId, documentId, command.expectedSize, sha)?.let {
+            return view(it)
+        }
+        val parts = policy.partsFor(command.expectedSize)
+        if (parts > policy.maxParts) throw BadRequestException("TOO_MANY_PARTS", "The file needs too many parts")
+
+        val sessionId = UUID.randomUUID()
+        val key = ObjectKeyFactory.key(ownerId, documentId, nextVersionNumber(ownerId, documentId))
+        val created = UploadSession(
+            id = sessionId, documentId = documentId, ownerId = ownerId, deviceId = command.deviceId,
+            expectedSize = command.expectedSize, expectedSha256 = sha, mimeType = mime,
+            originalFilename = filename, partSize = policy.partSize, expectedParts = parts,
+            state = UploadState.ACTIVE, objectKey = key, providerUploadId = "pending",
+            storageProvider = storage.name, encryptionAlgorithm = StorageEncryption.ALGORITHM,
+            createdAt = now(), updatedAt = now(), expiresAt = now().plus(policy.uploadSessionTtl),
+        )
+        var session = repository.saveSession(created)
+        try {
+            repository.reserve(ownerId, sessionId, command.expectedSize, policy.maxQuotaBytes, now())
+        } catch (failure: Exception) {
+            repository.saveSession(session.copy(state = UploadState.CANCELLED, updatedAt = now()))
+            throw failure
+        }
+        val uploadRef = try {
+            storage.initiateMultipart(key, mime)
+        } catch (failure: Exception) {
+            repository.release(ownerId, sessionId, command.expectedSize, now())
+            repository.saveSession(session.copy(state = UploadState.FAILED, updatedAt = now()))
+            throw ServiceUnavailableException("STORAGE_UNAVAILABLE", "Storage is not available")
+        }
+        session = repository.saveSession(session.copy(providerUploadId = uploadRef, updatedAt = now()))
+        return view(session)
+    }
+
+    fun session(ownerId: UUID, sessionId: UUID): UploadSessionView = view(requireSession(ownerId, sessionId))

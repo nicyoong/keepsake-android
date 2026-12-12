@@ -96,3 +96,15 @@ class InMemoryStorageRepository(private val maxBytes: Long = 1024) : StorageRepo
         reserved -= held
         used += held
     }
+
+    override fun release(ownerId: UUID, sessionId: UUID, bytes: Long, now: Instant) {
+        val held = reservations.remove(sessionId) ?: return
+        reserved -= held
+    }
+
+    override fun quota(ownerId: UUID, maxBytes: Long) =
+        StorageQuota(ownerId, maxBytes, used, reserved)
+
+    override fun saveDownloadSession(session: DownloadSession) {
+        downloads[session.id] = session
+    }
