@@ -48,3 +48,11 @@ class RelationshipControllerTest {
     )
 
     @BeforeEach
+    fun setUp() {
+        mvc = TestMvc.build(RelationshipController(relationships))
+    }
+
+    private fun principal() = UsernamePasswordAuthenticationToken(owner.toString(), null)
+
+    @Test
+    fun createKeepsTheDirectionAndTypes() {
