@@ -190,3 +190,27 @@ private class FakeRemote : TransferRemote {
 
     override suspend fun uploadPart(
         uploadId: String,
+        partNumber: Int,
+        sha256: String,
+        bytes: ByteArray,
+    ): UploadPartResponseDto {
+        if (partNumber == failOnPart) throw TransferRetryable("NETWORK")
+        parts += partNumber
+        uploaded.write(bytes)
+        return UploadPartResponseDto(partNumber, bytes.size.toLong(), sha256, "e$partNumber", false)
+    }
+
+    override suspend fun completeUpload(uploadId: String): DocumentVersionDto {
+        val body = uploaded.toByteArray()
+        return DocumentVersionDto(
+            versionId = "v1", documentId = "remote-d1", versionNumber = 1, state = "AVAILABLE",
+            fileSize = body.size.toLong(),
+            sha256 = MessageDigest.getInstance("SHA-256").digest(body)
+                .joinToString("") { "%02x".format(it) },
+            mimeType = "application/pdf", originalFilename = "lease.pdf",
+            encryptionAlgorithm = "AES-256-GCM",
+        )
+    }
+
+    override suspend fun createDownload(documentId: String) = DownloadTicketDto(
+        downloadId = "download-1", documentId = documentId, versionId = "v1", expiresAt = "later",

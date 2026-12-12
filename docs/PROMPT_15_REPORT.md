@@ -259,3 +259,18 @@ headroom left under the 100 line limit.
 | 16. No full memory loading | Met. Parts and temporary buffers are bounded. |
 | 17. Security tests | Partial. Ownership, checksum, encryption and range are tested; upload rate limiting is absent. |
 | 18. Android and backend builds | Met. |
+| 19. Database migrations | Met. Flyway V6 and Room 13 to 14. |
+| 20. Commit conventions | Met. Every commit is below 100 changed lines and includes its test. |
+
+## 12. Known limitations
+
+1. No S3 or MinIO provider and no MinIO test.
+2. No Android transfer screen, progress, retry, cancel, storage display or version
+   history.
+3. No app level key on Android and no end to end encryption. The server can decrypt.
+4. No key rotation, key id or recovery for a lost storage key.
+5. No orphan object scanner, no retention policy and no per version deletion.
+6. No upload or download rate limit and no per account concurrency limit.
+7. Downloads always use the current version on Android. Historical versions are
+   available only through the API.
+8. The change feed carries availability fields, but the Android sync engine ignores them
