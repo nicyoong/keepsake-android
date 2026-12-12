@@ -178,3 +178,48 @@ database as built: tables, indexes, sync metadata and the migration policy.
   explicit notice when the stored file is not on the device.
 
 ### 9.3 Ingestion as built (Prompt 07)
+
+- `:domain` owns the pipeline: `FileSignature` detects PDF, PNG and JPEG from leading
+  bytes, `ImportRules` applies the size limit and MIME agreement, `IngestDocument`
+  stages, hashes, deduplicates and inserts, and `ValidateIngestedDocument` verifies
+  the stored copy. Android types stay in `:features:ingest`.
+- `PrivateDocumentStorage` writes `files/keepsake/staging/{id}.part` while a
+  `StreamingCopy` hashes the stream, then renames it to
+  `files/keepsake/documents/{id}/original.{ext}`. Paths that escape the root are
+  refused, and a failed or cancelled copy is deleted.
+- Duplicate detection compares SHA-256, not the file name, and runs under one mutex
+  with the insert so two simultaneous imports of the same bytes cannot both succeed.
+- `DocumentValidationWorker` is a Hilt `CoroutineWorker` with unique work per
+  document, exponential backoff and a storage-not-low constraint. It reads only the
+  document id from input data, calls the validation use case and returns success,
+  retry or failure from the shared policy.
+- `KeepsakeApplication` supplies the Hilt worker factory and runs
+  `ReconcileIngestion` on a background scope: stale staging files are removed and
+  documents still queued from an interrupted run are scheduled again.
+- The library header opens the system picker for PDFs or images and shows the
+  per-file import sheet. The home quick action navigates to the library with the
+  picker open, and shared content is queued by `MainActivity` and imported by the
+  same view model.
+
+### 9.4 Text processing as built (Prompt 08)
+
+- `:domain` owns the pipeline and knows nothing about Android: `DocumentTextExtractor`
+  produces an `ExtractedDocument` of pages, `TextNormalizer` cleans each page,
+  `TextChunker`/`ChunkPlanner` cut page text into chunks and `ExtractionCommitter`
+  stores pages and chunks in one transaction before recording the result.
+  `ProcessingCoordinator` drives one attempt and `ProcessingStateRecorder` writes the
+  document state and the job row together.
+- `:core:processing` holds the Android implementations: `PdfBoxTextSource` reads
+  embedded text page by page with PDFBox-Android, `AndroidPdfPageRenderer` renders a
+  page through `PdfRenderer` only when OCR is needed, `ImageLoader` samples and rotates
+  a photo with `ExifInterface`, and `MlKitOcrReader` wraps ML Kit text recognition.
+  Hilt provides every stage, so each is replaced in tests with a fake.
+- A PDF page is OCRed only when its embedded text has fewer than 24 letters or digits
+  (`EmbeddedTextPolicy`). A digital PDF therefore runs no OCR, a scanned one runs OCR
+  on every page and a mixed one only on its image pages. Pages keep their original
+  numbers and order; `TextSource` records EMBEDDED or OCR per page.
+- The bundled Latin ML Kit model (`com.google.mlkit:text-recognition`) is used instead
+  of the downloaded model: the first scan works offline without a download and the
+  trade-off is a larger APK. `MlKitException.UNAVAILABLE` is reported as a recoverable
+  OCR failure rather than pretending OCR worked; a failure on one page falls back to
+  its embedded text.

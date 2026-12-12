@@ -12,3 +12,11 @@ import com.keepsake.server.domain.entities.EntityKind
 import com.keepsake.server.domain.entities.EntityRecord
 import com.keepsake.server.domain.entities.EntityRepository
 import com.keepsake.server.domain.events.EventCategory
+import com.keepsake.server.domain.events.EventRecord
+import com.keepsake.server.domain.events.EventRepository
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
