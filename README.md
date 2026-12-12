@@ -88,3 +88,5 @@ versions, build verification results, known issues, and the next milestone.
 ## Security
 
 Do not commit real secrets or passwords. The backend reads credentials from the
+environment; the default `local` profile uses placeholder values that the
+infrastructure compose file overrides.

@@ -47,3 +47,11 @@ class AccountControllerTest {
     fun profileReturnsOnlyTheTokenOwner() {
         every { accounts.profile(user.id) } returns user
         mvc.perform(get("/api/v1/account").principal(principal()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.email").value("ada@example.com"))
+            .andExpect(jsonPath("$.passwordHash").doesNotExist())
+    }
+
+    @Test
+    fun updateUsesTheTokenOwnerNotARequestedId() {
+        every { accounts.updateProfile(user.id, "Ada Lovelace", any()) } returns user.copy(displayName = "Ada Lovelace")
