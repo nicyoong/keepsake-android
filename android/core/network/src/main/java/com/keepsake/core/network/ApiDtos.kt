@@ -88,3 +88,48 @@ data class CreateDocumentRequestDto(
     val title: String,
     val originalFilename: String,
     val mimeType: String,
+    val fileSize: Long? = null,
+    val documentType: String,
+    val creationDate: String? = null,
+    val lastModifiedAt: String? = null,
+    val tags: List<String> = emptyList(),
+    val clientId: String? = null,
+)
+
+@Serializable
+data class UpdateDocumentRequestDto(
+    val title: String? = null,
+    val originalFilename: String? = null,
+    val mimeType: String? = null,
+    val fileSize: Long? = null,
+    val documentType: String? = null,
+    val processingStatus: String? = null,
+    val tags: List<String>? = null,
+)
+
+@Serializable
+data class EntityDto(
+    val id: String,
+    val kind: String,
+    val canonicalName: String,
+    val aliases: List<String> = emptyList(),
+    val confidence: Float,
+    val createdAt: String,
+    val updatedAt: String,
+    val version: Long,
+)
+
+@Serializable
+data class CreateEntityRequestDto(
+    val kind: String,
+    val canonicalName: String,
+    val aliases: List<String> = emptyList(),
+    val confidence: Float? = null,
+)
+
+@Serializable
+data class CreateEventRequestDto(
+    val title: String,
+    val description: String? = null,
+    val category: String,
+    val eventDate: String? = null,

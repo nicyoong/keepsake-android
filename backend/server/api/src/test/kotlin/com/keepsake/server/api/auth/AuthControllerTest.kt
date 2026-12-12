@@ -67,3 +67,11 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"email":"ada@example.com","password":"correct horse 42","displayName":"Ada"}""")
         )
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_REGISTERED"))
+    }
+
+    @Test
+    fun validationFailureListsTheField() {
+        mvc.perform(
+            post("/api/v1/auth/register")
