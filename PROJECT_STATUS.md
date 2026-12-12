@@ -133,3 +133,48 @@
   registry, search index and timeline as the single source of truth.
 - **Endpoint ids carry their kind.** `document:<id>` and `event:<id>` are prefixes from
   `GraphNodeIds`; an entity id is unchanged. A selection can therefore open a document,
+  an entity profile or a timeline event without a lookup table.
+- **Direction is explicit and typed.** Source and target plus an enum type describe the
+  sentence. `RELATED_TO` is the only symmetric meaning, and it still stores an ordered
+  pair, so the unique triple index prevents duplicates.
+- **Machine and user provenance are separate columns.** A reprocessing run deletes only
+  machine rows, and confirming or rejecting flips the row to `USER`, which is why a user
+  decision survives the next publication.
+- **Merges are plans, not destructive edits.** The serialized `MergeRecord` stores every
+  previous endpoint and the dropped rows, so undo restores the graph and the audit trail
+  records both actions. Nothing is auto-merged.
+- **Traversal is bounded and deterministic.** A visited set, depth, node and edge caps,
+  and a stable sort mean a cycle cannot loop and the same database draws the same graph.
+  Profiles and related documents use direct queries, not a full graph load.
+- **The layout is computed, not simulated.** A deterministic radial layout replaces a
+  physics loop, so the main thread never runs an animation and the list is always the
+  complete accessible view.
+- **The graph stays local.** No graph database, no cloud processing, no model generated
+  explanation and no sync payload in this milestone.
+
+## Search decisions (Prompt 10)
+
+- **Bundled SQLite is the only way to get FTS5.** The Android platform SQLite build
+  rejects `USING fts5`, which was confirmed against the provider. Room 2.7.1 opens the
+  database with `BundledSQLiteDriver` (SQLite 3.46.0), and host tests use the JVM build
+  of the same library so the same engine runs in unit tests.
+- **The index is derived, not canonical.** `search_index` stores its own copy of chunk
+  text because `snippet` needs the values. It can always be rebuilt from `text_chunks`
+  and `documents`, and `rebuild()` does that.
+- **No FTS triggers.** Metadata text is generated in Kotlin, which a SQL trigger cannot
+  do, so `DocumentIndexer` is called by the repositories and the processing worker after
+  every change to searchable content. A soft deleted document leaves the index.
+- **One row per chunk plus metadata rows.** Ranking is per index row, so a document can
+  match through several chunks or its title. The repository collapses rows to one result
+  per document over a bounded ordered window, and the SQL order is the visible order.
+- **Quoted terms only.** The parser never passes user text into SQL syntax; every term
+  is quoted, every value is bound, and the supported syntax is phrase, prefix, exclusion
+  and implicit AND. A rejection is a message, not a database error.
+- **Keyset pagination.** The cursor is `(score, rowid)` and the query asks for rows after
+  it, so no `OFFSET` scan grows with the result count. A document can repeat across a
+  page boundary through a different chunk and is deduplicated in the ViewModel.
+- **History is text only.** It stores the query and a normalized form so a repeat moves
+  to the front, and it stores no result, snippet or document id.
+- **Room stays at 2.7.1.** Room 2.8.5 crashes its KSP processor under Kotlin 2.0.20 and
+  KSP 1.0.25, so upgrading Room is a separate task, not part of this milestone.
+

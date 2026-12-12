@@ -21,3 +21,11 @@ class RemoteMappingTest {
                "user":{"id":"u1","email":"ada@example.com","displayName":"Ada","status":"ACTIVE",
                "createdAt":"2026-01-01T10:00:00Z","updatedAt":"2026-01-01T10:00:00Z"}}"""
         )
+        assertEquals("a", decoded.accessToken)
+        assertEquals("ACTIVE", decoded.user.status)
+    }
+
+    @Test
+    fun documentMetadataMapsTheFieldsTheServerOwns() {
+        val dto = DocumentDto(
+            id = "d1",
