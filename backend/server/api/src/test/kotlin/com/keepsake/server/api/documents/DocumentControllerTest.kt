@@ -125,3 +125,10 @@ class DocumentControllerTest {
         verify { documents.softDelete(owner, id, any()) }
     }
 
+    @Test
+    fun malformedIdentifierIsRejected() {
+        mvc.perform(get("/api/v1/documents/not-a-uuid").principal(principal()))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
+    }
+}
