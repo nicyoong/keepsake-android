@@ -23,3 +23,11 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+
+class RelationshipControllerTest {
+
+    private val relationships = mockk<RelationshipService>()
+    private lateinit var mvc: MockMvc
+    private val owner = UUID.randomUUID()
+    private val id = UUID.randomUUID()
+    private val documentId = UUID.randomUUID()

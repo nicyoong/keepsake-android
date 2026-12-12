@@ -43,3 +43,20 @@ data class RelationshipResponse(
     val createdAt: Instant,
     val updatedAt: Instant,
     val version: Long,
+) {
+    companion object {
+        fun from(relationship: RelationshipRecord) = RelationshipResponse(
+            id = relationship.id,
+            sourceType = relationship.sourceType,
+            sourceId = relationship.sourceId,
+            targetType = relationship.targetType,
+            targetId = relationship.targetId,
+            relationshipType = relationship.relationshipType,
+            confidence = relationship.confidence,
+            documentId = relationship.documentId,
+            createdAt = relationship.createdAt,
+            updatedAt = relationship.updatedAt,
+            version = relationship.version,
+        )
+    }
+}
