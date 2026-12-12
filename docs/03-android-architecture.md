@@ -403,3 +403,6 @@ or search extracted fields yet.
   is thrown into a ViewModel.
 - **Base URL per build.** Debug uses `http://10.0.2.2:8080/` for the emulator and the
   debug manifest allows cleartext. Release uses an HTTPS placeholder and keeps
+  cleartext disabled. No production credential is committed.
+- The server contract is in `docs/API.md`. Its build and test results are in
+  `PROJECT_STATUS.md`.

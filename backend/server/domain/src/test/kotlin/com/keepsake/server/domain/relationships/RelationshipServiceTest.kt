@@ -53,3 +53,11 @@ class RelationshipServiceTest {
         override fun findById(ownerId: UUID, id: UUID): DocumentMetadata? =
             if (rows[id] == ownerId) document(id, ownerId) else null
 
+        override fun findByClientId(ownerId: UUID, clientId: String) = null
+        override fun findAll(ownerId: UUID, page: Int, size: Int) = PageResult(emptyList<DocumentMetadata>(), page, size, 0)
+        override fun save(document: DocumentMetadata) = document
+        override fun softDelete(ownerId: UUID, id: UUID, at: Instant) = false
+
+        private fun document(id: UUID, ownerId: UUID) = DocumentMetadata(
+            id, ownerId, null, "Doc", "doc.pdf", "application/pdf", 1,
+            DocumentType.PDF, null, null, ProcessingStatus.READY, emptyList(), Instant.EPOCH, Instant.EPOCH,
