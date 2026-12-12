@@ -93,3 +93,42 @@ class UploadService(
     }
 
     fun session(ownerId: UUID, sessionId: UUID): UploadSessionView = view(requireSession(ownerId, sessionId))
+
+    fun putPart(
+        ownerId: UUID,
+        sessionId: UUID,
+        partNumber: Int,
+        sha256: String,
+        content: InputStream,
+    ): UploadPartView {
+        val session = requireActive(ownerId, sessionId)
+        val sha = DocumentContentPolicy.requireSha256(sha256)
+        if (partNumber !in 1..session.expectedParts) {
+            throw BadRequestException("INVALID_PART", "The part number is not in range")
+        }
+        val expected = expectedPartSize(session, partNumber)
+        val bytes = content.readNBytes(expected.toInt())
+        if (bytes.size.toLong() != expected || content.read() != -1) {
+            throw BadRequestException("PART_SIZE_MISMATCH", "The part size does not match the expected size")
+        }
+        val actual = sha256(bytes)
+        if (actual != sha) throw BadRequestException("PART_CHECKSUM_MISMATCH", "The part checksum does not match")
+        repository.parts(session.id).firstOrNull { it.partNumber == partNumber }?.let { existing ->
+            if (existing.sha256 == sha && existing.plainSize == expected) {
+                return UploadPartView(partNumber, expected, sha, existing.etag, alreadyStored = true)
+            }
+            throw ConflictException("PART_ALREADY_EXISTS", "This part already has different content")
+        }
+        val encrypted = encryption.encryptPart(
+            bytes.inputStream(), StorageEncryption.associatedData(session.id, partNumber),
+        )
+        val etag = try {
+            storage.uploadPart(session.providerUploadId, session.objectKey, partNumber, encrypted.inputStream(), encrypted.size.toLong())
+        } catch (failure: Exception) {
+            throw ServiceUnavailableException("STORAGE_UNAVAILABLE", "Storage is not available")
+        }
+        val part = UploadPart(partNumber, expected, encrypted.size.toLong(), sha, etag, now())
+        repository.savePart(session.id, part)
+        repository.saveSession(session.copy(updatedAt = now()))
+        return UploadPartView(partNumber, expected, sha, etag, alreadyStored = false)
+    }

@@ -108,3 +108,29 @@ class InMemoryStorageRepository(private val maxBytes: Long = 1024) : StorageRepo
     override fun saveDownloadSession(session: DownloadSession) {
         downloads[session.id] = session
     }
+
+    override fun downloadSession(ownerId: UUID, sessionId: UUID) =
+        downloads[sessionId]?.takeIf { it.ownerId == ownerId }
+
+    override fun deleteDownloadSessionsBefore(now: Instant): Int {
+        val expired = downloads.values.filter { it.expiresAt.isBefore(now) }
+        expired.forEach { downloads.remove(it.id) }
+        return expired.size
+    }
+
+    override fun sessionsInState(state: UploadState) = sessions.values.filter { it.state == state }
+
+    fun reservationsHeld(): Long = reserved
+    fun usedBytes(): Long = used
+}
+
+object StorageTestData {
+    fun key(): String = Base64.getEncoder().encodeToString(ByteArray(32) { (it + 7).toByte() })
+}
+
+class MutableClock(private var value: Instant) : () -> Instant {
+    override fun invoke(): Instant = value
+    fun advance(seconds: Long) {
+        value = value.plusSeconds(seconds)
+    }
+}

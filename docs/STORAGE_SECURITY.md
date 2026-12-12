@@ -20,3 +20,16 @@ a production configuration.
   derived from it.
 
 ## 3. Application level encryption at rest
+
+`StorageEncryption` uses AES-256-GCM from the JDK provider. Cryptography is not written by
+hand.
+
+- One configured 256 bit key, supplied as base64 through
+  `keepsake.storage.encryption-key`.
+- A random 96 bit nonce for every part. The nonce is written in the part header, so it is
+  never reused with the same key.
+- A 128 bit authentication tag.
+- Associated data binds a part to its upload session id and part number, so a part cannot
+  be moved to another session or renumbered without a tag failure.
+- The stored object is the sequence of encrypted parts. No plaintext is written to the
+  provider.
