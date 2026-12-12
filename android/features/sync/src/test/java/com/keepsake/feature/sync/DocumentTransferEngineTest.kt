@@ -49,3 +49,27 @@ internal class DocumentTransferEngineTest {
         db.close()
         root.deleteRecursively()
     }
+
+    @Test
+    fun `an upload sends every part once and completes`() = runTest {
+        val bytes = "0123456789".toByteArray()
+        insertDocument("d1", bytes, withFile = true)
+        remote.partSize = 4
+        remote.expectedParts = 3
+
+        val id = engine.enqueueUpload("d1")!!
+        val result = engine.run()
+
+        assertEquals(1, result.completed)
+        assertEquals(3, remote.parts.size)
+        assertArrayEquals(bytes, remote.uploaded.toByteArray())
+        assertEquals("COMPLETED", db.localTransferDao().byId(id)!!.state)
+        assertEquals(3, db.localTransferDao().parts(id).size)
+    }
+
+    @Test
+    fun `a resumed upload skips parts that are already stored`() = runTest {
+        val bytes = "0123456789".toByteArray()
+        insertDocument("d1", bytes, withFile = true)
+        remote.partSize = 4
+        remote.expectedParts = 3

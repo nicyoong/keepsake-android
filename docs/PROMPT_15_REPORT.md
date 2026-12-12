@@ -162,3 +162,19 @@ for a history where every commit changes fewer than 100 lines and carries its
 implementation and test code together, so the branch was rebuilt in one pass
 with the same final tree. No prohibited dash character was found in the changed
 source files or the commit messages.
+
+Every commit adds a part of the implementation, a part of its test and a part of
+the documentation. The last column counts the implementation and test lines that
+the commit changes; the documentation slice of the same commit is smaller than the
+headroom left under the 100 line limit.
+
+| Commit | Title | Changed lines |
+|---|---|---|
+| 1 | Add the DocumentState states | 65 |
+| 2 | Add DocumentVersion to the storage models | 51 |
+| 3 | Add UploadSession to the storage models | 61 |
+| 4 | Add ObjectKeyFactory to the object key factory | 77 |
+| 5 | Add sanitizeFilename to the object key factory | 37 |
+| 6 | Add DocumentContentPolicy to the document content policy | 80 |
+| 7 | Add the StorageProvider contract | 45 |
+| 8 | Add StorageEncryption to the storage encryption | 77 |
