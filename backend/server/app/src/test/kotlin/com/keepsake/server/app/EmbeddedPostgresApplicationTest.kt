@@ -166,3 +166,7 @@ class EmbeddedPostgresApplicationTest {
             """{"sourceType":"DOCUMENT","sourceId":"$documentId","targetType":"ENTITY","targetId":"$entityId","relationshipType":"REFERENCES"}""",
             firstToken,
         )
+        assertEquals(HttpStatus.CREATED, created.statusCode)
+        assertNotNull(json(created.body!!)["id"].asText())
+    }
+}
