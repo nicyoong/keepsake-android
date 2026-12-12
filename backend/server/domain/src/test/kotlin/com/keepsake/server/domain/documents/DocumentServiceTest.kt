@@ -95,3 +95,11 @@ class DocumentServiceTest {
                 fileSize = null,
                 documentType = null,
                 creationDate = null,
+                lastModifiedAt = null,
+                processingStatus = ProcessingStatus.READY,
+                tags = null,
+            ),
+            now.plusSeconds(30),
+        )
+        assertEquals("New lease", updated.title)
+        assertEquals("lease.pdf", updated.originalFilename)

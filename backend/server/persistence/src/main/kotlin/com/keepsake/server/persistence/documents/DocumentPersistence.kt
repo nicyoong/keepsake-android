@@ -43,3 +43,48 @@ class DocumentJpaEntity(
 
 interface DocumentJpaRepository : JpaRepository<DocumentJpaEntity, UUID> {
     fun findByIdAndOwnerId(id: UUID, ownerId: UUID): DocumentJpaEntity?
+
+    fun findByOwnerIdAndClientIdAndDeletedAtIsNull(ownerId: UUID, clientId: String): DocumentJpaEntity?
+
+    fun findAllByOwnerIdAndDeletedAtIsNull(ownerId: UUID, pageable: PageRequest): org.springframework.data.domain.Page<DocumentJpaEntity>
+}
+
+@Component
+class JpaDocumentRepository(private val rows: DocumentJpaRepository) : DocumentRepository {
+
+    override fun findById(ownerId: UUID, id: UUID): DocumentMetadata? =
+        rows.findByIdAndOwnerId(id, ownerId)?.takeIf { it.deletedAt == null }?.toDomain()
+
+    override fun findByClientId(ownerId: UUID, clientId: String): DocumentMetadata? =
+        rows.findByOwnerIdAndClientIdAndDeletedAtIsNull(ownerId, clientId)?.toDomain()
+
+    override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<DocumentMetadata> {
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
+        val result = rows.findAllByOwnerIdAndDeletedAtIsNull(ownerId, pageable)
+        return PageResult(result.content.map { it.toDomain() }, page, size, result.totalElements)
+    }
+
+    override fun save(document: DocumentMetadata): DocumentMetadata = rows.save(document.toEntity()).toDomain()
+
+    override fun softDelete(ownerId: UUID, id: UUID, at: Instant): Boolean {
+        val row = rows.findByIdAndOwnerId(id, ownerId) ?: return false
+        if (row.deletedAt == null) {
+            row.deletedAt = at
+            row.updatedAt = at
+            rows.save(row)
+        }
+        return true
+    }
+}
+
+private fun DocumentJpaEntity.toDomain() = DocumentMetadata(
+    id = id,
+    ownerId = ownerId,
+    clientId = clientId,
+    title = title,
+    originalFilename = originalFilename,
+    mimeType = mimeType,
+    fileSize = fileSize,
+    documentType = DocumentType.valueOf(documentType),
+    creationDate = creationDate,
+    lastModifiedAt = lastModifiedAt,
