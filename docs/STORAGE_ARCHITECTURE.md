@@ -44,3 +44,21 @@ a key unguessable. Keys are validated again at the provider boundary. Filenames 
 sanitized for display only and never become a path.
 
 ## 3. Upload protocol
+
+1. `POST /api/v1/documents/{documentId}/uploads` with expected size, lowercase SHA-256,
+   MIME type, filename and optional device id.
+2. The server checks ownership, the MIME allow list, the filename, the size limits and
+   the part count, then reserves quota under a row lock.
+3. The server generates the object key and starts a multipart upload. The session row
+   stores the provider upload id and expires after the configured lifetime.
+4. The client sends each part with `X-Part-SHA256`. Part size and part number are
+   checked, the checksum is checked while the part is read, and the part is encrypted.
+5. A repeated part with the same checksum returns the stored part. A repeated part with
+   different content is a conflict, so a part is never silently replaced.
+6. `POST /api/v1/uploads/{uploadId}/complete` requires every part, in order, with the
+   expected total size.
+7. The server completes the multipart upload, reads the object back, decrypts each part,
+   checks the GCM tag, recomputes SHA-256 over the plaintext and compares size and
+   checksum. It also checks the leading bytes against the declared type.
+8. Only then does one transaction write the `document_version` row, consume the quota
+   reservation, mark the stored document AVAILABLE and save the completed session.

@@ -22,3 +22,24 @@ object ObjectKeyFactory {
         require(!key.contains("..") && !key.startsWith("/") && !key.contains("//")) {
             "Invalid object key"
         }
+        return key
+    }
+
+    /**
+     * Removes path separators, control characters and leading dots. The extension is not
+     * trusted for type detection; it is kept only for display and download naming.
+     */
+    fun sanitizeFilename(name: String): String {
+        val base = name.substringAfterLast('/').substringAfterLast('\\')
+        val clean = base.filter { !it.isISOControl() && it !in "<>:\"|?*" }
+            .trim()
+            .trimStart('.')
+            .replace(Regex("\\s+"), " ")
+        require(clean.isNotEmpty()) { "Filename must not be blank" }
+        require(clean.length <= 200) { "Filename must be at most 200 characters" }
+        require(clean != "." && clean != "..") { "Invalid filename" }
+        return clean
+    }
+
+    private fun UUID.serverPart(): String = toString()
+}

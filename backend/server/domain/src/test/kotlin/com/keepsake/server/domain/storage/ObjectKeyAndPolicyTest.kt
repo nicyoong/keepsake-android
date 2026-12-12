@@ -31,3 +31,16 @@ class ObjectKeyAndPolicyTest {
             ObjectKeyFactory.validate("/etc/passwd")
         }
     }
+
+    @Test
+    fun filenamesLosePathsAndControlCharacters() {
+        assertEquals("lease.pdf", ObjectKeyFactory.sanitizeFilename("../../lease.pdf"))
+        assertEquals("ab.pdf", ObjectKeyFactory.sanitizeFilename("a\u0000b.pdf"))
+        assertThrows(IllegalArgumentException::class.java) {
+            ObjectKeyFactory.sanitizeFilename("..")
+        }
+    }
+
+    @Test
+    fun declaredTypeAndChecksumAreValidated() {
+        assertEquals("application/pdf", DocumentContentPolicy.requireAcceptable(" APPLICATION/PDF ", "x.pdf"))
