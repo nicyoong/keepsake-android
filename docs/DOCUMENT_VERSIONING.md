@@ -1,0 +1,19 @@
+# Document versioning
+
+A document has metadata and zero or more immutable binary versions. Versioning keeps the
+original bytes when a user replaces a file.
+
+## Model
+
+`document_version` holds:
+
+| Field | Meaning |
+|---|---|
+| `id` | version id, equal to the upload session id |
+| `document_id` | the existing document, reused and never duplicated |
+| `owner_id` | account owner |
+| `version_number` | 1, 2, 3 in creation order, unique per document |
+| `object_key` | server generated storage key, unique |
+| `storage_provider` | provider name |
+| `original_filename`, `mime_type` | display and response metadata |
+| `file_size`, `sha256` | verified plaintext size and checksum |
