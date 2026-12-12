@@ -155,3 +155,26 @@ class DownloadService(
         private val digest: MessageDigest,
         private val startPosition: Long,
         private val range: ByteRange?,
+    ) : OutputStream() {
+        private var position = startPosition
+
+        override fun write(b: Int) {
+            write(byteArrayOf(b.toByte()), 0, 1)
+        }
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            if (range != null && (position > range.end || position + len <= range.start)) {
+                position += len
+                return
+            }
+            val from = if (range != null) maxOf(0, (range.start - position).toInt()) else 0
+            val to = if (range != null) minOf(len, (range.end - position + 1).toInt()) else len
+            if (from < to) {
+                val chunk = b.copyOfRange(off + from, off + to)
+                target.write(chunk)
+                digest.update(chunk)
+            }
+            position += len
+        }
+    }
+}

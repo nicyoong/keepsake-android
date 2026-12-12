@@ -61,3 +61,15 @@ class UploadServiceTest {
     fun aRepeatedPartIsIdempotent() {
         val bytes = pdfBytes(2)
         val session = create(bytes)
+        val part = firstPart(session.session, bytes)
+        service.putPart(owner, session.session.id, 1, part.first, part.second.inputStream())
+        val again = service.putPart(owner, session.session.id, 1, part.first, part.second.inputStream())
+        assertTrue(again.alreadyStored)
+        assertEquals(1, repository.parts(session.session.id).size)
+    }
+
+    @Test
+    fun aPartWithTheWrongChecksumIsRejected() {
+        val bytes = pdfBytes(2)
+        val session = create(bytes)
+        val part = firstPart(session.session, bytes)

@@ -31,3 +31,18 @@ new row.
 The current version is the highest version number for the document. A download without a
 `versionId` uses it. A download with a `versionId` returns that exact version if it
 belongs to the same document and account and is AVAILABLE.
+
+## Replacement
+
+1. The client creates a new upload session for the existing document id.
+2. The session gets the next version number when the key is generated.
+3. Completion verifies the bytes and inserts one new version.
+4. The previous version and object stay untouched.
+5. The change feed carries the new binary availability fields.
+
+Two concurrent sessions can compute the same next number. The unique index
+`(document_id, version_number)` rejects one transaction, so a concurrent replacement
+fails cleanly instead of overwriting history. The affected session can be completed again
+after the failure.
+
+## History
