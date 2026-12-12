@@ -104,3 +104,11 @@ class AuthServiceTest {
         assertThrows(BadRequestException::class.java) { service.register("ada@example.com", "short1", "Ada") }
         assertThrows(BadRequestException::class.java) { service.register("ada@example.com", "onlyletters", "Ada") }
         assertThrows(BadRequestException::class.java) { service.register("not-an-email", "correct horse 42", "Ada") }
+    }
+
+    @Test
+    fun loginUsesOneGenericFailureMessage() {
+        service.register("ada@example.com", "correct horse 42", "Ada")
+        val wrongPassword = assertThrows(UnauthorizedException::class.java) {
+            service.login("ada@example.com", "wrong password 1")
+        }
