@@ -13,3 +13,11 @@ class RemoteMappingTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun authResponseDecodesTheContract() {
+        val decoded = json.decodeFromString<AuthResponseDto>(
+            """{"tokenType":"Bearer","accessToken":"a","refreshToken":"r",
+               "accessTokenExpiresAt":"2026-01-01T10:15:00Z",
+               "refreshTokenExpiresAt":"2026-01-31T10:00:00Z",
+               "user":{"id":"u1","email":"ada@example.com","displayName":"Ada","status":"ACTIVE",
+               "createdAt":"2026-01-01T10:00:00Z","updatedAt":"2026-01-01T10:00:00Z"}}"""
+        )

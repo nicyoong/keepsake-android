@@ -88,3 +88,48 @@
   a code, message, optional field errors, status, timestamp and correlation id.
 - **Dates stay dates.** The event table has a check constraint for the date-only shape
   and the service never converts a civil date to a UTC instant.
+- **Android stays offline first.** `core:network` is provided by Hilt but no feature
+  calls it. Room repositories are unchanged and no sync is triggered.
+
+## Prompt 13 verification
+
+- **Backend build: PASS on JDK 17.** `./gradlew build` builds every module and the
+  boot jar, and runs all tests.
+- **Backend unit tests: PASS.** Domain services, JWT issuing and expiry, Argon2 encoder,
+  password policy, refresh rotation and revocation, rate limiter, DTO validation and
+  all controllers.
+- **Database integration: PASS without Docker.** `EmbeddedPostgresApplicationTest`
+  starts an embedded PostgreSQL server, runs the real Flyway migration, validates the
+  JPA mappings and passes registration, duplicate email, login, refresh rotation,
+  logout, public health, account isolation and cross-account relationship rejection.
+- **Testcontainers test: SKIPPED.** No Docker CLI exists on this host, so
+  `ApplicationContextTest` skips cleanly as designed.
+- **Android network tests: PASS.** 9 tests cover DTO decoding, document and entity
+  mapping, bearer header presence and absence, 200, 401, 500 and unreachable server
+  results.
+- **Android app: PASS.** `:app:assembleDebug` succeeds and `:app:testDebugUnitTest`
+  stays green with the network module linked.
+- **Docker Compose: NOT EXECUTED.** Docker is absent on this host. The compose file
+  parses and defines the database and backend services, and the Dockerfile is present.
+
+## Prompt 13 limitations
+
+1. No synchronization, no upload and no download exist yet. The server stores metadata
+   only and the Android client is not called by any feature.
+2. Entity and event client ids are not mapped to server ids yet; only documents keep a
+   `client_id`.
+3. Access tokens use one HS256 secret with no key rotation, key id or MFA.
+4. Rate limiting is in memory and single node.
+5. Pagination is page and size, not a keyset cursor.
+6. Docker Compose and the container image were not run on this host because Docker is
+   not installed. The database path is proven with embedded PostgreSQL instead.
+7. Swagger UI is permitted by the security chain and only disabled by the production
+   profile.
+
+## Knowledge graph decisions (Prompt 12)
+
+- **The graph is a view, not a store.** Entities, documents and events keep their rows
+  and ids; only relationship and audit tables are new. This keeps the existing entity
+  registry, search index and timeline as the single source of truth.
+- **Endpoint ids carry their kind.** `document:<id>` and `event:<id>` are prefixes from
+  `GraphNodeIds`; an entity id is unchanged. A selection can therefore open a document,
