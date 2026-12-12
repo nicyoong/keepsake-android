@@ -76,3 +76,12 @@ class DocumentControllerTest {
 
     @Test
     fun validationFailureListsTheField() {
+        mvc.perform(
+            post("/api/v1/documents")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":" ","originalFilename":"x.pdf","mimeType":"application/pdf","documentType":"PDF"}""")
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("title"))
+    }
