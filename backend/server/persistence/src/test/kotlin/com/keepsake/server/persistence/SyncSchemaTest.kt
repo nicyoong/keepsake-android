@@ -24,6 +24,13 @@ class SyncSchemaTest {
     }
 
     @Test
+    fun aRelationshipDeleteKeepsTheRowButFreesTheEdge() {
+        val sql = sql("V5__relationship_tombstones.sql")
+        assertTrue(sql.contains("ADD COLUMN deleted_at"))
+        assertTrue(sql.contains("WHERE deleted_at IS NULL"))
+    }
+
+    @Test
     fun existingRowsBecomeTheFirstChangePage() {
         val sql = sql("V4__backfill_change_log.sql")
         listOf("DOCUMENT", "ENTITY", "EVENT", "RELATIONSHIP").forEach {
