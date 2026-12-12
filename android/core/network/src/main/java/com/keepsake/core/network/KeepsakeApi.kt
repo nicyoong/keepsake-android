@@ -43,3 +43,48 @@ interface KeepsakeApi {
 
     @PATCH("api/v1/documents/{id}")
     suspend fun updateDocument(@Path("id") id: String, @Body body: UpdateDocumentRequestDto): DocumentDto
+
+    @DELETE("api/v1/documents/{id}")
+    suspend fun deleteDocument(@Path("id") id: String)
+
+    @GET("api/v1/entities")
+    suspend fun entities(
+        @Query("page") page: Int,
+        @Query("size") size: Int,
+    ): PageDto<EntityDto>
+
+    @POST("api/v1/entities")
+    suspend fun createEntity(@Body body: CreateEntityRequestDto): EntityDto
+
+    @GET("api/v1/entities/{id}")
+    suspend fun entity(@Path("id") id: String): EntityDto
+
+    @DELETE("api/v1/entities/{id}")
+    suspend fun deleteEntity(@Path("id") id: String)
+
+    @GET("api/v1/events")
+    suspend fun events(
+        @Query("page") page: Int,
+        @Query("size") size: Int,
+    ): PageDto<EventDto>
+
+    @POST("api/v1/events")
+    suspend fun createEvent(@Body body: CreateEventRequestDto): EventDto
+
+    @GET("api/v1/events/{id}")
+    suspend fun event(@Path("id") id: String): EventDto
+
+    @DELETE("api/v1/events/{id}")
+    suspend fun deleteEvent(@Path("id") id: String)
+
+    @GET("api/v1/relationships")
+    suspend fun relationships(
+        @Query("page") page: Int,
+        @Query("size") size: Int,
+    ): PageDto<RelationshipDto>
+
+    @POST("api/v1/relationships")
+    suspend fun createRelationship(@Body body: CreateRelationshipRequestDto): RelationshipDto
+
+    @GET("api/v1/relationships/{id}")
+    suspend fun relationship(@Path("id") id: String): RelationshipDto
