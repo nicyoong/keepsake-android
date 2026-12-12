@@ -220,3 +220,43 @@ class JpaStorageRepository(
         parts.findAllBySessionIdOrderByPartNumberAsc(sessionId).map { it.toDomain() }
 
     @Transactional
+    override fun savePart(sessionId: UUID, part: UploadPart): UploadPart {
+        val row = parts.findBySessionIdAndPartNumber(sessionId, part.partNumber)
+            ?: UploadPartJpaEntity(sessionId = sessionId, partNumber = part.partNumber)
+        row.plainSize = part.plainSize
+        row.storedSize = part.storedSize
+        row.sha256 = part.sha256
+        row.etag = part.etag
+        row.createdAt = part.createdAt
+        return parts.save(row).toDomain()
+    }
+
+    @Transactional
+    override fun reserve(ownerId: UUID, sessionId: UUID, bytes: Long, maxBytes: Long, now: Instant) {
+        val quota = lockOrCreateQuota(ownerId, maxBytes, now)
+        val existing = reservations.findById(sessionId).orElse(null)
+        if (existing != null) return
+        if (quota.maxBytes - quota.usedBytes - quota.reservedBytes < bytes) {
+            throw ConflictException("QUOTA_EXCEEDED", "The account storage quota is exhausted")
+        }
+        quota.reservedBytes += bytes
+        quota.updatedAt = now
+        quotas.save(quota)
+        reservations.save(
+            StorageReservationJpaEntity(sessionId, ownerId, bytes, "RESERVED", now, now),
+        )
+    }
+
+    @Transactional
+    override fun consume(ownerId: UUID, sessionId: UUID, bytes: Long, now: Instant) {
+        val reservation = reservations.findById(sessionId).orElse(null) ?: return
+        if (reservation.state != "RESERVED") return
+        val quota = lockOrCreateQuota(ownerId, bytes, now)
+        quota.reservedBytes = (quota.reservedBytes - reservation.bytes).coerceAtLeast(0)
+        quota.usedBytes += reservation.bytes
+        quota.updatedAt = now
+        quotas.save(quota)
+        reservation.state = "CONSUMED"
+        reservation.updatedAt = now
+        reservations.save(reservation)
+    }

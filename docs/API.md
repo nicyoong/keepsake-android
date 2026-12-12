@@ -233,3 +233,14 @@ document or upload id returns 404.
 | GET | `/api/v1/documents/{documentId}/versions` | 200 | list binary versions |
 | POST | `/api/v1/documents/{documentId}/downloads` | 201 | create a short lived download |
 | GET | `/api/v1/downloads/{downloadId}` | 200 or 206 | stream the bytes, one range allowed |
+| GET | `/api/v1/storage/usage` | 200 | quota limit, used, reserved and available |
+
+Create an upload:
+
+    {"expectedSize": 1024, "sha256": "<64 hex>", "mimeType": "application/pdf",
+     "originalFilename": "lease.pdf", "deviceId": "optional"}
+
+The response contains `uploadId`, `partSize`, `expectedParts`, `uploadedBytes`,
+`nextPartNumber`, `expiresAt` and the stored part list. A repeated create with the same
+document, size and checksum returns the active session, so a retry is safe.
+

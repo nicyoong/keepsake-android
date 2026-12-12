@@ -60,3 +60,27 @@ class DownloadServiceTest {
         val output = ByteArrayOutputStream()
         val result = downloads.write(owner, session.id, null, output)
         assertArrayEquals(bytes, output.toByteArray())
+        assertEquals(bytes.size.toLong(), result.bytesWritten)
+        assertEquals(sha256(bytes), result.sha256)
+    }
+
+    @Test
+    fun aRangeReturnsOnlyTheRequestedBytes() {
+        val session = downloads.createSession(owner, documentId, null, null)
+        val output = ByteArrayOutputStream()
+        val result = downloads.write(owner, session.id, "bytes=5-9", output)
+        assertArrayEquals(bytes.copyOfRange(5, 10), output.toByteArray())
+        assertEquals(5L, result.bytesWritten)
+        assertEquals(true, result.partial)
+    }
+
+    @Test
+    fun anotherAccountCannotReadTheDownload() {
+        val session = downloads.createSession(owner, documentId, null, null)
+        assertThrows(NotFoundException::class.java) {
+            downloads.write(UUID.randomUUID(), session.id, null, ByteArrayOutputStream())
+        }
+    }
+
+    @Test
+    fun anExpiredDownloadSessionIsRejected() {
