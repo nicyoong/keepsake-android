@@ -44,3 +44,42 @@ enum class DocumentState {
             if (!from.canTransitionTo(to)) {
                 throw InvalidStateTransitionException(from, to)
             }
+        }
+    }
+}
+
+class InvalidStateTransitionException(val from: DocumentState, val to: DocumentState) :
+    IllegalStateException("Cannot move a document from $from to $to")
+
+/** Server side state of one multipart upload session. */
+enum class UploadState { ACTIVE, VERIFYING, COMPLETED, CANCELLED, EXPIRED, FAILED }
+
+/** One immutable binary version of a document. A new upload never rewrites a row. */
+data class DocumentVersion(
+    val id: UUID,
+    val documentId: UUID,
+    val ownerId: UUID,
+    val versionNumber: Int,
+    val objectKey: String,
+    val storageProvider: String,
+    val originalFilename: String,
+    val mimeType: String,
+    val fileSize: Long,
+    val sha256: String,
+    val encryptionAlgorithm: String,
+    val state: DocumentState,
+    val deviceId: String?,
+    val createdAt: Instant,
+    val deletedAt: Instant? = null,
+) {
+    val isAvailable: Boolean get() = state == DocumentState.AVAILABLE && deletedAt == null
+}
+
+data class UploadPart(
+    val partNumber: Int,
+    val plainSize: Long,
+    val storedSize: Long,
+    val sha256: String,
+    val etag: String,
+    val createdAt: Instant,
+)

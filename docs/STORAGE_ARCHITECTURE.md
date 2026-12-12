@@ -15,3 +15,13 @@ Android app stays offline first: a failed upload never removes the local file.
 | account space | `storage_quota` and `storage_reservation` |
 | temporary read access | `download_session` |
 | change notification | `change_log` through the sync engine |
+
+The domain module `com.keepsake.server.domain.storage` has no vendor types and no Spring
+annotations. The provider contract is:
+
+- create an object
+- initiate, upload one part of, complete and cancel a multipart upload
+- open an object, optionally with an offset and length
+- read object metadata
+- delete an object
+- check whether an object exists

@@ -17,3 +17,15 @@ class StorageModelsTest {
     }
 
     @Test
+    fun aVerificationCannotJumpStraightToAvailable() {
+        assertFalse(DocumentState.UPLOAD_PENDING.canTransitionTo(DocumentState.AVAILABLE))
+        assertFalse(DocumentState.CANCELLED.canTransitionTo(DocumentState.VERIFIED))
+        assertThrows(InvalidStateTransitionException::class.java) {
+            DocumentState.requireTransition(DocumentState.UPLOADING, DocumentState.AVAILABLE)
+        }
+    }
+
+    @Test
+    fun deletionIsTerminal() {
+        assertTrue(DocumentState.DELETION_PENDING.let { state ->
+            DocumentState.values().none { state.canTransitionTo(it) }
