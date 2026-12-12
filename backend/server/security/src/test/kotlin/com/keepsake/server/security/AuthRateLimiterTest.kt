@@ -20,3 +20,11 @@ class AuthRateLimiterTest {
     @Test
     fun attemptsAboveTheLimitAreRefusedUntilTheWindowMoves() {
         val clock = MutableClock(Instant.parse("2026-01-01T10:00:00Z"))
+        val limiter = AuthRateLimiter(maxAttempts = 3, window = Duration.ofMinutes(1), clock = clock)
+        assertTrue(limiter.tryAcquire("ip"))
+        assertTrue(limiter.tryAcquire("ip"))
+        assertTrue(limiter.tryAcquire("ip"))
+        assertFalse(limiter.tryAcquire("ip"))
+        assertTrue(limiter.tryAcquire("other-ip"))
+        clock.now = clock.now.plus(Duration.ofSeconds(61))
+        assertTrue(limiter.tryAcquire("ip"))

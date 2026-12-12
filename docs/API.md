@@ -88,3 +88,48 @@ Token response:
                "createdAt":"2026-01-01T10:00:00Z","updatedAt":"2026-01-01T10:00:00Z"}
     }
 
+Access tokens last 15 minutes by default. Refresh tokens last 30 days and rotate on
+every refresh; the old token is revoked and a replayed token is rejected.
+
+## 4. Documents
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| POST | `/documents` | 201 | create metadata |
+| GET | `/documents?page=&size=` | 200 | list the account documents |
+| GET | `/documents/{id}` | 200 | read one document |
+| PATCH | `/documents/{id}` | 200 | change client supplied fields |
+| DELETE | `/documents/{id}` | 204 | soft delete |
+
+Create body:
+
+    {
+      "title": "Lease",
+      "originalFilename": "lease.pdf",
+      "mimeType": "application/pdf",
+      "fileSize": 1024,
+      "documentType": "PDF",
+      "creationDate": "2026-01-01",
+      "lastModifiedAt": "2026-01-02T09:00:00Z",
+      "tags": ["home"],
+      "clientId": "android-document-id"
+    }
+
+The server manages `processingStatus`, `createdAt`, `updatedAt` and `version`. A client
+may change `title`, `originalFilename`, `mimeType`, `fileSize`, `documentType`,
+`processingStatus`, `tags`, `creationDate` and `lastModifiedAt`. Binary content is not
+uploaded in this milestone.
+
+## 5. Entities
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| POST | `/entities` | 201 | create a normalized entity |
+| GET | `/entities?page=&size=` | 200 | list entities |
+| GET | `/entities/{id}` | 200 | read one entity |
+| PATCH | `/entities/{id}` | 200 | change kind, name, aliases or confidence |
+| DELETE | `/entities/{id}` | 204 | archive the entity |
+
+`kind` uses the Android names: `PERSON`, `ORG`, `DATE`, `AMOUNT`, `LOCATION`, `PRODUCT`,
+`EVENT`, `ASSET`, `FINANCIAL_ACCOUNT`, `CUSTOM`, `GENERIC`. The pair of kind and
+normalized name is unique for the account. The normalized name is derived on the server
