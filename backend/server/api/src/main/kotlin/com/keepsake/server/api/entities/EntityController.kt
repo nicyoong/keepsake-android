@@ -43,3 +43,19 @@ class EntityController(private val entities: EntityService) {
 
     @GetMapping("/{id}")
     fun get(authentication: Authentication, @PathVariable id: UUID): EntityResponse =
+        EntityResponse.from(entities.get(authentication.userId(), id))
+
+    @PatchMapping("/{id}")
+    fun update(
+        authentication: Authentication,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: UpdateEntityRequest,
+    ): EntityResponse =
+        EntityResponse.from(entities.update(authentication.userId(), id, request.toCommand()))
+
+    @DeleteMapping("/{id}")
+    fun delete(authentication: Authentication, @PathVariable id: UUID): ResponseEntity<Void> {
+        entities.archive(authentication.userId(), id)
+        return ResponseEntity.noContent().build()
+    }
+}

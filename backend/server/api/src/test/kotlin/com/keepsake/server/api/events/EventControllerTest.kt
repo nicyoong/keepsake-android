@@ -57,3 +57,11 @@ class EventControllerTest {
     @Test
     fun dateOnlyEventKeepsItsCivilDate() {
         every { events.create(owner, any(), any()) } returns dateOnly
+        mvc.perform(
+            post("/api/v1/events")
+                .principal(principal())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Policy renewal","category":"POLICY_RENEWAL","eventDate":"2026-03-01","allDay":true}""")
+        )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.eventDate").value("2026-03-01"))
