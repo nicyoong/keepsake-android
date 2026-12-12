@@ -36,3 +36,11 @@ class EmbeddedPostgresApplicationTest {
 
         @JvmStatic
         @DynamicPropertySource
+        fun properties(registry: DynamicPropertyRegistry) {
+            registry.add("spring.datasource.url") { postgres.getJdbcUrl("postgres", "postgres") }
+            registry.add("spring.datasource.username") { "postgres" }
+            registry.add("spring.datasource.password") { "postgres" }
+            registry.add("spring.datasource.driver-class-name") { "org.postgresql.Driver" }
+        }
+    }
+
