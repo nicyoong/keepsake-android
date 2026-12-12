@@ -43,3 +43,48 @@ class AuthService(
 
     fun register(email: String, password: String, displayName: String): AuthResult {
         val cleanEmail = requireEmail(email)
+        val normalized = normalizeEmail(cleanEmail)
+        val cleanName = displayName.trim()
+        if (cleanName.length !in 1..120) {
+            throw BadRequestException("VALIDATION_FAILED", "Display name must be 1 to 120 characters")
+        }
+        PasswordPolicy.validate(password)
+        if (users.findByNormalizedEmail(normalized) != null) {
+            throw ConflictException("EMAIL_ALREADY_REGISTERED", "An account with this email already exists")
+        }
+        val now = Instant.now(clock)
+        val user = users.save(
+            User(
+                id = UUID.randomUUID(),
+                email = cleanEmail,
+                normalizedEmail = normalized,
+                passwordHash = passwordEncoder.encode(password),
+                displayName = cleanName,
+                status = AccountStatus.ACTIVE,
+                createdAt = now,
+                updatedAt = now,
+            )
+        )
+        return issue(user, now)
+    }
+
+    fun login(email: String, password: String): AuthResult {
+        val normalized = normalizeEmail(email)
+        val user = users.findByNormalizedEmail(normalized)
+        val matches = user != null && passwordEncoder.matches(password, user.passwordHash)
+        if (user == null || !matches || !user.isActive) {
+            throw UnauthorizedException("AUTH_INVALID_CREDENTIALS", "Email or password is incorrect")
+        }
+        return issue(user, Instant.now(clock))
+    }
+
+    fun refresh(rawToken: String): AuthResult {
+        val now = Instant.now(clock)
+        val stored = refreshTokens.findByHash(hash(rawToken))
+        if (stored == null || !stored.isUsable(now)) {
+            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+        }
+        val user = users.findById(stored.userId)
+        if (user == null || !user.isActive) {
+            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+        }

@@ -10,3 +10,11 @@ import com.keepsake.server.domain.documents.ProcessingStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+class EventServiceTest {
+
+    private val now = Instant.parse("2026-01-01T10:00:00Z")
