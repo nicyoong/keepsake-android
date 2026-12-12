@@ -26,3 +26,11 @@ class AuthInterceptorTest {
     }
 
     @Test
+    fun addsTheBearerTokenWhenOneIsStored() {
+        val store = InMemoryTokenStore()
+        store.update("access-token", "refresh-token")
+        callWith(store).use { response ->
+            assertEquals(200, response.code)
+        }
+        assertEquals("Bearer access-token", server.takeRequest().getHeader("Authorization"))
+    }
