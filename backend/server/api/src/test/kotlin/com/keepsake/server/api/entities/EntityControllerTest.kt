@@ -40,3 +40,11 @@ class EntityControllerTest {
         confidence = 0.9f,
         createdAt = now,
         updatedAt = now,
+    )
+
+    @BeforeEach
+    fun setUp() {
+        mvc = TestMvc.build(EntityController(entities))
+    }
+
+    private fun principal() = UsernamePasswordAuthenticationToken(owner.toString(), null)
