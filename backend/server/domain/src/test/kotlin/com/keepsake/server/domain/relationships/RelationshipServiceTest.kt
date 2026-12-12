@@ -77,3 +77,11 @@ class RelationshipServiceTest {
             id, ownerId, EntityKind.ORG, "Acme", "acme", emptyList(), 1f, Instant.EPOCH, Instant.EPOCH,
         )
     }
+
+    private class FakeEvents(private val rows: Map<UUID, UUID>) : EventRepository {
+        override fun findById(ownerId: UUID, id: UUID): EventRecord? =
+            if (rows[id] == ownerId) event(id, ownerId) else null
+
+        override fun findAll(ownerId: UUID, page: Int, size: Int) = PageResult(emptyList<EventRecord>(), page, size, 0)
+        override fun save(event: EventRecord) = event
+        override fun softDelete(ownerId: UUID, id: UUID, at: Instant) = false
