@@ -80,3 +80,11 @@ class RelationshipControllerTest {
             post("/api/v1/relationships")
                 .principal(principal())
                 .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"sourceType":"DOCUMENT","sourceId":"$documentId","targetType":"ENTITY",
+                       "targetId":"$entityId","relationshipType":"REFERENCES"}"""
+                )
+        )
+            .andExpect(status().isForbidden)
+            .andExpect(jsonPath("$.code").value("RELATIONSHIP_ENDPOINT_NOT_OWNED"))
+    }
