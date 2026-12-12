@@ -28,7 +28,7 @@ class JpaSyncStoreDocumentTest {
     private val relationshipRows = mockk<RelationshipJpaRepository>()
     private val store = JpaSyncStore(
         mockk(), mockk(), mockk(), SyncOutcomeCodec(mapper), mapper, documents,
-        entityRows, eventRows, relationshipRows, mockk(),
+        entityRows, eventRows, relationshipRows,
     )
     private val owner = UUID.randomUUID()
     private val id = UUID.randomUUID()
