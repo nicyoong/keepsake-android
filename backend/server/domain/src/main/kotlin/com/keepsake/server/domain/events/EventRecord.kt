@@ -43,3 +43,4 @@ data class EventRecord(
     val version: Long = 0,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
+}

@@ -26,3 +26,11 @@ class AccountServiceTest {
     private class FakeUsers(var stored: User?) : UserRepository {
         override fun findById(id: UUID): User? = stored?.takeIf { it.id == id }
         override fun findByNormalizedEmail(normalizedEmail: String): User? =
+            stored?.takeIf { it.normalizedEmail == normalizedEmail }
+
+        override fun save(user: User): User {
+            stored = user
+            return user
+        }
+    }
+
