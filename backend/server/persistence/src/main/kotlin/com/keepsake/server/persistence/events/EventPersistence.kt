@@ -43,3 +43,48 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, UUID> {
 }
 
 @Component
+class JpaEventRepository(private val rows: EventJpaRepository) : EventRepository {
+
+    override fun findById(ownerId: UUID, id: UUID): EventRecord? =
+        rows.findByIdAndOwnerId(id, ownerId)?.takeIf { it.deletedAt == null }?.toDomain()
+
+    override fun findAll(ownerId: UUID, page: Int, size: Int): PageResult<EventRecord> {
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
+        val result = rows.findAllByOwnerIdAndDeletedAtIsNull(ownerId, pageable)
+        return PageResult(result.content.map { it.toDomain() }, page, size, result.totalElements)
+    }
+
+    override fun save(event: EventRecord): EventRecord = rows.save(event.toEntity()).toDomain()
+
+    override fun softDelete(ownerId: UUID, id: UUID, at: Instant): Boolean {
+        val row = rows.findByIdAndOwnerId(id, ownerId) ?: return false
+        if (row.deletedAt == null) {
+            row.deletedAt = at
+            row.updatedAt = at
+            rows.save(row)
+        }
+        return true
+    }
+}
+
+private fun EventJpaEntity.toDomain() = EventRecord(
+    id = id,
+    ownerId = ownerId,
+    documentId = documentId,
+    title = title,
+    description = description,
+    category = EventCategory.valueOf(category),
+    eventDate = eventDate,
+    startAt = startAt,
+    endAt = endAt,
+    timezone = timezone,
+    allDay = allDay,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    deletedAt = deletedAt,
+    version = version,
+)
+
+private fun EventRecord.toEntity() = EventJpaEntity(
+    id = id,
+    ownerId = ownerId,
