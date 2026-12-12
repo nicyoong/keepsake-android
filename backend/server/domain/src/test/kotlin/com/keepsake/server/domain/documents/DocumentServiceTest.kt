@@ -87,3 +87,11 @@ class DocumentServiceTest {
         val created = service.create(owner, command(), now)
         val updated = service.update(
             owner,
+            created.id,
+            UpdateDocumentCommand(
+                title = "New lease",
+                originalFilename = null,
+                mimeType = null,
+                fileSize = null,
+                documentType = null,
+                creationDate = null,
