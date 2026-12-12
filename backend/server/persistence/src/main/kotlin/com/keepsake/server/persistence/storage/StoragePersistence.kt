@@ -146,3 +146,36 @@ interface UploadPartJpaRepository : JpaRepository<UploadPartJpaEntity, UUID> {
 interface DownloadSessionJpaRepository : JpaRepository<DownloadSessionJpaEntity, UUID> {
     fun findByIdAndOwnerId(id: UUID, ownerId: UUID): DownloadSessionJpaEntity?
     fun deleteByExpiresAtBefore(moment: Instant): Long
+}
+interface StorageQuotaJpaRepository : JpaRepository<StorageQuotaJpaEntity, UUID> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select q from StorageQuotaJpaEntity q where q.ownerId = :ownerId")
+    fun lockByOwnerId(@Param("ownerId") ownerId: UUID): StorageQuotaJpaEntity?
+}
+interface StorageReservationJpaRepository : JpaRepository<StorageReservationJpaEntity, UUID>
+
+@Component
+class JpaStorageTransactions(manager: PlatformTransactionManager) : StorageTransactions {
+    private val template = TransactionTemplate(manager)
+    override fun <T> run(block: () -> T): T = template.execute { block() }!!
+}
+
+@Component
+class JpaStorageRepository(
+    private val documents: StoredDocumentJpaRepository,
+    private val versions: DocumentVersionJpaRepository,
+    private val uploads: UploadSessionJpaRepository,
+    private val parts: UploadPartJpaRepository,
+    private val downloads: DownloadSessionJpaRepository,
+    private val quotas: StorageQuotaJpaRepository,
+    private val reservations: StorageReservationJpaRepository,
+) : StorageRepository {
+
+    override fun versionById(ownerId: UUID, versionId: UUID) =
+        versions.findByIdAndOwnerId(versionId, ownerId)?.toDomain()
+
+    override fun currentVersion(ownerId: UUID, documentId: UUID) =
+        versions.findTopByOwnerIdAndDocumentIdOrderByVersionNumberDesc(ownerId, documentId)?.toDomain()
+
+    override fun versions(ownerId: UUID, documentId: UUID) =
+        versions.findAllByOwnerIdAndDocumentIdOrderByVersionNumberAsc(ownerId, documentId).map { it.toDomain() }

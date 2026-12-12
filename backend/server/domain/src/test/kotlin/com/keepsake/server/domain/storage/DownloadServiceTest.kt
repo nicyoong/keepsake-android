@@ -24,3 +24,27 @@ class DownloadServiceTest {
     private val policy = StoragePolicy(
         partSize = 16, maxFileSize = 1024, maxParts = 100, maxQuotaBytes = 4096,
     )
+    private lateinit var uploads: UploadService
+    private lateinit var downloads: DownloadService
+    private lateinit var documentId: UUID
+    private lateinit var bytes: ByteArray
+
+    @BeforeEach
+    fun setUp() {
+        val storage = FileSystemStorageProvider(directory)
+        val encryption = StorageEncryption(StorageTestData.key())
+        uploads = UploadService(
+            documents, repository,
+            object : StorageTransactions { override fun <T> run(block: () -> T) = block() },
+            storage, encryption, policy, BinaryVersionPublished { }, clock,
+        )
+        downloads = DownloadService(repository, storage, encryption, policy, clock)
+        documentId = documents.add(owner).id
+        bytes = pdfBytes(6)
+        val session = uploads.createSession(
+            owner, documentId,
+            CreateUploadCommand("device-1", bytes.size.toLong(), sha256(bytes), "application/pdf", "lease.pdf"),
+        )
+        for (number in 1..session.session.expectedParts) {
+            val start = ((number - 1) * policy.partSize).toInt()
+            val end = minOf(bytes.size, start + policy.partSize.toInt())

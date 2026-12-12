@@ -217,3 +217,9 @@ All routes require the bearer access token and are scoped to its account.
 Push outcomes are `ACCEPTED`, `ALREADY_APPLIED`, `CONFLICT`, `VALIDATION_REJECTED`,
 `UNAUTHORIZED` and `RETRYABLE_FAILURE`. The cursor is opaque, HMAC signed and account
 scoped. `docs/SYNC_PROTOCOL.md` has the envelopes, limits and cursor rules.
+
+## 11. Document binaries (Prompt 15)
+
+All routes need the bearer access token and are scoped to its account. A foreign
+document or upload id returns 404.
+

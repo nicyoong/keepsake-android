@@ -142,3 +142,10 @@ PostgreSQL integration test covers idempotent push, conflicts, tombstones and pu
 - `server/api/.../storage` exposes upload, part, complete, cancel, versions, download and
   usage routes. Part bytes are read from the request stream. A part is bounded to the
   configured part size.
+- `server/app/StorageConfig` wires the policy, encryption key, filesystem provider,
+  services and the change feed publisher. `StorageCleanupJob` runs on a schedule.
+- The provider is behind `StorageProvider`, so replacing the filesystem provider with an
+  S3 compatible provider does not change domain code. No S3 provider is implemented in
+  this branch.
+- Binary availability is appended to the change feed as extra payload fields. Document
+  metadata versions are unchanged.
