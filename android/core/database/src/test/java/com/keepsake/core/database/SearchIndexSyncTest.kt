@@ -21,7 +21,11 @@ internal class SearchIndexSyncTest {
     private val writer = SearchIndexWriter(
         db, index, db.documentDao(), db.chunkDao(), db.extractedFieldDao(), db.eventDao(),
     )
-    private val documents = LocalDocumentRepository(db, db.documentDao(), writer)
+    private val documents = LocalDocumentRepository(
+        db, db.documentDao(),
+        SyncChangeRecorder(db.documentDao(), RoomSyncOutboxRepository(db.syncOperationDao())),
+        writer,
+    )
     private val tags = RoomTagRepository(db, db.tagDao(), writer)
     private val reviews = RoomIntelligenceReviewRepository(
         db.documentAnalysisDao(), db.extractedFieldDao(), writer,

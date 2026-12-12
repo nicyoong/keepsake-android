@@ -29,10 +29,26 @@ internal class LocalDocumentRepositoryTest {
             AppDatabase::class.java,
         ).build()
     }
-    private val repository by lazy { LocalDocumentRepository(db, db.documentDao()) }
+    private val repository by lazy {
+        LocalDocumentRepository(
+            db, db.documentDao(),
+            SyncChangeRecorder(db.documentDao(), RoomSyncOutboxRepository(db.syncOperationDao())),
+        )
+    }
 
     @After
     fun tearDown() = db.close()
+
+    @Test
+    fun `a metadata edit is queued with its base version`() = runTest {
+        repository.create(doc("d1").toModelForTest())
+
+        repository.updateMetadata("d1", "Renamed", null, 5_000L)
+
+        val queued = db.syncOperationDao().nextBatch(10).single()
+        assertEquals("d1", queued.entityId)
+        assertEquals("UPSERT", queued.operationType)
+    }
 
     @Test
     fun `stored rows map to domain documents`() = runTest {

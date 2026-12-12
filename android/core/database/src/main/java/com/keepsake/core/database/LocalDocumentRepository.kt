@@ -19,6 +19,7 @@ import javax.inject.Singleton
 class LocalDocumentRepository @Inject constructor(
     private val database: AppDatabase,
     private val documentDao: DocumentDao,
+    private val recorder: SyncChangeRecorder,
     private val index: DocumentIndexer = NoDocumentIndexer,
 ) : DocumentRepository {
 
@@ -31,7 +32,10 @@ class LocalDocumentRepository @Inject constructor(
             type = DocType.TXT,
             createdAt = System.currentTimeMillis(),
         )
-        documentDao.upsert(document.toEntity())
+        database.writeTransaction {
+            documentDao.upsert(document.toEntity())
+            recorder.document(document.id, "UPSERT", document.createdAt)
+        }
         return document
     }
 
@@ -45,7 +49,11 @@ class LocalDocumentRepository @Inject constructor(
         documentDao.activeByContentHash(hash)?.toModel()
 
     override suspend fun create(document: Document): Boolean =
-        documentDao.insertIfAbsent(document.toEntity()) != -1L
+        database.writeTransactionResult {
+            val created = documentDao.insertIfAbsent(document.toEntity()) != -1L
+            if (created) recorder.document(document.id, "UPSERT", document.createdAt)
+            created
+        }
 
     override fun observeActive(): Flow<List<Document>> =
         documentDao.observeActive().map { entities -> entities.map { it.toModel() } }
@@ -82,7 +90,11 @@ class LocalDocumentRepository @Inject constructor(
             .map { it.toModel() }
 
     override suspend fun softDelete(id: String, at: Long): Boolean {
-        val deleted = documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
+        val deleted = database.writeTransactionResult {
+            val changed = documentDao.softDelete(id, at, SyncStatus.PENDING.name) > 0
+            if (changed) recorder.document(id, "DELETE", at)
+            changed
+        }
         if (deleted) index.remove(id)
         return deleted
     }
@@ -92,7 +104,9 @@ class LocalDocumentRepository @Inject constructor(
             0
         } else {
             val deleted = database.transactionDao().runForCount {
-                documentDao.softDeleteMany(ids, at, SyncStatus.PENDING.name)
+                val changed = documentDao.softDeleteMany(ids, at, SyncStatus.PENDING.name)
+                ids.forEach { recorder.document(it, "DELETE", at) }
+                changed
             }
             ids.forEach { index.remove(it) }
             deleted
@@ -104,7 +118,11 @@ class LocalDocumentRepository @Inject constructor(
         summary: String?,
         at: Long,
     ): Boolean {
-        val updated = documentDao.updateMetadata(id, title, summary, at, SyncStatus.PENDING.name) > 0
+        val updated = database.writeTransactionResult {
+            val changed = documentDao.updateMetadata(id, title, summary, at, SyncStatus.PENDING.name) > 0
+            if (changed) recorder.document(id, "UPSERT", at)
+            changed
+        }
         if (updated) index.reindex(id)
         return updated
     }

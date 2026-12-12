@@ -42,8 +42,8 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideDocumentRepository(db: AppDatabase): DocumentRepository =
-        LocalDocumentRepository(db, db.documentDao())
+    fun provideDocumentRepository(db: AppDatabase, recorder: SyncChangeRecorder): DocumentRepository =
+        LocalDocumentRepository(db, db.documentDao(), recorder)
 
     @Provides
     @Singleton
