@@ -101,3 +101,11 @@ class DocumentControllerTest {
         mvc.perform(get("/api/v1/documents/$id").principal(principal()))
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FOUND"))
+    }
+
+    @Test
+    fun updateReturnsTheChangedMetadata() {
+        every { documents.update(owner, id, any(), any()) } returns document.copy(title = "New lease", version = 1)
+        mvc.perform(
+            patch("/api/v1/documents/$id")
+                .principal(principal())
