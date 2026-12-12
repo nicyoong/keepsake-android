@@ -2,11 +2,15 @@ package com.keepsake.server.api.sync
 
 import com.keepsake.server.api.TestMvc
 import com.keepsake.server.domain.sync.SyncBatchResult
+import com.keepsake.server.domain.sync.SyncChange
+import com.keepsake.server.domain.sync.SyncChangeType
 import com.keepsake.server.domain.sync.SyncConflict
 import com.keepsake.server.domain.sync.SyncOutcome
 import com.keepsake.server.domain.sync.SyncOutcomeStatus
+import com.keepsake.server.domain.sync.SyncPullPage
 import com.keepsake.server.domain.sync.SyncResourceType
 import com.keepsake.server.domain.sync.SyncService
+import com.keepsake.server.domain.sync.SyncStatus
 import io.mockk.every
 import io.mockk.mockk
 import java.time.Instant
@@ -16,6 +20,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -72,5 +77,26 @@ class SyncControllerTest {
             .andExpect(jsonPath("$.outcomes[0].status").value("CONFLICT"))
             .andExpect(jsonPath("$.outcomes[0].conflict.serverPayload.title").value("Server"))
             .andExpect(jsonPath("$.outcomes[0].conflict.clientPayload.title").value("Client"))
+    }
+
+    @Test
+    fun `a pull returns the page and its next cursor`() {
+        val change = SyncChange(
+            1L, SyncResourceType.DOCUMENT, id, 1L, SyncChangeType.CREATED,
+            owner, Instant.EPOCH, false, mapOf("title" to "Lease"),
+        )
+        every { sync.pull(owner, "", 50) } returns SyncPullPage(listOf(change), "next", false, 1L)
+        mvc.perform(get("/api/v1/sync/pull").principal(principal))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.changes[0].sequence").value(1))
+            .andExpect(jsonPath("$.nextCursor").value("next"))
+    }
+
+    @Test
+    fun `status reports the latest server sequence`() {
+        every { sync.status(owner) } returns SyncStatus(12L, Instant.EPOCH, null)
+        mvc.perform(get("/api/v1/sync/status").principal(principal))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.latestSequence").value(12))
     }
 }
