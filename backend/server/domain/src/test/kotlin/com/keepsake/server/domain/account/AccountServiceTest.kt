@@ -18,3 +18,11 @@ class AccountServiceTest {
         normalizedEmail = "ada@example.com",
         passwordHash = "hash",
         displayName = "Ada",
+        status = AccountStatus.ACTIVE,
+        createdAt = now,
+        updatedAt = now,
+    )
+
+    private class FakeUsers(var stored: User?) : UserRepository {
+        override fun findById(id: UUID): User? = stored?.takeIf { it.id == id }
+        override fun findByNormalizedEmail(normalizedEmail: String): User? =
