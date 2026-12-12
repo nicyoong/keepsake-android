@@ -71,3 +71,11 @@ class AuthServiceTest {
         }
     }
 
+    private val clock = MutableClock(Instant.parse("2026-01-01T10:00:00Z"))
+    private val users = FakeUsers()
+    private val refreshTokens = FakeRefreshTokens()
+    private val encoder = BCryptPasswordEncoder(4)
+    private val properties = SecurityProperties(
+        jwtSecret = "test-secret-that-is-long-enough-for-hs256",
+        refreshTokenTtl = Duration.ofDays(30),
+    )
