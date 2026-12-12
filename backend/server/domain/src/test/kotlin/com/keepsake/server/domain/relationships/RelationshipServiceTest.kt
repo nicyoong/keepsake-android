@@ -166,3 +166,10 @@ class RelationshipServiceTest {
     }
 
     @Test
+    fun anotherOwnerCannotReadOrDeleteTheRelationship() {
+        val svc = service()
+        val relationship = svc.create(owner, command(), now)
+        assertThrows(NotFoundException::class.java) { svc.get(stranger, relationship.id) }
+        assertThrows(NotFoundException::class.java) { svc.delete(stranger, relationship.id) }
+    }
+}

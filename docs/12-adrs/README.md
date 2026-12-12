@@ -1,0 +1,45 @@
+# Keepsake — Architecture Decision Records (ADRs)
+
+Each ADR is self-contained: **Decision → Context → Consequences → Status**. Supersede by
+writing a new ADR that cites the old one; never silently rewrite. ADRs are the rationale
+trail for every explicit choice in the blueprint.
+
+## Index
+
+| ADR | Title | Status | Cited by |
+|---|---|---|---|
+| 001 | Greenfield conventions as source of truth | Accepted | `00`, `03`, `04` |
+| 002 | Modular monolith over microservices | Accepted | `04` |
+| 003 | Local-first, optional encrypted sync | Accepted | `03`, `08` |
+| 004 | Spring Data JDBC + JPA split | Accepted | `04`, `05` |
+| 005 | Room + FTS5 for on-device search | Accepted | `03`, `05` |
+| 006 | On-device small model + optional server vectors | Accepted | `03`, `07`, `08`, `11` (M15) |
+| 007 | Evidence-only answers (hard grounding) | Accepted | `01`, `07`, `09` |
+| 008 | Op-based E2E sync with vector clocks | Accepted | `08`, `11`, `12` |
+| 009 | RFC 7807 + path-versioned REST | Accepted | `06` |
+| 010 | Single-developer, no premature abstraction | Accepted | `03`, `04`, `11` |
+| 011 | Compose design system in `:core:ui` | Accepted | `03`, `PROJECT_STATUS` |
+| 012 | Server tokens and account isolation | Accepted | `SECURITY`, `API`, `04` |
+| 013 | The server stores metadata, the device owns content | Accepted | `BACKEND_ARCHITECTURE`, `08` |
+
+---
+
+## ADR-001 — Greenfield conventions as source of truth
+
+**Decision.** Because the repo had no conventions (only `.gitattributes`), this blueprint
+(`00`–`12`) **is** the source of truth for packages, module layout, naming, and
+versioning. Later milestones must not introduce parallel conventions.
+
+**Context.** Greenfield; one advanced developer; no existing style to follow.
+
+**Consequences.** Single reference; easy to enforce in CI (ktlint/detekt). Risk: docs drift
+from code → mitigated by M19 doc-sync gate.
+
+**Status.** Accepted.
+
+---
+
+## ADR-002 — Modular monolith over microservices
+
+**Decision.** The server is a **modular monolith** (`:server:*` modules) in one
+deployable; no service mesh / separate processes in v1.
