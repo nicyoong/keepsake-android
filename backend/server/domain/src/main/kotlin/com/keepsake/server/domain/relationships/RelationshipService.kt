@@ -43,3 +43,48 @@ class RelationshipService(
             throw ConflictException("RELATIONSHIP_EXISTS", "A relationship already exists")
         }
         val relationship = RelationshipRecord(
+            id = UUID.randomUUID(),
+            ownerId = ownerId,
+            sourceType = command.sourceType,
+            sourceId = command.sourceId,
+            targetType = command.targetType,
+            targetId = command.targetId,
+            relationshipType = command.relationshipType,
+            confidence = confidence,
+            documentId = documentId,
+            createdAt = now,
+            updatedAt = now,
+        )
+        return relationships.save(relationship)
+    }
+
+    fun get(ownerId: UUID, id: UUID): RelationshipRecord =
+        relationships.findById(ownerId, id)
+            ?: throw NotFoundException("RELATIONSHIP_NOT_FOUND", "Relationship not found")
+
+    fun list(ownerId: UUID, page: Int, size: Int): PageResult<RelationshipRecord> {
+        if (page < 0) throw BadRequestException("VALIDATION_FAILED", "Page must not be negative")
+        if (size !in 1..100) throw BadRequestException("VALIDATION_FAILED", "Size must be between 1 and 100")
+        return relationships.findAll(ownerId, page, size)
+    }
+
+    fun delete(ownerId: UUID, id: UUID): Boolean {
+        get(ownerId, id)
+        return relationships.delete(ownerId, id)
+    }
+
+    /**
+     * Both endpoints must belong to the caller. A missing endpoint and another user's
+     * endpoint get the same answer, so the response does not disclose foreign ids.
+     */
+    private fun requireOwned(ownerId: UUID, type: NodeType, id: UUID) {
+        val owned = when (type) {
+            NodeType.DOCUMENT -> documents.findById(ownerId, id) != null
+            NodeType.ENTITY -> entities.findById(ownerId, id) != null
+            NodeType.EVENT -> events.findById(ownerId, id) != null
+        }
+        if (!owned) {
+            throw ForbiddenException(
+                "RELATIONSHIP_ENDPOINT_NOT_OWNED",
+                "Both relationship endpoints must be records you own",
+            )
