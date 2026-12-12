@@ -18,3 +18,11 @@ import org.junit.jupiter.api.Test
 class EventServiceTest {
 
     private val now = Instant.parse("2026-01-01T10:00:00Z")
+    private val owner = UUID.randomUUID()
+    private val documentId = UUID.randomUUID()
+
+    private class FakeEvents : EventRepository {
+        val rows = linkedMapOf<UUID, EventRecord>()
+        override fun findById(ownerId: UUID, id: UUID): EventRecord? =
+            rows[id]?.takeIf { it.ownerId == ownerId && it.deletedAt == null }
+

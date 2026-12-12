@@ -88,3 +88,48 @@ class AuthService(
         if (user == null || !user.isActive) {
             throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
         }
+        val result = issue(user, now)
+        val replacement = refreshTokens.findByHash(hash(result.refreshToken))
+        if (replacement != null) {
+            refreshTokens.revoke(stored.id, now, replacement.id)
+        }
+        return result
+    }
+
+    fun logout(rawToken: String) {
+        val now = Instant.now(clock)
+        refreshTokens.findByHash(hash(rawToken))?.let {
+            if (it.revokedAt == null) refreshTokens.revoke(it.id, now, null)
+        }
+    }
+
+    private fun issue(user: User, now: Instant): AuthResult {
+        val access = tokenIssuer.issue(user, now)
+        val rawRefresh = newRefreshToken()
+        val expiresAt = now.plus(properties.refreshTokenTtl)
+        refreshTokens.save(
+            RefreshToken(
+                id = UUID.randomUUID(),
+                userId = user.id,
+                tokenHash = hash(rawRefresh),
+                expiresAt = expiresAt,
+                createdAt = now,
+            )
+        )
+        return AuthResult(
+            accessToken = access.value,
+            refreshToken = rawRefresh,
+            accessTokenExpiresAt = access.expiresAt,
+            refreshTokenExpiresAt = expiresAt,
+            user = user,
+        )
+    }
+
+    private fun newRefreshToken(): String {
+        val bytes = ByteArray(32)
+        random.nextBytes(bytes)
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    }
+
+    private fun requireEmail(email: String): String {
+        val clean = email.trim()
