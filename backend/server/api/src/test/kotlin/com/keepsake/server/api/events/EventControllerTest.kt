@@ -49,3 +49,11 @@ class EventControllerTest {
 
     @BeforeEach
     fun setUp() {
+        mvc = TestMvc.build(EventController(events))
+    }
+
+    private fun principal() = UsernamePasswordAuthenticationToken(owner.toString(), null)
+
+    @Test
+    fun dateOnlyEventKeepsItsCivilDate() {
+        every { events.create(owner, any(), any()) } returns dateOnly
