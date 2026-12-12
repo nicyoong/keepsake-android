@@ -44,3 +44,11 @@ class JwtTokenIssuerTest {
         assertEquals("ada@example.com", decoded.getClaimAsString("email"))
         assertEquals(now.plus(Duration.ofMinutes(15)), decoded.expiresAt)
         assertEquals("keepsake-server", decoded.getClaimAsString("iss"))
+    }
+
+    @Test
+    fun expiredTokenIsRejectedByTheDecoder() {
+        val properties = SecurityProperties(jwtSecret = secret, accessTokenTtl = Duration.ofMinutes(5))
+        val issuedAt = now.minus(Duration.ofHours(1))
+        val token = JwtTokenIssuer(encoder, properties, clock).issue(user, issuedAt)
+        assertThrows(JwtValidationException::class.java) { decoder.decode(token.value) }
