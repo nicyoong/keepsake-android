@@ -115,3 +115,6 @@ class AuthControllerTest {
                 .content("{not json")
         )
             .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
+    }
+}

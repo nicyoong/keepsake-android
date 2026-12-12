@@ -1,0 +1,45 @@
+package com.keepsake.core.network
+
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/**
+ * The server contract. No feature calls it in this milestone; it exists so a later sync
+ * implementation can use a typed client without changing the UI layer.
+ */
+interface KeepsakeApi {
+
+    @POST("api/v1/auth/register")
+    suspend fun register(@Body body: RegisterRequestDto): AuthResponseDto
+
+    @POST("api/v1/auth/login")
+    suspend fun login(@Body body: LoginRequestDto): AuthResponseDto
+
+    @POST("api/v1/auth/refresh")
+    suspend fun refresh(@Body body: RefreshRequestDto): AuthResponseDto
+
+    @POST("api/v1/auth/logout")
+    suspend fun logout(@Body body: LogoutRequestDto)
+
+    @GET("api/v1/account")
+    suspend fun account(): AccountDto
+
+    @GET("api/v1/documents")
+    suspend fun documents(
+        @Query("page") page: Int,
+        @Query("size") size: Int,
+    ): PageDto<DocumentDto>
+
+    @POST("api/v1/documents")
+    suspend fun createDocument(@Body body: CreateDocumentRequestDto): DocumentDto
+
+    @GET("api/v1/documents/{id}")
+    suspend fun document(@Path("id") id: String): DocumentDto
+
+    @PATCH("api/v1/documents/{id}")
+    suspend fun updateDocument(@Path("id") id: String, @Body body: UpdateDocumentRequestDto): DocumentDto
