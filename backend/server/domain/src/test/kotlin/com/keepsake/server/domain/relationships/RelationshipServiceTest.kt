@@ -142,3 +142,11 @@ class RelationshipServiceTest {
                 CreateRelationshipCommand(
                     NodeType.DOCUMENT, documentId, NodeType.EVENT, UUID.randomUUID(),
                     RelationshipType.REFERENCES, 1f, null,
+                ),
+                now,
+            )
+        }
+    }
+
+    @Test
+    fun selfLinkAndBadConfidenceAreRejected() {
