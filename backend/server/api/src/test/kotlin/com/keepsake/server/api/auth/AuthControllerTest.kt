@@ -91,3 +91,11 @@ class AuthControllerTest {
             post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"email":"ada@example.com","password":"wrong password"}""")
+        )
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.code").value("AUTH_INVALID_CREDENTIALS"))
+    }
+
+    @Test
+    fun logoutRevokesTheTokenAndReturnsNoContent() {
+        every { auth.logout(any()) } returns Unit
