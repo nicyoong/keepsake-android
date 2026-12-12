@@ -75,3 +75,43 @@ class DownloadService(
         } else {
             repository.versionById(ownerId, versionId)?.takeIf { it.documentId == documentId }
         } ?: throw NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
+        if (!version.isAvailable) {
+            throw ConflictException("DOCUMENT_NOT_AVAILABLE", "The document binary is not available")
+        }
+        val session = DownloadSession(
+            id = UUID.randomUUID(), documentId = documentId, ownerId = ownerId,
+            versionId = version.id, deviceId = deviceId, createdAt = now(),
+            expiresAt = now().plus(policy.downloadSessionTtl),
+        )
+        repository.saveDownloadSession(session)
+        return session
+    }
+
+    /** Resolves everything a response needs before the first byte is written. */
+    fun plan(ownerId: UUID, sessionId: UUID, rangeHeader: String?): DownloadPlan {
+        val session = repository.downloadSession(ownerId, sessionId)
+            ?: throw NotFoundException("DOWNLOAD_NOT_FOUND", "Download not found")
+        if (now().isAfter(session.expiresAt)) {
+            throw ConflictException("DOWNLOAD_EXPIRED", "The download has expired")
+        }
+        val version = repository.versionById(ownerId, session.versionId)
+            ?: throw NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
+        if (!version.isAvailable) {
+            throw ConflictException("DOCUMENT_NOT_AVAILABLE", "The document binary is not available")
+        }
+        val range = ByteRange.parse(rangeHeader, version.fileSize)
+        return DownloadPlan(session, version, range)
+    }
+
+    fun stream(plan: DownloadPlan, out: OutputStream): DownloadResult {
+        val version = plan.version
+        val range = plan.range
+        val parts = repository.parts(version.id).sortedBy { it.partNumber }
+        if (parts.isEmpty()) throw NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
+        val digest = MessageDigest.getInstance("SHA-256")
+        var position = 0L
+        storage.open(version.objectKey).use { stream ->
+            for (part in parts) {
+                if (range != null && position + part.plainSize <= range.start) {
+                    stream.skipNBytes(part.storedSize)
+                    position += part.plainSize

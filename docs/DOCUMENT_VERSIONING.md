@@ -17,3 +17,7 @@ original bytes when a user replaces a file.
 | `storage_provider` | provider name |
 | `original_filename`, `mime_type` | display and response metadata |
 | `file_size`, `sha256` | verified plaintext size and checksum |
+| `encryption_algorithm` | `AES-256-GCM` |
+| `state` | document state, AVAILABLE when verified |
+| `device_id` | device that started the upload, when supplied |
+| `created_at`, `deleted_at` | time and optional retention tombstone |

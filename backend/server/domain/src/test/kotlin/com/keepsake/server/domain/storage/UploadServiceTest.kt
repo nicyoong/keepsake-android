@@ -25,3 +25,15 @@ class UploadServiceTest {
     private val published = mutableListOf<DocumentVersion>()
     private lateinit var storage: FileSystemStorageProvider
     private lateinit var service: UploadService
+    private lateinit var documentId: UUID
+
+    private val policy = StoragePolicy(
+        partSize = 16, maxFileSize = 100_000, maxParts = 1000, maxQuotaBytes = 4096,
+    )
+
+    @BeforeEach
+    fun setUp() {
+        storage = FileSystemStorageProvider(directory)
+        service = UploadService(
+            documents, repository, object : StorageTransactions { override fun <T> run(block: () -> T) = block() },
+            storage, StorageEncryption(StorageTestData.key()), policy,
