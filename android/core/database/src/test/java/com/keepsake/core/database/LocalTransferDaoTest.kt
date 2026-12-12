@@ -47,3 +47,16 @@ internal class LocalTransferDaoTest {
         assertEquals(listOf(1, 2), transfers.parts("t1").map { it.partNumber })
         assertEquals(8L, transfers.parts("t1").sumOf { it.size })
     }
+
+    @Test
+    fun `a completed transfer leaves the active count`() = runTest {
+        transfers.upsert(transfer("t1", "d1", "DOWNLOAD", "PENDING", 1_000L))
+        transfers.updateState("t1", "COMPLETED", null, 2_000L)
+
+        assertEquals(0, transfers.observeActiveCount().first())
+        assertEquals("COMPLETED", transfers.byId("t1")!!.state)
+    }
+
+    @Test
+    fun `a failed attempt records its category and attempt count`() = runTest {
+        transfers.upsert(transfer("t1", "d1", "UPLOAD", "PENDING", 1_000L))

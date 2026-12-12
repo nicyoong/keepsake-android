@@ -109,3 +109,12 @@ their reservation. Quota is based on the server checked size, not a client claim
 size and SHA-256 before the first part and again after completion, sends only missing
 parts, and records each part. A changed source fails with `SOURCE_CHANGED` and is not
 reported as uploaded.
+
+Downloads create a fresh short lived ticket per run, resume with `Range` from the current
+temporary file length, verify the final size and SHA-256, then rename the temporary file
+into `keepsake/downloads/{documentId}/v1.bin` and update the document row. A failed
+verification deletes the temporary file and never writes the final path.
+
+`TransferWorker` uses a connected network constraint and exponential backoff.
+`TransferScheduler` keeps one unique one time job and one unique periodic job. The
+application registers the periodic job at startup.

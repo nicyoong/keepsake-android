@@ -71,3 +71,44 @@ interface LocalTransferDao {
             "WHERE state IN ('PENDING','UPLOADING','DOWNLOADING','VERIFYING')",
     )
     fun observeActiveCount(): Flow<Int>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(transfer: LocalTransferEntity)
+
+    @Query("DELETE FROM local_transfers WHERE id = :id")
+    suspend fun remove(id: String)
+
+    @Query(
+        "UPDATE local_transfers SET state = :state, lastError = :error, updatedAt = :at, " +
+            "attemptCount = attemptCount + :attempts WHERE id = :id",
+    )
+    suspend fun updateState(id: String, state: String, error: String?, at: Long, attempts: Int = 0)
+
+    @Query(
+        "UPDATE local_transfers SET sessionId = :sessionId, partSize = :partSize, " +
+            "expectedParts = :parts, updatedAt = :at WHERE id = :id",
+    )
+    suspend fun attachSession(id: String, sessionId: String, partSize: Long, parts: Int, at: Long)
+
+    @Query(
+        "UPDATE local_transfers SET expectedSize = :size, sha256 = :sha, mimeType = :mime, " +
+            "filename = :filename, versionNumber = :version, updatedAt = :at WHERE id = :id",
+    )
+    suspend fun describeDownload(
+        id: String,
+        size: Long,
+        sha: String,
+        mime: String,
+        filename: String,
+        version: Int?,
+        at: Long,
+    )
+
+    @Query("UPDATE local_transfers SET bytesTransferred = :bytes, updatedAt = :at WHERE id = :id")
+    suspend fun progress(id: String, bytes: Long, at: Long)
+
+    @Query("SELECT * FROM transfer_parts WHERE transferId = :transferId ORDER BY partNumber")
+    suspend fun parts(transferId: String): List<TransferPartEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPart(part: TransferPartEntity)
