@@ -71,3 +71,11 @@ class ApiCallerTest {
 
     @Test
     fun unreadableErrorBodyStillProducesAStableCode() = runTest {
+        server.enqueue(MockResponse().setResponseCode(500).setBody("<html>broken</html>"))
+        val result = caller.call { api().ok() }
+        assertTrue(result is ApiResult.HttpError)
+        assertEquals("HTTP_500", (result as ApiResult.HttpError).code)
+    }
+
+    @Test
+    fun anUnreachableServerBecomesAConnectionError() = runTest {
