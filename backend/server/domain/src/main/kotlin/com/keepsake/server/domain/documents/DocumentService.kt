@@ -43,3 +43,48 @@ class DocumentService(private val documents: DocumentRepository) {
         }
         val clientId = command.clientId?.trim()?.takeIf { it.isNotEmpty() }
         if (clientId != null && documents.findByClientId(ownerId, clientId) != null) {
+            throw com.keepsake.server.common.ConflictException(
+                "DOCUMENT_CLIENT_ID_CONFLICT",
+                "A document with this client id already exists",
+            )
+        }
+        val document = DocumentMetadata(
+            id = UUID.randomUUID(),
+            ownerId = ownerId,
+            clientId = clientId,
+            title = title,
+            originalFilename = filename,
+            mimeType = mime,
+            fileSize = command.fileSize,
+            documentType = command.documentType,
+            creationDate = command.creationDate,
+            lastModifiedAt = command.lastModifiedAt,
+            processingStatus = ProcessingStatus.QUEUED,
+            tags = normalizeTags(command.tags),
+            createdAt = now,
+            updatedAt = now,
+        )
+        return documents.save(document)
+    }
+
+    fun get(ownerId: UUID, id: UUID): DocumentMetadata =
+        documents.findById(ownerId, id)
+            ?: throw NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
+
+    fun list(ownerId: UUID, page: Int, size: Int): com.keepsake.server.common.PageResult<DocumentMetadata> {
+        if (page < 0) throw BadRequestException("VALIDATION_FAILED", "Page must not be negative")
+        if (size !in 1..100) throw BadRequestException("VALIDATION_FAILED", "Size must be between 1 and 100")
+        return documents.findAll(ownerId, page, size)
+    }
+
+    fun update(
+        ownerId: UUID,
+        id: UUID,
+        command: UpdateDocumentCommand,
+        now: Instant = Instant.now(),
+    ): DocumentMetadata {
+        val current = get(ownerId, id)
+        val updated = current.copy(
+            title = command.title?.let { requireText(it, "title", 300) } ?: current.title,
+            originalFilename = command.originalFilename
+                ?.let { requireText(it, "originalFilename", 255) } ?: current.originalFilename,

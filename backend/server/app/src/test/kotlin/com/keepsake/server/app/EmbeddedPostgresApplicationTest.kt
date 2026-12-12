@@ -133,3 +133,11 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(HttpStatus.NO_CONTENT, post("/api/v1/auth/logout", """{"refreshToken":"$newRefresh"}""").statusCode)
     }
 
+    @Test
+    fun crossAccountRelationshipIsRejected() {
+        val first = register("owner@example.com")
+        val second = register("stranger@example.com")
+        val firstToken = first["accessToken"].asText()
+        val secondToken = second["accessToken"].asText()
+
+        val document = post(
