@@ -96,3 +96,11 @@ class RelationshipControllerTest {
                 .principal(principal())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"sourceType":"DOCUMENT","relationshipType":"REFERENCES"}""")
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun anotherAccountsRelationshipIsNotFound() {
+        every { relationships.get(owner, id) } throws
+            NotFoundException("RELATIONSHIP_NOT_FOUND", "Relationship not found")
+        mvc.perform(get("/api/v1/relationships/$id").principal(principal()))
