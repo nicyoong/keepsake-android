@@ -117,3 +117,11 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun loginRefreshAndLogoutRotateTheRefreshToken() {
+        register("refresh@example.com")
+        val login = post(
+            "/api/v1/auth/login",
+            """{"email":"refresh@example.com","password":"correct horse 42"}""",
+        )
+        assertEquals(HttpStatus.OK, login.statusCode)
+        val refresh = json(login.body!!)["refreshToken"].asText()
