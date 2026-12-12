@@ -109,3 +109,11 @@ class EmbeddedPostgresApplicationTest {
             firstToken,
         )
         assertEquals(HttpStatus.CREATED, created.statusCode)
+        val documentId = json(created.body!!)["id"].asText()
+
+        assertEquals(HttpStatus.OK, get("/api/v1/documents/$documentId", firstToken).statusCode)
+        assertEquals(HttpStatus.NOT_FOUND, get("/api/v1/documents/$documentId", secondToken).statusCode)
+        assertEquals(HttpStatus.UNAUTHORIZED, get("/api/v1/documents").statusCode)
+    }
+
+    @Test
