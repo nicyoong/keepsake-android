@@ -131,3 +131,11 @@ class EventServiceTest {
             )
         }
     }
+
+    @Test
+    fun endBeforeStartAndInvalidZoneAreRejected() {
+        val start = Instant.parse("2026-03-01T09:00:00Z")
+        assertThrows(BadRequestException::class.java) {
+            service().create(
+                owner,
+                CreateEventCommand("Bad", null, EventCategory.CUSTOM, null, start, start.minusSeconds(1), "UTC", false, null),
