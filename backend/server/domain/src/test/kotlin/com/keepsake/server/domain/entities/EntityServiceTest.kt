@@ -79,3 +79,11 @@ class EntityServiceTest {
         val stranger = UUID.randomUUID()
         assertThrows(NotFoundException::class.java) { service.get(stranger, created.id) }
         assertThrows(NotFoundException::class.java) {
+            service.update(stranger, created.id, UpdateEntityCommand(null, "Other", null, null), now)
+        }
+    }
+
+    @Test
+    fun updateToAnExistingNameConflicts() {
+        val service = EntityService(FakeEntities())
+        service.create(owner, command("Acme"), now)
