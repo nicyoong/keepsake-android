@@ -87,3 +87,8 @@ class ApiCallerTest {
             .build()
             .create(TestApi::class.java)
         server.shutdown()
+        val result = caller.call { api.ok() }
+        assertTrue(result is ApiResult.ConnectionError)
+        assertEquals("offline", (result as ApiResult.ConnectionError).reason)
+    }
+}
