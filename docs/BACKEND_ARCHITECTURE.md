@@ -43,3 +43,48 @@ entities never leave the persistence module.
 2. `AuthRateLimitFilter` limits register, login and refresh per client.
 3. The Spring Security resource server validates the bearer JWT.
 4. The controller validates the DTO with Jakarta Validation, takes the account id from
+   the token subject and calls a service.
+5. The service checks ownership and applies the business rules.
+6. The controller maps the domain record to a response DTO.
+7. `ApiExceptionHandler` turns a domain failure into the shared error body. An unknown
+   failure becomes a generic 500 with the correlation id; no stack trace is returned.
+
+## 4. Android to backend mapping
+
+The two models describe the same records with different physical types. The server
+uses UUID primary keys because the API requires them. Android records keep their string
+ids. The mapping is explicit:
+
+| Android field | Server field | Rule |
+|---|---|---|
+| `Document.id` (string) | `documents.client_id` (optional) | the device id is kept when the metadata was created on a device |
+| server document id | `documents.id` (UUID) | assigned by the server |
+| `Document.title` | `documents.title` | same |
+| `Document.name` | `documents.original_filename` | original file name, no path |
+| `Document.mimeType` | `documents.mime_type` | same |
+| `Document.fileSize` | `documents.file_size` | bytes |
+| `Document.type` (`DocType`) | `documents.document_type` | names match: PDF, DOCX, XLSX, PPTX, TXT, MD, CSV, IMG |
+| `Document.state` (`IngestState`) | `documents.processing_status` | names match |
+| `Document.createdAt` (epoch ms) | `documents.created_at` (`timestamptz`) | UTC instant |
+| tags | `documents.tags` (`jsonb` array) | user tags |
+| `EntityRecord.kind` (`EntityKind`) | `entities.kind` | names match |
+| `EntityRecord.canonicalName` | `entities.canonical_name` | same |
+| `EntityRecord.aliases` | `entities.aliases` (`jsonb` array) | same |
+| `EntityRecord.confidence` | `entities.confidence` | 0 to 1 |
+| `EventEntity.eventDate` (`LocalDate`) | `events.event_date` (`date`) | date only stays a date |
+| `EventEntity.startAt` (epoch ms) | `events.start_at` (`timestamptz`) | only for a timed event |
+| `EventEntity.allDay` | `events.all_day` | the two shapes are exclusive |
+| `EventEntity.category` | `events.category` | names match `EventCategory` |
+| `GraphRelationshipType` | `relationships.relationship_type` | names match |
+| entity node type (`PERSON`, `ORG`, ...) | `relationships.*_type = ENTITY` | the entity row keeps the kind |
+| `document:<id>` node id | type `DOCUMENT` plus the document UUID | the prefix is not stored |
+| `event:<id>` node id | type `EVENT` plus the event UUID | the prefix is not stored |
+
+Entity and event client ids are not stored yet. A later sync milestone needs a
+device-id mapping for those records; the document path already has `client_id`.
+
+## 5. Configuration
+
+`application.yml` has three profiles:
+
+| Profile | Use |
