@@ -103,3 +103,11 @@ class DocumentServiceTest {
         )
         assertEquals("New lease", updated.title)
         assertEquals("lease.pdf", updated.originalFilename)
+        assertEquals(ProcessingStatus.READY, updated.processingStatus)
+        assertEquals(created.version + 1, updated.version)
+    }
+
+    @Test
+    fun softDeleteHidesTheDocumentFromReadsAndList() {
+        val service = DocumentService(FakeDocuments())
+        val created = service.create(owner, command(), now)
