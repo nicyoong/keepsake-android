@@ -361,4 +361,21 @@ internal class GraphViewModelTest {
         assertNull(viewModel.state.value.selected)
     }
 
+    @Test
+    fun `the list toggle is local and clearing filters refreshes`() = runTest {
+        stub()
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.toggleList()
+        assertTrue(viewModel.state.value.showList)
+
+        viewModel.toggleNodeType(GraphNodeType.ORGANIZATION)
+        advanceUntilIdle()
+        viewModel.clearFilters()
+        advanceUntilIdle()
+
+        assertEquals(GraphFilter(), viewModel.state.value.filter)
+    }
+
 }
