@@ -14,10 +14,13 @@ import com.keepsake.domain.graph.GraphSlice
 import com.keepsake.domain.graph.GraphStep
 import com.keepsake.domain.graph.NodeSource
 import com.keepsake.domain.graph.RelatedDocument
+import com.keepsake.domain.graph.RelationshipDraft
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -191,6 +194,85 @@ internal class GraphViewModelTest {
 
         assertNull(viewModel.state.value.selectedEdge)
         assertNull(viewModel.state.value.selected)
+    }
+
+    @Test
+    fun `deleting an edge tells the user when the store refuses`() = runTest {
+        stub()
+        coEvery { editor.deleteRelationship("r1", any()) } returns false
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.deleteEdge("r1")
+        advanceUntilIdle()
+
+        coVerify { editor.deleteRelationship("r1", any()) }
+        assertEquals("The change could not be saved", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `deleting an edge reports success and refreshes the slice`() = runTest {
+        stub()
+        coEvery { editor.deleteRelationship("r1", any()) } returns true
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+        coVerify(exactly = 1) { repository.slice(any(), any(), any()) }
+
+        viewModel.deleteEdge("r1")
+        advanceUntilIdle()
+
+        assertEquals("Relationship removed", viewModel.state.value.message)
+        coVerify(exactly = 2) { repository.slice(any(), any(), any()) }
+    }
+
+    @Test
+    fun `creating a relationship uses the root as its source`() = runTest {
+        stub()
+        coEvery { editor.createRelationship(any(), any()) } returns "r2"
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+
+        viewModel.createRelationship(root.id, GraphRelationshipType.REFERENCES)
+        advanceUntilIdle()
+
+        coVerify {
+            editor.createRelationship(
+                RelationshipDraft("ent_org", root.id, GraphRelationshipType.REFERENCES),
+                any(),
+            )
+        }
+        assertEquals("Relationship created", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `a refused relationship write reports that nothing was saved`() = runTest {
+        stub()
+        coEvery { editor.createRelationship(any(), any()) } returns null
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+
+        viewModel.createRelationship(root.id, GraphRelationshipType.REFERENCES)
+        advanceUntilIdle()
+
+        assertEquals("The relationship could not be created", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `opening an event sends one navigation request`() = runTest {
+        val request = async { viewModel.events.first() }
+
+        viewModel.openEvent("ev1")
+
+        assertEquals(GraphUiEvent.OpenEvent("ev1"), request.await())
+    }
+
+    @Test
+    fun `opening a document sends one navigation request`() = runTest {
+        val request = async { viewModel.events.first() }
+
+        viewModel.openDocument("d1")
+
+        assertEquals(GraphUiEvent.OpenDocument("d1"), request.await())
     }
 
 }
