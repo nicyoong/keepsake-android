@@ -51,6 +51,7 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation(libs.coroutines.test)
     testImplementation(libs.mockk)
+    testImplementation(libs.work.testing)
     testImplementation(libs.compose.ui.test)
     debugImplementation(libs.compose.ui.test.manifest)
 }
