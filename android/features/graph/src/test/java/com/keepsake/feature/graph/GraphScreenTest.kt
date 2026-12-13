@@ -175,4 +175,50 @@ internal class GraphScreenTest {
             .performScrollToNode(hasText("ISSUED_BY > REFERENCES", substring = true))
         compose.onNodeWithText("ISSUED_BY > REFERENCES", substring = true).assertExists()
     }
+
+    @Test
+    fun `a node dialog shows its aliases and opens the record`() {
+        var opened: String? = null
+        val selected = GraphProfileUi(
+            nodeId = org.id,
+            label = "Acme",
+            type = GraphNodeType.ORGANIZATION,
+            aliases = listOf("Acme Corp"),
+            relationships = listOf(edge),
+            documents = listOf("d1" to "Invoice"),
+        )
+        compose.setContent {
+            KeepsakeTheme {
+                GraphScreen(
+                    state().copy(selected = selected),
+                    actions().copy(openEntity = { opened = it }),
+                )
+            }
+        }
+
+        compose.onNodeWithText("Aliases: Acme Corp").assertExists()
+        compose.onNodeWithText("1 relationships, 1 documents").assertExists()
+        compose.onNodeWithText("Explore this record").performClick()
+
+        assertEquals(org.id, opened)
+    }
+
+    @Test
+    fun `an edge dialog shows confidence and can reject the edge`() {
+        var rejected: String? = null
+        compose.setContent {
+            KeepsakeTheme {
+                GraphScreen(
+                    state().copy(selectedEdge = edge),
+                    actions().copy(rejectEdge = { rejected = it }),
+                )
+            }
+        }
+
+        compose.onNodeWithText("Confidence: 90 percent").assertExists()
+        compose.onNodeWithText("Extracted from a document").assertExists()
+        compose.onNodeWithText("Reject").performClick()
+
+        assertEquals("r1", rejected)
+    }
 }
