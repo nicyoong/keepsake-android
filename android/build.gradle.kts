@@ -27,6 +27,8 @@ subprojects {
             // Android registers variant test tasks during afterEvaluate,
             // so we wire up the report task at that point as well.
             afterEvaluate {
+                val androidExt = extensions.findByType(com.android.build.gradle.BaseExtension::class.java)
+
                 tasks.register("jacocoTestReport", JacocoReport::class) {
                     dependsOn("testDebugUnitTest")
 
@@ -36,12 +38,24 @@ subprojects {
                         }
                     )
 
+                    // Android puts its compiled classes under intermediates,
+                    // not under a standard build/classes directory.
+                    // Only point at the production (debug) classes, excluding
+                    // the compiled unit-test classes which live in a separate
+                    // intermediates folder and would otherwise inflate the
+                    // coverage denominator.
+                    classDirectories.setFrom(
+                        fileTree(layout.buildDirectory.dir("intermediates/classes")) {
+                            include("debug/**/*.class")
+                            exclude("debugUnitTest/**")
+                        }
+                    )
+
                     reports {
                         html.required = true
                         xml.required = true
                     }
 
-                    // Skip if no coverage data was collected (e.g. no tests ran).
                     onlyIf {
                         val execFiles = fileTree(layout.buildDirectory.dir("jacoco")) { include("*.exec") }.files
                         execFiles.isNotEmpty()
