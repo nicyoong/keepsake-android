@@ -17,17 +17,21 @@ subprojects {
                 toolVersion = "0.8.11"
             }
 
-            // Instrument unit-test tasks so a .exec file is produced.
-            tasks.withType<Test>().configureEach {
-                extensions.configure<JacocoTaskExtension> {
-                    includes = listOf("com/keepsake/**")
-                }
-            }
 
             // Android registers variant test tasks during afterEvaluate,
-            // so we wire up the report task at that point as well.
+            // so we wire up both the JaCoCo extension and the report task.
             afterEvaluate {
                 val androidExt = extensions.findByType(com.android.build.gradle.BaseExtension::class.java)
+
+                // The jacoco plugin attaches a JacocoTaskExtension to any
+                // JacocoAware task. AndroidUnitTest in AGP 8.x is JacocoAware,
+                // so configure it here. Omit the includes filter so all
+                // classes in the test classpath are instrumented.
+                tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+                    extensions.configure<JacocoTaskExtension> {
+                        isEnabled = true
+                    }
+                }
 
                 tasks.register("jacocoTestReport", JacocoReport::class) {
                     dependsOn("testDebugUnitTest")
