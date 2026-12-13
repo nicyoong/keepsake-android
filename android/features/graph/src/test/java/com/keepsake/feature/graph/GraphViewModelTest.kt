@@ -14,10 +14,13 @@ import com.keepsake.domain.graph.GraphSlice
 import com.keepsake.domain.graph.GraphStep
 import com.keepsake.domain.graph.NodeSource
 import com.keepsake.domain.graph.RelatedDocument
+import com.keepsake.domain.graph.RelationshipDraft
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -69,6 +72,12 @@ internal class GraphViewModelTest {
         truncated = false,
     )
     private val profile = GraphProfile(node = root, relationships = listOf(edge), relatedNodes = listOf(org))
+
+    private fun stubEntity() = coEvery { repository.profile("ent_org", any()) } returns GraphProfile(
+        node = org,
+        relationships = listOf(edge),
+        relatedNodes = listOf(root),
+    )
 
     private fun stub() {
         coEvery { repository.slice(any(), any(), any()) } returns slice
@@ -191,6 +200,182 @@ internal class GraphViewModelTest {
 
         assertNull(viewModel.state.value.selectedEdge)
         assertNull(viewModel.state.value.selected)
+    }
+
+    @Test
+    fun `deleting an edge tells the user when the store refuses`() = runTest {
+        stub()
+        coEvery { editor.deleteRelationship("r1", any()) } returns false
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.deleteEdge("r1")
+        advanceUntilIdle()
+
+        coVerify { editor.deleteRelationship("r1", any()) }
+        assertEquals("The change could not be saved", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `deleting an edge reports success and refreshes the slice`() = runTest {
+        stub()
+        coEvery { editor.deleteRelationship("r1", any()) } returns true
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+        coVerify(exactly = 1) { repository.slice(any(), any(), any()) }
+
+        viewModel.deleteEdge("r1")
+        advanceUntilIdle()
+
+        assertEquals("Relationship removed", viewModel.state.value.message)
+        coVerify(exactly = 2) { repository.slice(any(), any(), any()) }
+    }
+
+    @Test
+    fun `creating a relationship uses the root as its source`() = runTest {
+        stub()
+        coEvery { editor.createRelationship(any(), any()) } returns "r2"
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+
+        viewModel.createRelationship(root.id, GraphRelationshipType.REFERENCES)
+        advanceUntilIdle()
+
+        coVerify {
+            editor.createRelationship(
+                RelationshipDraft("ent_org", root.id, GraphRelationshipType.REFERENCES),
+                any(),
+            )
+        }
+        assertEquals("Relationship created", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `a refused relationship write reports that nothing was saved`() = runTest {
+        stub()
+        coEvery { editor.createRelationship(any(), any()) } returns null
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+
+        viewModel.createRelationship(root.id, GraphRelationshipType.REFERENCES)
+        advanceUntilIdle()
+
+        assertEquals("The relationship could not be created", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `opening an event sends one navigation request`() = runTest {
+        val request = async { viewModel.events.first() }
+
+        viewModel.openEvent("ev1")
+
+        assertEquals(GraphUiEvent.OpenEvent("ev1"), request.await())
+    }
+
+    @Test
+    fun `opening a document sends one navigation request`() = runTest {
+        val request = async { viewModel.events.first() }
+
+        viewModel.openDocument("d1")
+
+        assertEquals(GraphUiEvent.OpenDocument("d1"), request.await())
+    }
+
+    @Test
+    fun `merging two records reports success and clears the selection`() = runTest {
+        stub()
+        stubEntity()
+        coEvery { editor.mergeEntities(any(), any(), any()) } returns "m1"
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+        viewModel.selectNode("ent_org")
+        advanceUntilIdle()
+
+        viewModel.merge(root.id)
+        advanceUntilIdle()
+
+        coVerify { editor.mergeEntities("ent_org", root.id, any()) }
+        assertNull(viewModel.state.value.selected)
+        assertEquals("Records merged", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `a refused merge keeps the selection and says so`() = runTest {
+        stub()
+        stubEntity()
+        coEvery { editor.mergeEntities(any(), any(), any()) } returns null
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+        viewModel.selectNode("ent_org")
+        advanceUntilIdle()
+
+        viewModel.merge(root.id)
+        advanceUntilIdle()
+
+        assertEquals("These records cannot be merged", viewModel.state.value.message)
+        assertEquals("ent_org", viewModel.state.value.selected?.nodeId)
+    }
+
+    @Test
+    fun `undoing a merge reports both outcomes`() = runTest {
+        stub()
+        coEvery { editor.undoMerge("m1", any()) } returns true
+        coEvery { editor.undoMerge("m2", any()) } returns false
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+
+        viewModel.undoMerge("m1")
+        advanceUntilIdle()
+        assertEquals("Merge undone", viewModel.state.value.message)
+
+        viewModel.undoMerge("m2")
+        advanceUntilIdle()
+        assertEquals("The merge could not be undone", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `rejecting an edge writes through the editor`() = runTest {
+        stub()
+        coEvery { editor.rejectRelationship("r1", any()) } returns true
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.rejectEdge("r1")
+        advanceUntilIdle()
+
+        coVerify { editor.rejectRelationship("r1", any()) }
+        assertEquals("Relationship rejected", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `opening another record makes it the new root`() = runTest {
+        stub()
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.openEntity("ent_org")
+        advanceUntilIdle()
+
+        assertEquals("ent_org", viewModel.state.value.rootId)
+        assertEquals(1, viewModel.state.value.depth)
+        assertNull(viewModel.state.value.selected)
+    }
+
+    @Test
+    fun `the list toggle is local and clearing filters refreshes`() = runTest {
+        stub()
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.toggleList()
+        assertTrue(viewModel.state.value.showList)
+
+        viewModel.toggleNodeType(GraphNodeType.ORGANIZATION)
+        advanceUntilIdle()
+        viewModel.clearFilters()
+        advanceUntilIdle()
+
+        assertEquals(GraphFilter(), viewModel.state.value.filter)
     }
 
 }
