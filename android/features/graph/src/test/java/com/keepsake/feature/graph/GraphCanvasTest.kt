@@ -15,6 +15,7 @@ import com.keepsake.domain.graph.GraphSlice
 import com.keepsake.domain.graph.GraphStep
 import com.keepsake.domain.graph.NodeSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,5 +89,26 @@ internal class GraphCanvasTest {
             .performTouchInput { click(Offset(point.x * density, point.y * density)) }
 
         assertEquals(root.id, picked)
+    }
+
+    @Test
+    fun `a tap on empty space selects nothing`() {
+        var picked: String? = null
+        compose.setContent {
+            KeepsakeTheme { RelationshipCanvas(state(), onSelectNode = { picked = it }) }
+        }
+
+        compose.onNodeWithTag(GRAPH_CANVAS).performTouchInput { click(Offset(2f, 2f)) }
+
+        assertNull(picked)
+    }
+
+    @Test
+    fun `a graph with no layout draws nothing`() {
+        compose.setContent {
+            KeepsakeTheme { RelationshipCanvas(GraphUiState(), onSelectNode = {}) }
+        }
+
+        compose.onNodeWithTag(GRAPH_CANVAS).assertDoesNotExist()
     }
 }
