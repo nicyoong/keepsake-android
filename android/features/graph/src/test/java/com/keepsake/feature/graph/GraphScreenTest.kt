@@ -221,4 +221,24 @@ internal class GraphScreenTest {
 
         assertEquals("r1", rejected)
     }
+
+    @Test
+    fun `the create dialog writes the chosen target`() {
+        var created: Pair<String, GraphRelationshipType>? = null
+        compose.setContent {
+            KeepsakeTheme {
+                GraphScreen(
+                    state(),
+                    actions().copy(createRelationship = { id, type -> created = id to type }),
+                )
+            }
+        }
+
+        compose.onNodeWithTag(GRAPH_LIST).performScrollToNode(hasText("Add relationship"))
+        compose.onNodeWithText("Add relationship").performClick()
+        compose.onNodeWithText("From Invoice").assertExists()
+        compose.onNodeWithText("Create").performClick()
+
+        assertEquals(org.id to GraphRelationshipType.RELATED_TO, created)
+    }
 }
