@@ -73,6 +73,12 @@ internal class GraphViewModelTest {
     )
     private val profile = GraphProfile(node = root, relationships = listOf(edge), relatedNodes = listOf(org))
 
+    private fun stubEntity() = coEvery { repository.profile("ent_org", any()) } returns GraphProfile(
+        node = org,
+        relationships = listOf(edge),
+        relatedNodes = listOf(root),
+    )
+
     private fun stub() {
         coEvery { repository.slice(any(), any(), any()) } returns slice
         coEvery { repository.profile(any(), any()) } returns profile
@@ -273,6 +279,86 @@ internal class GraphViewModelTest {
         viewModel.openDocument("d1")
 
         assertEquals(GraphUiEvent.OpenDocument("d1"), request.await())
+    }
+
+    @Test
+    fun `merging two records reports success and clears the selection`() = runTest {
+        stub()
+        stubEntity()
+        coEvery { editor.mergeEntities(any(), any(), any()) } returns "m1"
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+        viewModel.selectNode("ent_org")
+        advanceUntilIdle()
+
+        viewModel.merge(root.id)
+        advanceUntilIdle()
+
+        coVerify { editor.mergeEntities("ent_org", root.id, any()) }
+        assertNull(viewModel.state.value.selected)
+        assertEquals("Records merged", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `a refused merge keeps the selection and says so`() = runTest {
+        stub()
+        stubEntity()
+        coEvery { editor.mergeEntities(any(), any(), any()) } returns null
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+        viewModel.selectNode("ent_org")
+        advanceUntilIdle()
+
+        viewModel.merge(root.id)
+        advanceUntilIdle()
+
+        assertEquals("These records cannot be merged", viewModel.state.value.message)
+        assertEquals("ent_org", viewModel.state.value.selected?.nodeId)
+    }
+
+    @Test
+    fun `undoing a merge reports both outcomes`() = runTest {
+        stub()
+        coEvery { editor.undoMerge("m1", any()) } returns true
+        coEvery { editor.undoMerge("m2", any()) } returns false
+        viewModel.load(entityId = "ent_org")
+        advanceUntilIdle()
+
+        viewModel.undoMerge("m1")
+        advanceUntilIdle()
+        assertEquals("Merge undone", viewModel.state.value.message)
+
+        viewModel.undoMerge("m2")
+        advanceUntilIdle()
+        assertEquals("The merge could not be undone", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `rejecting an edge writes through the editor`() = runTest {
+        stub()
+        coEvery { editor.rejectRelationship("r1", any()) } returns true
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.rejectEdge("r1")
+        advanceUntilIdle()
+
+        coVerify { editor.rejectRelationship("r1", any()) }
+        assertEquals("Relationship rejected", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `opening another record makes it the new root`() = runTest {
+        stub()
+        viewModel.load(documentId = "d1")
+        advanceUntilIdle()
+
+        viewModel.openEntity("ent_org")
+        advanceUntilIdle()
+
+        assertEquals("ent_org", viewModel.state.value.rootId)
+        assertEquals(1, viewModel.state.value.depth)
+        assertNull(viewModel.state.value.selected)
     }
 
 }
