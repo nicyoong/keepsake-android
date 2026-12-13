@@ -17,7 +17,11 @@ subprojects {
                 toolVersion = "0.8.11"
             }
 
-            // Robolectric classes need offline JaCoCo probes.
+            // Android registers variant test tasks during afterEvaluate.
+            // Robolectric defines application classes in its own sandbox
+            // classloader, so the on-the-fly agent never sees them. Offline
+            // instrumentation puts the probe counters in the class files and
+            // the instrumented directory goes first on the test classpath.
             afterEvaluate {
                 val androidExt = extensions.findByType(com.android.build.gradle.BaseExtension::class.java)
                 if (androidExt == null) return@afterEvaluate
@@ -61,11 +65,19 @@ subprojects {
                             import org.jacoco.core.runtime.OfflineInstrumentationAccessGenerator;
                             import java.io.*;
                             public class JacocoOffline {
-                              public static void main(String[] a) throws Exception {
-                                Instrumenter i = new Instrumenter(new OfflineInstrumentationAccessGenerator());
-                                try (FileInputStream in = new FileInputStream(a[0]);
-                                     FileOutputStream out = new FileOutputStream(a[1])) {
-                                  out.write(i.instrument(in.readAllBytes(), a[0]));
+                              public static void main(String[] args) throws Exception {
+                                Instrumenter inst = new Instrumenter(new OfflineInstrumentationAccessGenerator());
+                                byte[] in = readAll(new File(args[0]));
+                                try (FileOutputStream out = new FileOutputStream(new File(args[1]))) {
+                                  out.write(inst.instrument(in, args[0]));
+                                }
+                              }
+                              private static byte[] readAll(File f) throws IOException {
+                                try (FileInputStream is = new FileInputStream(f)) {
+                                  ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                                  byte[] buf = new byte[8192]; int n;
+                                  while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                                  return bos.toByteArray();
                                 }
                               }
                             }
@@ -104,34 +116,15 @@ subprojects {
                     }
                 }
 
-                tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
-                    extensions.configure<JacocoTaskExtension> {
-                        isEnabled = true
-                    }
-                }
-
                 tasks.register("jacocoTestReport", JacocoReport::class) {
-                    dependsOn("testDebugUnitTest")
+                    dependsOn("testDebugUnitTest", offlineInstrument)
                     executionData.from(
-                        fileTree(layout.buildDirectory.dir("jacoco")) {
-                            include("*.exec")
-                        }
+                        fileTree(layout.buildDirectory.dir("jacoco")) { include("*.exec") },
                     )
-
-                    classDirectories.setFrom(
-                        fileTree(layout.buildDirectory.dir("intermediates/classes")) {
-                            include("debug/**/*.class")
-                            exclude("debugUnitTest/**")
-                        }
-                    )
-
+                    classDirectories.setFrom(prodClasses)
                     reports {
                         html.required = true
                         xml.required = true
-                    }
-                    onlyIf {
-                        val execFiles = fileTree(layout.buildDirectory.dir("jacoco")) { include("*.exec") }.files
-                        execFiles.isNotEmpty()
                     }
                 }
             }
