@@ -16,6 +16,7 @@ import com.keepsake.domain.graph.GraphStep
 import com.keepsake.domain.graph.NodeSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,5 +111,30 @@ internal class GraphCanvasTest {
         }
 
         compose.onNodeWithTag(GRAPH_CANVAS).assertDoesNotExist()
+    }
+
+    @Test
+    fun `dangling edges and unlabelled nodes still draw`() {
+        compose.setContent {
+            KeepsakeTheme { RelationshipCanvas(state(selected = org.id), onSelectNode = {}) }
+        }
+
+        compose.onNodeWithTag(GRAPH_CANVAS).assertExists()
+    }
+
+    @Test
+    fun `the palette separates node and relationship families`() {
+        val nodes = GraphNodeType.values().map { GraphPalette.node(it, dark = false) }
+        assertEquals(nodes.size, nodes.distinct().size)
+
+        assertEquals(
+            GraphPalette.edge(GraphRelationshipType.ISSUED_BY),
+            GraphPalette.edge(GraphRelationshipType.ISSUED_TO),
+        )
+        assertEquals(
+            GraphPalette.edge(GraphRelationshipType.EMPLOYED_BY),
+            GraphPalette.edge(GraphRelationshipType.PARTICIPATED_IN),
+        )
+        assertTrue(GraphPalette.edge(GraphRelationshipType.RELATED_TO).alpha > 0f)
     }
 }
