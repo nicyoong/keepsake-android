@@ -14,6 +14,7 @@ import com.keepsake.domain.graph.NodeSource
 import com.keepsake.domain.graph.RelatedDocument
 import io.mockk.coEvery
 import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,5 +83,31 @@ internal class GraphEntryTest {
 
         compose.waitUntil(5_000) { model.state.value.rootId == "ent_org" }
         compose.onNodeWithTag(GRAPH_CANVAS).assertExists()
+    }
+
+    @Test
+    fun `it forwards document and event openings`() {
+        val model = viewModel()
+        var openedDocument: String? = null
+        var openedEvent: String? = null
+        compose.setContent {
+            KeepsakeTheme {
+                GraphEntry(
+                    onOpenDocument = { openedDocument = it },
+                    onOpenEvent = { openedEvent = it },
+                    documentId = "d1",
+                    viewModel = model,
+                )
+            }
+        }
+        compose.waitUntil(5_000) { model.state.value.nodes.size == 2 }
+
+        compose.runOnIdle { model.openDocument("d2") }
+        compose.waitUntil(5_000) { openedDocument == "d2" }
+        compose.runOnIdle { model.openEvent("e1") }
+        compose.waitUntil(5_000) { openedEvent == "e1" }
+
+        assertEquals("d2", openedDocument)
+        assertEquals("e1", openedEvent)
     }
 }
