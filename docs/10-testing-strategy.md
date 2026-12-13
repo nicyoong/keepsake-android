@@ -74,6 +74,35 @@ trusting feedback on every change without a flaky monolith.
 | Ingest fixtures | `:server:ingest:test` | green |
 | OpenAPI drift | `:server:api:generateOpenApi` vs committed `openapi/v1.json` | no divergence |
 
+## 3.1 Coverage reports (JaCoCo)
+
+JaCoCo is wired into every Android library/application module and every backend JVM module
+from the root `build.gradle.kts` files, so no module-level build file needs editing.
+
+Run a coverage report for a module without Android Studio:
+
+```powershell
+# Android (example: sync feature)
+cd android
+.\gradlew.bat :features:sync:testDebugUnitTest :features:sync:jacocoTestReport \
+  -x :features:sync:checkDebugAarMetadata
+```
+
+```powershell
+# Backend (example: domain module)
+cd backend
+.\gradlew.bat :server:domain:test :server:domain:jacocoTestReport
+```
+
+Reports land at:
+
+- Android: `android/<module>/build/reports/jacoco/jacocoTestReport/html/index.html`
+- Backend: `backend/<module>/build/reports/jacoco/test/html/index.html`
+
+Open the `index.html` in any browser to browse per-class, per-method line and branch coverage.
+No Android Studio is required.
+
+
 ## 4. Coverage targets (aspirational, not absolute)
 
 - `:domain` + `:server:domain` + `:server:common`: **≥ 90%** line coverage.
