@@ -6,6 +6,7 @@ import com.keepsake.server.domain.documents.DocumentMetadata
 import com.keepsake.server.domain.documents.DocumentRepository
 import com.keepsake.server.domain.documents.DocumentType
 import com.keepsake.server.domain.documents.ProcessingStatus
+import java.io.InputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Base64
@@ -122,6 +123,40 @@ class InMemoryStorageRepository(private val maxBytes: Long = 1024) : StorageRepo
 
     fun reservationsHeld(): Long = reserved
     fun usedBytes(): Long = used
+}
+
+/** A provider that delegates to a real one and can fail on demand. */
+class FlakyStorageProvider(private val delegate: StorageProvider) : StorageProvider by delegate {
+    var failOnInitiate = false
+    var failOnUploadPart = false
+    var failOnComplete = false
+    var truncatedBytes: Int? = null
+
+    override fun initiateMultipart(key: String, contentType: String): String {
+        if (failOnInitiate) throw IllegalStateException("storage is down")
+        return delegate.initiateMultipart(key, contentType)
+    }
+
+    override fun uploadPart(
+        uploadRef: String,
+        key: String,
+        partNumber: Int,
+        content: InputStream,
+        size: Long,
+    ): String {
+        if (failOnUploadPart) throw IllegalStateException("storage is down")
+        return delegate.uploadPart(uploadRef, key, partNumber, content, size)
+    }
+
+    override fun open(key: String, offset: Long, length: Long?): InputStream {
+        val stream = delegate.open(key, offset, length)
+        val limit = truncatedBytes ?: return stream
+        return stream.readNBytes(limit).inputStream()
+    }
+
+    override fun completeMultipart(uploadRef: String, key: String, parts: List<StoragePart>) =
+        if (failOnComplete) throw IllegalStateException("storage is down")
+        else delegate.completeMultipart(uploadRef, key, parts)
 }
 
 object StorageTestData {
