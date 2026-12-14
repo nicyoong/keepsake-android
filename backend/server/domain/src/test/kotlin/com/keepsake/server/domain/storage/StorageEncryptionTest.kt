@@ -64,6 +64,32 @@ class StorageEncryptionTest {
     }
 
     @Test
+    fun aKeyThatIsNotBase64IsRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            StorageEncryption("not base64!")
+        }
+    }
+
+    @Test
+    fun aMalformedHeaderIsRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            encryption.decryptPart(ByteArray(3).inputStream(), aad)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            encryption.decryptTo(ByteArray(3).inputStream(), aad, ByteArrayOutputStream())
+        }
+    }
+
+    @Test
+    fun decryptToRejectsATamperedPart() {
+        val encrypted = encryption.encryptPart("secret".toByteArray().inputStream(), aad)
+        encrypted[encrypted.lastIndex] = (encrypted.last() + 1).toByte()
+        assertThrows(IntegrityException::class.java) {
+            encryption.decryptTo(encrypted.inputStream(), aad, ByteArrayOutputStream())
+        }
+    }
+
+    @Test
     fun aShortKeyIsRejected() {
         assertThrows(IllegalArgumentException::class.java) {
             StorageEncryption(Base64.getEncoder().encodeToString(ByteArray(16)))
