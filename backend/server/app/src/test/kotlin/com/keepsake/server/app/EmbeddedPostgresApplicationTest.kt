@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import java.security.MessageDigest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -33,6 +35,8 @@ class EmbeddedPostgresApplicationTest {
 
     companion object {
         private val postgres: EmbeddedPostgres = EmbeddedPostgres.builder().start()
+        private val storageRoot: java.nio.file.Path =
+            java.nio.file.Files.createTempDirectory("keepsake-storage-test")
 
         @JvmStatic
         @DynamicPropertySource
@@ -41,6 +45,9 @@ class EmbeddedPostgresApplicationTest {
             registry.add("spring.datasource.username") { "postgres" }
             registry.add("spring.datasource.password") { "postgres" }
             registry.add("spring.datasource.driver-class-name") { "org.postgresql.Driver" }
+            registry.add("keepsake.storage.root") { storageRoot.toString() }
+            registry.add("keepsake.storage.part-size") { "8" }
+            registry.add("keepsake.security.max-auth-attempts-per-minute") { "1000" }
         }
     }
 
@@ -232,5 +239,172 @@ class EmbeddedPostgresApplicationTest {
         )
         assertEquals(HttpStatus.CREATED, created.statusCode)
         assertNotNull(json(created.body!!)["id"].asText())
+    }
+
+    @Test
+    fun aDocumentBinaryUploadsDownloadsAndReplacesItsVersion() {
+        val token = register("storage@example.com")["accessToken"].asText()
+        val documentId = createDocument(token)
+        val first = pdf(4)
+        val versionOne = upload(token, documentId, first)
+        assertEquals(1, versionOne["versionNumber"].asInt())
+        assertEquals(sha(first), versionOne["sha256"].asText())
+        assertArrayEquals(first, download(token, documentId))
+
+        val usageResponse = get("/api/v1/storage/usage", token)
+        assertEquals(HttpStatus.OK, usageResponse.statusCode, usageResponse.body)
+        val usage = json(usageResponse.body!!)
+        assertEquals(first.size.toLong(), usage["usedBytes"].asLong())
+
+        val second = pdf(9)
+        val versionTwo = upload(token, documentId, second)
+        assertEquals(2, versionTwo["versionNumber"].asInt())
+        assertArrayEquals(second, download(token, documentId))
+        val versions = json(get("/api/v1/documents/$documentId/versions", token).body!!)
+        assertEquals(2, versions.size())
+    }
+
+    @Test
+    fun anInterruptedUploadResumesAndAPartChecksumIsChecked() {
+        val token = register("resume@example.com")["accessToken"].asText()
+        val documentId = createDocument(token)
+        val bytes = pdf(6)
+        val session = startUpload(token, documentId, bytes)
+        val uploadId = session["uploadId"].asText()
+        val partSize = session["partSize"].asInt()
+        val parts = session["expectedParts"].asInt()
+        assertTrue(parts > 1)
+        val firstSlice = bytes.copyOfRange(0, partSize)
+        assertEquals(HttpStatus.OK, putPart(token, uploadId, 1, firstSlice, sha(firstSlice)).statusCode)
+        val incomplete = postEmpty(token, "/api/v1/uploads/$uploadId/complete")
+        assertEquals(HttpStatus.BAD_REQUEST, incomplete.statusCode)
+        assertEquals("UPLOAD_INCOMPLETE", json(incomplete.body!!)["code"].asText())
+        assertEquals(
+            HttpStatus.BAD_REQUEST,
+            putPart(token, uploadId, 2, firstSlice, "0".repeat(64)).statusCode,
+        )
+        for (number in 2..parts) {
+            val start = (number - 1) * partSize
+            val slice = bytes.copyOfRange(start, minOf(bytes.size, start + partSize))
+            assertEquals(HttpStatus.OK, putPart(token, uploadId, number, slice, sha(slice)).statusCode)
+        }
+        assertEquals(HttpStatus.OK, postEmpty(token, "/api/v1/uploads/$uploadId/complete").statusCode)
+    }
+
+    @Test
+    fun aBinaryCannotBeReadOrChangedByAnotherAccount() {
+        val ownerToken = register("binary-owner@example.com")["accessToken"].asText()
+        val strangerToken = register("binary-stranger@example.com")["accessToken"].asText()
+        val documentId = createDocument(ownerToken)
+        val bytes = pdf(3)
+        val session = startUpload(ownerToken, documentId, bytes)
+        assertEquals(
+            HttpStatus.NOT_FOUND,
+            get("/api/v1/uploads/${session["uploadId"].asText()}", strangerToken).statusCode,
+        )
+        assertEquals(
+            HttpStatus.NOT_FOUND,
+            post("/api/v1/documents/$documentId/downloads", "{}", strangerToken).statusCode,
+        )
+        upload(ownerToken, documentId, bytes)
+        assertEquals(
+            HttpStatus.NOT_FOUND,
+            post("/api/v1/documents/$documentId/downloads", "{}", strangerToken).statusCode,
+        )
+    }
+
+    @Test
+    fun aDownloadSupportsOneByteRange() {
+        val token = register("range@example.com")["accessToken"].asText()
+        val documentId = createDocument(token)
+        val bytes = pdf(3)
+        upload(token, documentId, bytes)
+        val created = post("/api/v1/documents/$documentId/downloads", "{}", token)
+        val downloadId = json(created.body!!)["downloadId"].asText()
+        val headers = HttpHeaders()
+        headers.setBearerAuth(token)
+        headers.set(HttpHeaders.RANGE, "bytes=1-3")
+        val response = rest.exchange(
+            "/api/v1/downloads/$downloadId", HttpMethod.GET, HttpEntity<Void>(headers), ByteArray::class.java,
+        )
+        assertEquals(HttpStatus.PARTIAL_CONTENT, response.statusCode)
+        assertArrayEquals(bytes.copyOfRange(1, 4), response.body!!)
+    }
+
+    private fun createDocument(token: String): String {
+        val created = post(
+            "/api/v1/documents",
+            """{"title":"Lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}""",
+            token,
+        )
+        assertEquals(HttpStatus.CREATED, created.statusCode)
+        return json(created.body!!)["id"].asText()
+    }
+
+    private fun pdf(lines: Int): ByteArray =
+        ("%PDF-1.7\n" + "content line\n".repeat(lines)).toByteArray()
+
+    private fun sha(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun startUpload(token: String, documentId: String, bytes: ByteArray): JsonNode {
+        val created = post(
+            "/api/v1/documents/$documentId/uploads",
+            """{"expectedSize":${bytes.size},"sha256":"${sha(bytes)}","mimeType":"application/pdf","originalFilename":"lease.pdf"}""",
+            token,
+        )
+        assertEquals(HttpStatus.CREATED, created.statusCode)
+        return json(created.body!!)
+    }
+
+    private fun upload(token: String, documentId: String, bytes: ByteArray): JsonNode {
+        val session = startUpload(token, documentId, bytes)
+        val uploadId = session["uploadId"].asText()
+        val partSize = session["partSize"].asInt()
+        for (number in 1..session["expectedParts"].asInt()) {
+            val start = (number - 1) * partSize
+            val slice = bytes.copyOfRange(start, minOf(bytes.size, start + partSize))
+            val response = putPart(token, uploadId, number, slice, sha(slice))
+            assertEquals(HttpStatus.OK, response.statusCode, response.body)
+        }
+        val completed = postEmpty(token, "/api/v1/uploads/$uploadId/complete")
+        assertEquals(HttpStatus.OK, completed.statusCode, completed.body)
+        return json(completed.body!!)
+    }
+
+    private fun putPart(
+        token: String,
+        uploadId: String,
+        number: Int,
+        bytes: ByteArray,
+        checksum: String,
+    ): org.springframework.http.ResponseEntity<String> {
+        val headers = HttpHeaders()
+        headers.contentType = MediaType.APPLICATION_OCTET_STREAM
+        headers.setBearerAuth(token)
+        headers.set("X-Part-SHA256", checksum)
+        return rest.exchange(
+            "/api/v1/uploads/$uploadId/parts?partNumber=$number",
+            HttpMethod.POST, HttpEntity(bytes, headers), String::class.java,
+        )
+    }
+
+    private fun postEmpty(token: String, path: String): org.springframework.http.ResponseEntity<String> {
+        val headers = HttpHeaders()
+        headers.setBearerAuth(token)
+        return rest.exchange(path, HttpMethod.POST, HttpEntity<Void>(headers), String::class.java)
+    }
+
+    private fun download(token: String, documentId: String): ByteArray {
+        val created = post("/api/v1/documents/$documentId/downloads", "{}", token)
+        assertEquals(HttpStatus.CREATED, created.statusCode)
+        val downloadId = json(created.body!!)["downloadId"].asText()
+        val headers = HttpHeaders()
+        headers.setBearerAuth(token)
+        val response = rest.exchange(
+            "/api/v1/downloads/$downloadId", HttpMethod.GET, HttpEntity<Void>(headers), ByteArray::class.java,
+        )
+        assertEquals(HttpStatus.OK, response.statusCode)
+        return response.body!!
     }
 }

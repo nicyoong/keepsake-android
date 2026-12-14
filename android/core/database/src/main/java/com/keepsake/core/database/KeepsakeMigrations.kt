@@ -365,6 +365,40 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 15 adds the durable binary transfer and completed part tables. */
+    val MIGRATION_13_14 = object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `local_transfers` (`id` TEXT NOT NULL, " +
+                    "`documentId` TEXT NOT NULL, `direction` TEXT NOT NULL, `state` TEXT NOT NULL, " +
+                    "`remoteDocumentId` TEXT NOT NULL, `versionNumber` INTEGER, `sessionId` TEXT, " +
+                    "`filename` TEXT NOT NULL, `mimeType` TEXT NOT NULL, `expectedSize` INTEGER NOT NULL, " +
+                    "`sha256` TEXT NOT NULL, `partSize` INTEGER NOT NULL, " +
+                    "`expectedParts` INTEGER NOT NULL, `bytesTransferred` INTEGER NOT NULL, " +
+                    "`attemptCount` INTEGER NOT NULL, `lastError` TEXT, `createdAt` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_local_transfers_documentId` " +
+                    "ON `local_transfers` (`documentId`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_local_transfers_state_updatedAt` " +
+                    "ON `local_transfers` (`state`, `updatedAt`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `transfer_parts` (`transferId` TEXT NOT NULL, " +
+                    "`partNumber` INTEGER NOT NULL, `size` INTEGER NOT NULL, " +
+                    "`sha256` TEXT NOT NULL, `etag` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`transferId`, `partNumber`))",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_transfer_parts_transferId` " +
+                    "ON `transfer_parts` (`transferId`)",
+            )
+        }
+    }
+
     private const val SYNC_UUID =
         "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || " +
             "substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1,1) || " +
@@ -373,5 +407,6 @@ object KeepsakeMigrations {
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
         MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+        MIGRATION_13_14,
     )
 }

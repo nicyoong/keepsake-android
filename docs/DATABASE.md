@@ -336,3 +336,37 @@ PostgreSQL Flyway migrations V2 to V5 add `devices`, `processed_operations`,
 `change_log` and relationship tombstones. `change_log.sequence` is a `BIGSERIAL` primary
 key and the incremental cursor boundary. `processed_operations` is keyed by account and
 operation id. No destructive migration is used.
+
+## Server binary storage (Prompt 15)
+
+Flyway `V6__document_storage.sql` adds seven tables. No earlier table is changed and no
+row is deleted.
+
+| Table | Purpose |
+|---|---|
+| `stored_document` | current storage state and current version per document |
+| `document_version` | one immutable verified binary version |
+| `upload_session` | multipart session, expected size and checksum, expiry, state |
+| `upload_part` | one stored part with plain size, encrypted size, checksum and ETag |
+| `download_session` | short lived read authorization |
+| `storage_quota` | account limit, used bytes and reserved bytes |
+| `storage_reservation` | one quota reservation per upload session with state |
+
+Constraints and indexes:
+
+- `document_version` has a unique object key, a unique `(document_id, version_number)`,
+  a positive size check, a lowercase SHA-256 check and a state check.
+- `upload_session` has a unique object key, a state check, and a partial unique index on
+  `(owner_id, document_id, expected_sha256)` where the state is ACTIVE, so a retry can
+  return the same session.
+- `upload_part` has a unique `(session_id, part_number)` and a positive part number.
+- `storage_quota` forbids negative used or reserved bytes.
+- `storage_reservation` allows only RESERVED, CONSUMED or RELEASED.
+- Owner and state indexes serve quota and cleanup queries.
+- Quota mutations take a pessimistic row lock on `storage_quota`.
+
+Room version 14 adds `local_transfers` and `transfer_parts` through migration 13 to 14.
+`local_transfers` stores direction, state, remote document id, session id, expected size,
+checksum, part size, part count, bytes transferred, attempts and error category. It is
+the durable resume record. `transfer_parts` stores each completed part checksum and ETag
+with a composite primary key. Both tables are additive.

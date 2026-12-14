@@ -217,3 +217,51 @@ All routes require the bearer access token and are scoped to its account.
 Push outcomes are `ACCEPTED`, `ALREADY_APPLIED`, `CONFLICT`, `VALIDATION_REJECTED`,
 `UNAUTHORIZED` and `RETRYABLE_FAILURE`. The cursor is opaque, HMAC signed and account
 scoped. `docs/SYNC_PROTOCOL.md` has the envelopes, limits and cursor rules.
+
+## 11. Document binaries (Prompt 15)
+
+All routes need the bearer access token and are scoped to its account. A foreign
+document or upload id returns 404.
+
+| Method | Path | Success | Purpose |
+|---|---|---|---|
+| POST | `/api/v1/documents/{documentId}/uploads` | 201 | start a resumable upload session |
+| GET | `/api/v1/uploads/{uploadId}` | 200 | read session state and stored parts |
+| POST | `/api/v1/uploads/{uploadId}/parts?partNumber=n` | 200 | send one part as raw bytes |
+| POST | `/api/v1/uploads/{uploadId}/complete` | 200 | verify the object and create a version |
+| DELETE | `/api/v1/uploads/{uploadId}` | 204 | cancel and release the reservation |
+| GET | `/api/v1/documents/{documentId}/versions` | 200 | list binary versions |
+| POST | `/api/v1/documents/{documentId}/downloads` | 201 | create a short lived download |
+| GET | `/api/v1/downloads/{downloadId}` | 200 or 206 | stream the bytes, one range allowed |
+| GET | `/api/v1/storage/usage` | 200 | quota limit, used, reserved and available |
+
+Create an upload:
+
+    {"expectedSize": 1024, "sha256": "<64 hex>", "mimeType": "application/pdf",
+     "originalFilename": "lease.pdf", "deviceId": "optional"}
+
+The response contains `uploadId`, `partSize`, `expectedParts`, `uploadedBytes`,
+`nextPartNumber`, `expiresAt` and the stored part list. A repeated create with the same
+document, size and checksum returns the active session, so a retry is safe.
+
+A part request body is the raw part bytes, not JSON or multipart form data. The required
+header `X-Part-SHA256` is the lowercase SHA-256 of those bytes. A repeated identical part
+returns `alreadyStored: true`. A different body for an existing part number returns 409
+`PART_ALREADY_EXISTS`.
+
+Complete returns the new version id, version number, state, file size, checksum, MIME
+type, original filename and encryption algorithm. It returns 400 `UPLOAD_INCOMPLETE` when
+a part is missing, 409 `UPLOAD_EXPIRED` when the session ended and 409 `QUOTA_EXCEEDED`
+when the reservation could not be made.
+
+The download response carries `Content-Length`, `Content-Type`, `Accept-Ranges`,
+`ETag`, `X-Content-SHA256` and a sanitized `Content-Disposition`. A `Range: bytes=a-b`
+request returns 206 with `Content-Range`. Download ids expire after five minutes by
+default and are never public object URLs.
+
+Stable storage error codes: `UNSUPPORTED_MEDIA_TYPE`, `INVALID_CHECKSUM`,
+`FILE_TOO_LARGE`, `TOO_MANY_PARTS`, `INVALID_PART`, `PART_SIZE_MISMATCH`,
+`PART_CHECKSUM_MISMATCH`, `PART_ALREADY_EXISTS`, `PART_TOO_LARGE`,
+`UPLOAD_INCOMPLETE`, `UPLOAD_NOT_ACTIVE`, `UPLOAD_EXPIRED`, `UPLOAD_COMPLETED`,
+`QUOTA_EXCEEDED`, `DOCUMENT_NOT_AVAILABLE`, `DOWNLOAD_NOT_FOUND`, `DOWNLOAD_EXPIRED`,
+`INVALID_RANGE`, `STORAGE_UNAVAILABLE`.

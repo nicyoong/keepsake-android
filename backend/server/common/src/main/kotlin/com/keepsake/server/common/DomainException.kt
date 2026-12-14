@@ -21,3 +21,5 @@ class NotFoundException(code: String, message: String) : DomainException(code, m
 class ConflictException(code: String, message: String) : DomainException(code, message, 409)
 
 class RateLimitedException(code: String, message: String) : DomainException(code, message, 429)
+
+class ServiceUnavailableException(code: String, message: String) : DomainException(code, message, 503)

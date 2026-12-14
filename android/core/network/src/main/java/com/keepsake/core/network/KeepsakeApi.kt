@@ -1,7 +1,10 @@
 package com.keepsake.core.network
 
+import okhttp3.RequestBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
+import retrofit2.http.Header
+import retrofit2.http.Streaming
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -97,6 +100,39 @@ interface KeepsakeApi {
 
     @DELETE("api/v1/devices/{deviceId}")
     suspend fun deactivateDevice(@Path("deviceId") deviceId: String)
+
+    @POST("api/v1/documents/{id}/uploads")
+    suspend fun createUpload(
+        @Path("id") documentId: String,
+        @Body body: CreateUploadRequestDto,
+    ): UploadSessionDto
+
+    @POST("api/v1/uploads/{uploadId}/parts")
+    suspend fun uploadPart(
+        @Path("uploadId") uploadId: String,
+        @Query("partNumber") partNumber: Int,
+        @Header("X-Part-SHA256") sha256: String,
+        @Body body: RequestBody,
+    ): UploadPartResponseDto
+
+    @POST("api/v1/uploads/{uploadId}/complete")
+    suspend fun completeUpload(@Path("uploadId") uploadId: String): DocumentVersionDto
+
+    @POST("api/v1/documents/{id}/downloads")
+    suspend fun createDownload(
+        @Path("id") documentId: String,
+        @Body body: CreateDownloadRequestDto,
+    ): DownloadTicketDto
+
+    @Streaming
+    @GET("api/v1/downloads/{downloadId}")
+    suspend fun downloadRange(
+        @Path("downloadId") downloadId: String,
+        @Header("Range") range: String?,
+    ): okhttp3.ResponseBody
+
+    @GET("api/v1/storage/usage")
+    suspend fun storageUsage(): StorageUsageDto
 
     @GET("api/v1/relationships")
     suspend fun relationships(
