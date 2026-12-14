@@ -51,6 +51,27 @@ class ReconcileDocumentsTest {
     }
 
     @Test
+    fun `a different expiry or due date is reported`() {
+        val finding = ReconcileDocuments()(
+            document("a", field(FieldNames.EXPIRATION_DATE, "2027-01-31")),
+            document("b", field(FieldNames.EXPIRATION_DATE, "2027-02-28")),
+        ).single()
+        assertEquals(ReconciliationKind.CONFLICTING_DATE, finding.kind)
+        assertEquals("2027-01-31", finding.left.value)
+        assertEquals("2027-02-28", finding.right.value)
+    }
+
+    @Test
+    fun `equal dates are not reported`() {
+        assertTrue(
+            ReconcileDocuments()(
+                document("a", field(FieldNames.DUE_DATE, "2027-01-31")),
+                document("b", field(FieldNames.DUE_DATE, "2027-01-31")),
+            ).isEmpty(),
+        )
+    }
+
+    @Test
     fun `equal totals and other currencies are not reported`() {
         assertTrue(
             ReconcileDocuments()(

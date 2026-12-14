@@ -16,7 +16,8 @@ class ReconcileDocuments {
         val left = first.fields.filterNot { it.status == ReviewStatus.REJECTED }
         val right = second.fields.filterNot { it.status == ReviewStatus.REJECTED }
         return IDENTIFIERS.mapNotNull { name -> shared(left, right, name) } +
-            AMOUNTS.mapNotNull { name -> amountConflict(left, right, name) }
+            AMOUNTS.mapNotNull { name -> amountConflict(left, right, name) } +
+            DATES.mapNotNull { name -> dateConflict(left, right, name) }
     }
 
     private fun shared(
@@ -59,6 +60,24 @@ class ReconcileDocuments {
         )
     }
 
+    private fun dateConflict(
+        left: List<ExtractedField>,
+        right: List<ExtractedField>,
+        name: String,
+    ): ReconciliationFinding? {
+        val a = left.firstOrNull { it.name == name } ?: return null
+        val b = right.firstOrNull { it.name == name } ?: return null
+        if (a.normalizedValue == b.normalizedValue) return null
+        return ReconciliationFinding(
+            kind = ReconciliationKind.CONFLICTING_DATE,
+            severity = IssueSeverity.REVIEW,
+            fieldName = a.name,
+            message = "${a.label} differs: ${a.value} and ${b.value}",
+            left = FieldReference.of(a),
+            right = FieldReference.of(b),
+        )
+    }
+
     private fun decimal(value: String): BigDecimal? =
         runCatching { BigDecimal(value) }.getOrNull()
 
@@ -75,5 +94,11 @@ class ReconcileDocuments {
             FieldNames.PAYMENT_REFERENCE,
         )
         val AMOUNTS = listOf(FieldNames.TOTAL, FieldNames.AMOUNT, FieldNames.PREMIUM)
+        val DATES = listOf(
+            FieldNames.EXPIRATION_DATE,
+            FieldNames.RENEWAL_DATE,
+            FieldNames.DUE_DATE,
+            FieldNames.COVERAGE_END,
+        )
     }
 }
