@@ -64,6 +64,74 @@ class FileSystemStorageProviderTest {
     }
 
     @Test
+    fun aWrongObjectSizeIsRejected() {
+        val provider = FileSystemStorageProvider(directory)
+        val key = key()
+        assertThrows(IntegrityException::class.java) {
+            provider.put(key, "hello".toByteArray().inputStream(), 6, "text/plain")
+        }
+        assertFalse(provider.exists(key))
+    }
+
+    @Test
+    fun anUnknownUploadHasNoStagedPart() {
+        val provider = FileSystemStorageProvider(directory)
+        assertThrows(IllegalStateException::class.java) {
+            provider.uploadPart("missing", key(), 1, "x".toByteArray().inputStream(), 1)
+        }
+    }
+
+    @Test
+    fun aPartWithTheWrongSizeIsRejected() {
+        val provider = FileSystemStorageProvider(directory)
+        val key = key()
+        val ref = provider.initiateMultipart(key, "application/pdf")
+        assertThrows(IntegrityException::class.java) {
+            provider.uploadPart(ref, key, 1, "x".toByteArray().inputStream(), 2)
+        }
+    }
+
+    @Test
+    fun aMissingPartCannotBeCompleted() {
+        val provider = FileSystemStorageProvider(directory)
+        val key = key()
+        val ref = provider.initiateMultipart(key, "application/pdf")
+        provider.uploadPart(ref, key, 1, "x".toByteArray().inputStream(), 1)
+        assertThrows(IntegrityException::class.java) {
+            provider.completeMultipart(ref, key, listOf(StoragePart(2, "fs-2-1")))
+        }
+    }
+
+    @Test
+    fun aMissingObjectHasNoMetadata() {
+        val provider = FileSystemStorageProvider(directory)
+        assertEquals(null, provider.metadata(key()))
+    }
+
+    @Test
+    fun aBoundedStreamStopsAtTheLimit() {
+        val provider = FileSystemStorageProvider(directory)
+        val key = key()
+        provider.put(key, "0123456789".toByteArray().inputStream(), 10, "text/plain")
+        provider.open(key, 3, 3).use { stream ->
+            assertEquals('3'.code, stream.read())
+            assertEquals('4'.code, stream.read())
+            assertEquals('5'.code, stream.read())
+            assertEquals(-1, stream.read())
+        }
+    }
+
+    @Test
+    fun progressIsReportedForEveryChunk() {
+        val chunks = mutableListOf<Long>()
+        val total = "12345".toByteArray().inputStream().let { input ->
+            input.copyToWithProgress(java.io.ByteArrayOutputStream()) { chunks += it }
+        }
+        assertEquals(5L, total)
+        assertEquals(listOf(5L), chunks)
+    }
+
+    @Test
     fun aRangeReadStartsAtTheOffset() {
         val provider = FileSystemStorageProvider(directory)
         val key = key()
