@@ -1,6 +1,7 @@
 package com.keepsake.domain.intelligence
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReconcileDocumentsTest {
@@ -34,5 +35,34 @@ class ReconcileDocumentsTest {
         assertEquals(IssueSeverity.INFO, finding.severity)
         assertEquals("a", finding.left.documentId)
         assertEquals("b", finding.right.documentId)
+    }
+
+    @Test
+    fun `different totals are reported with both values and evidence`() {
+        val finding = ReconcileDocuments()(
+            document("a", field(FieldNames.TOTAL, "120.00")),
+            document("b", field(FieldNames.TOTAL, "130.00")),
+        ).single()
+        assertEquals(ReconciliationKind.CONFLICTING_AMOUNT, finding.kind)
+        assertEquals(IssueSeverity.REVIEW, finding.severity)
+        assertEquals("120.00", finding.left.value)
+        assertEquals("130.00", finding.right.value)
+        assertEquals("c1", finding.right.evidence?.chunkId)
+    }
+
+    @Test
+    fun `equal totals and other currencies are not reported`() {
+        assertTrue(
+            ReconcileDocuments()(
+                document("a", field(FieldNames.TOTAL, "10.00")),
+                document("b", field(FieldNames.TOTAL, "10.00")),
+            ).isEmpty(),
+        )
+        assertTrue(
+            ReconcileDocuments()(
+                document("a", field(FieldNames.TOTAL, "10.00")),
+                document("b", field(FieldNames.TOTAL, "11.00").copy(currency = "USD")),
+            ).isEmpty(),
+        )
     }
 }
