@@ -399,6 +399,35 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 16 stores cross document findings with both sides of every conflict. */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) = createFindings { db.execSQL(it) }
+
+        override fun migrate(connection: SQLiteConnection) =
+            createFindings { connection.execSQL(it) }
+    }
+
+    private fun createFindings(exec: (String) -> Unit) {
+        exec(
+            "CREATE TABLE IF NOT EXISTS `reconciliation_findings` (`id` TEXT NOT NULL, " +
+                "`kind` TEXT NOT NULL, `fieldName` TEXT NOT NULL, `message` TEXT NOT NULL, " +
+                "`leftDocumentId` TEXT NOT NULL, `leftFieldId` TEXT NOT NULL, " +
+                "`leftValue` TEXT NOT NULL, `leftCurrency` TEXT, " +
+                "`rightDocumentId` TEXT NOT NULL, `rightFieldId` TEXT NOT NULL, " +
+                "`rightValue` TEXT NOT NULL, `rightCurrency` TEXT, " +
+                "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`leftDocumentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION " +
+                "ON DELETE CASCADE, FOREIGN KEY(`rightDocumentId`) REFERENCES `documents`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE)",
+        )
+        listOf("leftDocumentId", "rightDocumentId").forEach { column ->
+            exec(
+                "CREATE INDEX IF NOT EXISTS `index_reconciliation_findings_$column` " +
+                    "ON `reconciliation_findings` (`$column`)",
+            )
+        }
+    }
+
     private const val SYNC_UUID =
         "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || " +
             "substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1,1) || " +
@@ -407,6 +436,6 @@ object KeepsakeMigrations {
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
         MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
-        MIGRATION_13_14,
+        MIGRATION_13_14, MIGRATION_14_15,
     )
 }
