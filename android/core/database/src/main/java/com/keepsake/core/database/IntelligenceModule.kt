@@ -6,6 +6,7 @@ import com.keepsake.domain.intelligence.CorrectDocumentCategory
 import com.keepsake.domain.intelligence.IntelligenceRepository
 import com.keepsake.domain.intelligence.IntelligenceReviewRepository
 import com.keepsake.domain.intelligence.ReconcileDocumentPair
+import com.keepsake.domain.intelligence.ReconcileRecentDocuments
 import com.keepsake.domain.intelligence.ReconciliationRepository
 import com.keepsake.domain.intelligence.ReviewField
 import com.keepsake.domain.processing.ExtractionRepository
@@ -55,6 +56,13 @@ object IntelligenceModule {
         intelligence: IntelligenceRepository,
         findings: ReconciliationRepository,
     ): ReconcileDocumentPair = ReconcileDocumentPair(intelligence, findings)
+
+    @Provides
+    @Singleton
+    fun provideReconcileRecentDocuments(
+        documents: DocumentRepository,
+        pair: ReconcileDocumentPair,
+    ): ReconcileRecentDocuments = ReconcileRecentDocuments(documents, pair)
 
     @Provides
     @Singleton
