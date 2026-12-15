@@ -34,6 +34,7 @@ import androidx.room.TypeConverters
         DeviceRegistrationEntity::class,
         LocalTransferEntity::class,
         TransferPartEntity::class,
+        ReconciliationFindingEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -57,6 +58,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun documentAnalysisDao(): DocumentAnalysisDao
     abstract fun extractionRunDao(): ExtractionRunDao
     abstract fun extractedFieldDao(): ExtractedFieldDao
+    abstract fun reconciliationFindingDao(): ReconciliationFindingDao
     abstract fun chunkDao(): ChunkDao
     abstract fun extractedPageDao(): ExtractedPageDao
     abstract fun transactionDao(): TransactionDao
@@ -74,6 +76,6 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 14
+        const val VERSION = 15
     }
 }
