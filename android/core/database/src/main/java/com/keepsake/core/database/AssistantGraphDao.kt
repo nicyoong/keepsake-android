@@ -29,3 +29,8 @@ data class EventRow(
     val eventDate: String?, val verificationStatus: String, val confidence: String?,
     val evidencePage: Int?, val evidenceChunkId: String?, val evidenceText: String?,
 )
+
+data class EntityRow(
+    val entityId: String, val entityType: String, val canonicalName: String, val documentId: String,
+    val documentTitle: String, val documentVersion: Int, val documentCreatedAt: Long, val category: String?,
+)

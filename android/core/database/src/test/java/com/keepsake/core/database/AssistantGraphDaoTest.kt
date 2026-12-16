@@ -22,6 +22,11 @@ class AssistantGraphDaoTest {
         val rows = database.assistantGraphDao().events(listOf("__none__"), 0, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30), 10)
         assertEquals(listOf("e1"), rows.map { it.eventId })
         assertEquals("Policy A", rows.single().documentTitle)
+        db.execSQL("INSERT INTO entities (id, entityType, normalizedName, canonicalName, aliases, confidence, createdAt, updatedAt, syncStatus, version, serverVersion) VALUES ('n1', 'ORG', 'acme', 'Acme', '[]', 1.0, 1, 1, 'LOCAL', 1, 0)")
+        db.execSQL("INSERT INTO document_entities (documentId, entityId, mentionCount, confidence, createdAt) VALUES ('d1', 'n1', 1, 1.0, 1)")
+        val entities = database.assistantGraphDao().entities("%acme%", 10)
+        assertEquals("Acme", entities.single().canonicalName)
+        assertEquals("d1", entities.single().documentId)
         database.close()
     }
 }
