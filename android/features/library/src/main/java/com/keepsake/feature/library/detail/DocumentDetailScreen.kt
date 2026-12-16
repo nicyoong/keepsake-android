@@ -84,6 +84,11 @@ fun DocumentDetailScreen(
                     onReview,
                     onCorrectCategory,
                 )
+                DocumentReconciliationSection(
+                    findings = state.findings,
+                    titles = state.findingTitles,
+                    currentDocumentId = document.id,
+                )
                 Text("Extracted text", style = MaterialTheme.typography.titleMedium)
                 if (state.pages.isEmpty()) {
                     Text(
