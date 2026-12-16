@@ -41,6 +41,22 @@ class AssistantViewModelTest {
         assertEquals(AssistantViewModel.INPUT_LIMIT, vm.uiState.value.input.length)
         vm.toggleSettings()
         assertTrue(vm.uiState.value.showSettings)
+        val saved = mutableListOf<AiProcessingPolicy>()
+        val recording = object : AssistantPolicyRepository {
+            override suspend fun get(accountId: String) = AiProcessingPolicy()
+            override suspend fun save(accountId: String, policy: AiProcessingPolicy) { saved += policy }
+        }
+        val policyVm = AssistantViewModel(runner, ConversationManager(repo), repo, recording, documents, account)
+        advanceUntilIdle()
+        policyVm.setRemoteProcessing(true)
+        policyVm.toggleExcludedDocument("d1")
+        policyVm.setRetentionDays(14)
+        advanceUntilIdle()
+        assertTrue(policyVm.uiState.value.policy.allowRemoteProcessing)
+        assertEquals("remote-default", policyVm.uiState.value.policy.providerId)
+        assertEquals(setOf("d1"), policyVm.uiState.value.policy.excludedDocumentIds)
+        assertEquals(14, policyVm.uiState.value.policy.retentionDays)
+        assertEquals(3, saved.size)
     }
     private fun message(id: String, conversationId: String) = AssistantMessage(id, conversationId, MessageRole.USER, "When does it expire?", MessageStatus.COMPLETE, 1L)
 }
