@@ -436,6 +436,35 @@ object KeepsakeMigrations {
         }
     }
 
+    /** Prompt 17 adds account scoped assistant conversations, messages, citations and feedback. */
+    val MIGRATION_15_16: Migration = object : SqlMigration(15, 16) {
+        override fun statements(exec: (String) -> Unit) {
+            exec("CREATE TABLE IF NOT EXISTS `assistant_conversations` (`id` TEXT NOT NULL, `accountId` TEXT NOT NULL, `title` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `summary` TEXT, `contextClearedAt` INTEGER, PRIMARY KEY(`id`))")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_conversations_accountId` ON `assistant_conversations` (`accountId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_messages` (`id` TEXT NOT NULL, `conversationId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `role` TEXT NOT NULL, `text` TEXT NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `clientMessageId` TEXT, `answerJson` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`conversationId`) REFERENCES `assistant_conversations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_messages_conversationId` ON `assistant_messages` (`conversationId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_messages_accountId` ON `assistant_messages` (`accountId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_messages_conversationId_clientMessageId` ON `assistant_messages` (`conversationId`, `clientMessageId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_citations` (`id` TEXT NOT NULL, `messageId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `documentId` TEXT NOT NULL, `documentVersion` INTEGER NOT NULL, `pageNumber` INTEGER, `fieldId` TEXT, `evidenceId` TEXT, `snippet` TEXT NOT NULL, `sourceType` TEXT NOT NULL, `sourceVerified` INTEGER NOT NULL, `documentTitle` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`messageId`) REFERENCES `assistant_messages`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_citations_messageId` ON `assistant_citations` (`messageId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_citations_accountId` ON `assistant_citations` (`accountId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_feedback` (`messageId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `rating` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`messageId`, `accountId`))")
+        }
+    }
+
+    /** Prompt 17 adds privacy policies, execution metrics and versioned embeddings. */
+    val MIGRATION_16_17: Migration = object : SqlMigration(16, 17) {
+        override fun statements(exec: (String) -> Unit) {
+            exec("CREATE TABLE IF NOT EXISTS `assistant_executions` (`id` TEXT NOT NULL, `accountId` TEXT NOT NULL, `conversationId` TEXT NOT NULL, `messageId` TEXT NOT NULL, `intent` TEXT NOT NULL, `providerId` TEXT NOT NULL, `retrievedCount` INTEGER NOT NULL, `evidenceCoverage` REAL NOT NULL, `citationValidity` REAL NOT NULL, `retrievalLatencyMs` INTEGER NOT NULL, `providerLatencyMs` INTEGER NOT NULL, `totalLatencyMs` INTEGER NOT NULL, `promptTokens` INTEGER NOT NULL, `completionTokens` INTEGER NOT NULL, `failedRetrievals` INTEGER NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_executions_accountId` ON `assistant_executions` (`accountId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_executions_conversationId` ON `assistant_executions` (`conversationId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_policies` (`accountId` TEXT NOT NULL, `allowRemoteProcessing` INTEGER NOT NULL, `providerId` TEXT NOT NULL, `retentionDays` INTEGER NOT NULL, `excludedDocumentIds` TEXT NOT NULL, `sensitiveCategories` TEXT NOT NULL, PRIMARY KEY(`accountId`))")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_embeddings` (`chunkId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `documentId` TEXT NOT NULL, `modelId` TEXT NOT NULL, `dimensions` INTEGER NOT NULL, `vectorJson` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`chunkId`, `modelId`))")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_embeddings_accountId` ON `assistant_embeddings` (`accountId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_embeddings_documentId` ON `assistant_embeddings` (`documentId`)")
+        }
+    }
+
     private const val SYNC_UUID =
         "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || " +
             "substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1,1) || " +
@@ -444,6 +473,6 @@ object KeepsakeMigrations {
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
         MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
-        MIGRATION_13_14, MIGRATION_14_15,
+        MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
     )
 }

@@ -35,6 +35,9 @@ import androidx.room.TypeConverters
         LocalTransferEntity::class,
         TransferPartEntity::class,
         ReconciliationFindingEntity::class,
+        AssistantConversationEntity::class, AssistantMessageEntity::class, AssistantCitationEntity::class,
+        AssistantFeedbackEntity::class, AssistantExecutionEntity::class, AssistantPolicyEntity::class,
+        AssistantEmbeddingEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -76,6 +79,6 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 15
+        const val VERSION = 17
     }
 }
