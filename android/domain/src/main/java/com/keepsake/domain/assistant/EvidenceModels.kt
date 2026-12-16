@@ -42,6 +42,7 @@ data class EvidenceItem(
     val category: com.keepsake.domain.intelligence.DocumentCategory? = null,
     val entityId: String? = null,
     val relatedDocumentId: String? = null,
+    val documentDate: LocalDate? = null,
     val documentTimestamp: Long = 0L,
 ) {
     init {

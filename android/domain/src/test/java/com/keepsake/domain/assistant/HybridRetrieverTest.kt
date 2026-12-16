@@ -33,4 +33,15 @@ class HybridRetrieverTest {
         assertEquals(listOf("fields:acct-a"), repo.calls.filter { it.startsWith("fields:") })
         assertTrue(result.gaps.contains("retrieval_failed:SEMANTIC_SEARCH"))
     }
+    @Test
+    fun `latest only keeps the newest document and comparison adds a second document`() = runTest {
+        val older = item("old", field = "total").copy(documentTimestamp = 1L)
+        val newer = item("new", field = "total").copy(documentId = "d2", documentTimestamp = 9L)
+        val latestPlan = RetrievalPlan(AssistantIntent.DOCUMENT_SEARCH, listOf(RetrievalStrategy.STRUCTURED_FIELDS), QueryParameters(latestOnly = true), "latest")
+        val latest = HybridRetriever(Fake(mapOf(RetrievalStrategy.STRUCTURED_FIELDS to listOf(older, newer)))).retrieve("acct-a", latestPlan)
+        assertEquals(listOf("new"), latest.items.map { it.id })
+        val comparePlan = RetrievalPlan(AssistantIntent.COMPARISON, listOf(RetrievalStrategy.STRUCTURED_FIELDS), QueryParameters(categories = setOf(DocumentCategory.INSURANCE), documentIds = listOf("d1")), "compare")
+        val compare = HybridRetriever(Fake(mapOf(RetrievalStrategy.STRUCTURED_FIELDS to listOf(older, newer)))).retrieve("acct-a", comparePlan)
+        assertEquals(setOf("d1", "d2"), compare.items.map { it.documentId }.toSet())
+    }
 }

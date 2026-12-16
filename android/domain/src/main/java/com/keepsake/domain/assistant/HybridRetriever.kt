@@ -22,13 +22,30 @@ class HybridRetriever(private val repository: AssistantRetrievalRepository) {
                 .onSuccess { found -> candidates += found.size; items += found }
                 .onFailure { gaps += "retrieval_failed:DOCUMENTS" }
         }
-        return RetrievalResult(
-            plan = plan,
-            items = EvidenceRanking.rank(items, plan.limit),
-            gaps = gaps,
-            strategiesUsed = used,
-            candidates = candidates,
-        )
+        var ranked = EvidenceRanking.rank(items, plan.limit)
+        if (plan.intent == AssistantIntent.COMPARISON && ranked.map { it.documentId }.distinct().size < 2) {
+            val extra = runCatching {
+                repository.fields(
+                    accountId,
+                    FieldEvidenceQuery(fieldNames = plan.parameters.fieldNames, categories = plan.parameters.categories, limit = plan.limit),
+                    excludedDocumentIds,
+                )
+            }.getOrDefault(emptyList())
+            candidates += extra.size
+            ranked = EvidenceRanking.rank(items + extra, plan.limit)
+        }
+        if (plan.parameters.latestOnly) ranked = latestOnly(ranked).take(plan.limit)
+        return RetrievalResult(plan, ranked, gaps = gaps, strategiesUsed = used, candidates = candidates)
+    }
+
+    private fun latestOnly(items: List<EvidenceItem>): List<EvidenceItem> {
+        if (items.isEmpty()) return items
+        val newest = items.maxWithOrNull(
+            compareBy<EvidenceItem> { it.documentTimestamp }
+                .thenBy { it.date ?: java.time.LocalDate.MIN }
+                .thenBy { it.documentId },
+        ) ?: return items
+        return items.filter { it.documentId == newest.documentId }
     }
 
     private suspend fun execute(
