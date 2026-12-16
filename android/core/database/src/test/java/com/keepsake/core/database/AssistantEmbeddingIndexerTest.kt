@@ -34,6 +34,9 @@ class AssistantEmbeddingIndexerTest {
         assertTrue(database.assistantRetrievalDao().embeddingModels() == listOf(provider.modelId))
         val rows2 = database.assistantRetrievalDao().embeddings(provider.modelId, 10)
         assertEquals(provider.dimensions, com.keepsake.domain.assistant.EmbeddingVectors.decode(rows2.single().vectorJson)!!.size)
+        database.openHelper.writableDatabase.execSQL("UPDATE documents SET deletedAt = 1 WHERE id = 'd1'")
+        assertEquals(0, indexer.reindexDocument("acct-a", "d1"))
+        assertTrue(database.assistantRetrievalDao().embeddings(provider.modelId, 10).isEmpty())
         database.close()
     }
 }

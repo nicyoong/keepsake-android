@@ -18,21 +18,35 @@ class AssistantEmbeddingIndexer(
         dao.deleteOtherModels(embeddings.modelId)
         var indexed = 0
         for (doc in db.documentDao().all().filter { it.deletedAt == null }) {
-            val category = db.documentAnalysisDao().byDocument(doc.id)?.category?.let { DocumentCategory.fromCode(it) }
-            if (category != null && category in skipCategories) continue
-            val chunks = db.chunkDao().byDocument(doc.id).filter { it.text.isNotBlank() }
-            if (chunks.isEmpty()) continue
-            val vectors = embeddings.embed(chunks.map { it.text.take(MAX_CHARS) })
-            val now = clock()
-            val rows = chunks.mapIndexedNotNull { index, chunk ->
-                vectors.getOrNull(index)?.let { vector ->
-                    AssistantEmbeddingEntity(chunk.id, accountId, doc.id, embeddings.modelId, vector.size, EmbeddingVectors.encode(vector), now)
-                }
-            }
-            dao.saveEmbeddings(rows)
-            indexed += rows.size
+            indexed += indexDocument(accountId, doc.id, skipCategories)
         }
         return indexed
+    }
+
+    suspend fun reindexDocument(accountId: String, documentId: String, skipCategories: Set<DocumentCategory> = SENSITIVE): Int {
+        if (!AssistantAccountScope(db.syncStateDao()).allows(accountId)) return 0
+        return indexDocument(accountId, documentId, skipCategories)
+    }
+
+    private suspend fun indexDocument(accountId: String, documentId: String, skipCategories: Set<DocumentCategory>): Int {
+        val dao = db.assistantRetrievalDao()
+        val doc = db.documentDao().byId(documentId)
+        val category = db.documentAnalysisDao().byDocument(documentId)?.category?.let { DocumentCategory.fromCode(it) }
+        if (doc == null || doc.deletedAt != null || (category != null && category in skipCategories)) {
+            dao.deleteEmbeddings(documentId, embeddings.modelId)
+            return 0
+        }
+        val chunks = db.chunkDao().byDocument(documentId).filter { it.text.isNotBlank() }
+        if (chunks.isEmpty()) return 0
+        val vectors = embeddings.embed(chunks.map { it.text.take(MAX_CHARS) })
+        val now = clock()
+        val rows = chunks.mapIndexedNotNull { index, chunk ->
+            vectors.getOrNull(index)?.let { vector ->
+                AssistantEmbeddingEntity(chunk.id, accountId, doc.id, embeddings.modelId, vector.size, EmbeddingVectors.encode(vector), now)
+            }
+        }
+        dao.saveEmbeddings(rows)
+        return rows.size
     }
 
     companion object {
