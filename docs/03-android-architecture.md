@@ -424,3 +424,25 @@ or search extracted fields yet.
   registers the periodic job at startup.
 - The transfer engine does not change metadata or delete a local file when a transfer
   fails. Offline document browsing is unchanged.
+
+## Cross document reconciliation (Prompt 16)
+
+- **Findings are observations, not edits.** `ReconcileDocuments` compares two
+  `DocumentIntelligence` results and returns `ReconciliationFinding` values for shared
+  identifiers, conflicting amounts in the same currency and conflicting dates. Each side
+  keeps its document id, field id, value, currency and evidence; rejected fields are
+  ignored and neither value is marked correct.
+- **Comparison is conservative.** `ReconcileRecentDocuments` compares a newly analyzed
+  document with at most five recent documents, skips a pair with no stored result and
+  catches a failing pair so reconciliation never fails the processing job.
+- **Persisted through a repository.** `ReconciliationRepository` records findings and
+  reads those for one document. Room version 15 adds `reconciliation_findings`, and both
+  sides cascade with their documents. `ReconcileDocumentPair` loads both analyses and
+  records the result.
+- **Runs after analysis.** `DocumentProcessingWorker` calls `ReconcileRecentDocuments`
+  only when `AnalyzeDocument` succeeds. Hilt provides the repository and both use cases
+  from `IntelligenceModule`.
+- **Visible on the document detail.** `DocumentDetailViewModel` loads the findings for
+  the open document and the titles of the other documents. `DocumentReconciliationSection`
+  lists each kind, message and both values with their document labels, and shows an empty
+  state when there is no finding. Nothing is auto-corrected from this section.

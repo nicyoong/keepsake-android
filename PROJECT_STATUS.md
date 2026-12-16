@@ -93,6 +93,42 @@
   no version retention deletion and no upload rate limit. See
   `docs/PROMPT_15_REPORT.md` for the full limitation list.
 
+## Prompt 16: cross document reconciliation
+
+- **Implemented.** A pure domain comparison reports shared identifiers, conflicting
+  amounts in the same currency and conflicting dates across two analyzed documents. Both
+  sides keep their document id, field id, value, currency and evidence, rejected fields
+  are ignored and no field is edited.
+- **Persistence.** Room version 15 adds `reconciliation_findings` through migration 14
+  to 15, with foreign keys to both documents. `RoomReconciliationRepository` upserts
+  findings and reads the findings of one document.
+- **Trigger.** `ReconcileDocumentPair` loads both analyses and records findings.
+  `ReconcileRecentDocuments` compares a newly analyzed document with up to five recent
+  documents and skips a failing pair. `DocumentProcessingWorker` calls it when analysis
+  succeeds.
+- **Document detail.** The detail screen shows related findings with the kind, message,
+  both values and the other document title, and an honest empty state.
+- **Not implemented.** No UI to resolve a finding, no deletion of stale findings after a
+  re-analysis, no cross document findings list across the whole library, no evidence
+  columns copied into the finding row and no device run. See `docs/PROMPT_16_REPORT.md`.
+
+## Prompt 16 verification
+
+- **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 403 tests, 0
+  failures, including the reconciliation models, comparison rules, pair use case, pair
+  order and recent document limit.
+- **Database tests: PASS on JDK 17.** `:core:database:testDebugUnitTest` runs 243 tests,
+  0 failures, including migration 14 to 15, the finding DAO, mapping and repository.
+- **Processing tests: PASS on JDK 17.** `:core:processing:testDebugUnitTest` runs 16
+  tests, 0 failures.
+- **Library tests: PASS on JDK 17.** `:features:library:testDebugUnitTest` runs 51 tests,
+  0 failures, including the detail ViewModel findings load and Compose section test.
+- **App tests: PASS on JDK 17.** `:app:testDebugUnitTest` runs 32 tests, 0 failures.
+- **Debug build: PASS on JDK 17.** `:app:assembleDebug` succeeds with the AAR metadata
+  excludes recorded above.
+- **Not verified on a device.** No emulator was available, so the findings section was
+  not viewed on a phone and the worker trigger was not run on a device.
+
 ## Backend decisions (Prompt 13)
 
 - **Modular monolith, feature packages.** Six Gradle modules keep the dependency rule
@@ -564,8 +600,8 @@
 
 ## Next milestone
 
-Prompt 14 per the project plan. Prompt 13 stopped at the backend foundation: there is
-no synchronization, no binary upload and no automatic use of the network client.
+Prompt 17 per the project plan. Prompts 15 and 16 are complete on Android and the
+backend; see their reports for the remaining limits.
 
 ## Search verification (Prompt 10)
 
