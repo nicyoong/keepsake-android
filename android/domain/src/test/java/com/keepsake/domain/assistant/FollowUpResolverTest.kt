@@ -1,5 +1,6 @@
 package com.keepsake.domain.assistant
 
+import com.keepsake.domain.intelligence.DocumentCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,6 +14,8 @@ class FollowUpResolverTest {
     private val context = ConversationContext(
         turns = listOf(ContextTurn("m1", MessageRole.ASSISTANT, "It expires soon.")),
         lastCitedDocumentIds = listOf("doc-a", "doc-b"),
+        lastCategories = setOf(DocumentCategory.INSURANCE),
+        lastSearchText = "vehicle",
     )
 
     @Test
@@ -32,5 +35,16 @@ class FollowUpResolverTest {
         val single = context.copy(lastCitedDocumentIds = listOf("doc-a"))
         val resolved = resolver.resolve(query("Show me the policy"), single) as FollowUpResolution.Resolved
         assertEquals(listOf("doc-a"), resolved.query.parameters.documentIds)
+    }
+
+    @Test
+    fun `asset references and comparisons use validated context only`() {
+        val vehicle = resolver.resolve(query("Show me that vehicle"), context) as FollowUpResolution.Resolved
+        assertEquals("vehicle", vehicle.query.parameters.searchText)
+        assertTrue(resolver.resolve(query("Show me that vehicle"), ConversationContext()) is FollowUpResolution.Clarification)
+        val single = context.copy(lastCitedDocumentIds = listOf("doc-a"))
+        val compare = resolver.resolve(query("Compare it with another policy"), single) as FollowUpResolution.Resolved
+        assertEquals(AssistantIntent.COMPARISON, compare.query.intent)
+        assertEquals(listOf("doc-a"), compare.query.parameters.documentIds)
     }
 }
