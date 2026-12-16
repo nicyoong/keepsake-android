@@ -22,6 +22,17 @@ interface AssistantGraphDao {
         categories: List<String>, categoryCount: Int, from: LocalDate?, to: LocalDate?, limit: Int,
     ): List<EventRow>
 
+    @Query(
+        "SELECT e.id AS entityId, e.entityType AS entityType, e.canonicalName AS canonicalName, " +
+            "de.documentId AS documentId, d.title AS documentTitle, d.version AS documentVersion, " +
+            "d.createdAt AS documentCreatedAt, a.category AS category FROM entities e " +
+            "JOIN document_entities de ON de.entityId = e.id JOIN documents d ON d.id = de.documentId " +
+            "LEFT JOIN document_analysis a ON a.documentId = d.id " +
+            "WHERE e.deletedAt IS NULL AND d.deletedAt IS NULL " +
+            "AND (LOWER(e.normalizedName) LIKE :pattern OR LOWER(e.canonicalName) LIKE :pattern) " +
+            "ORDER BY e.canonicalName ASC, d.createdAt DESC LIMIT :limit",
+    )
+    suspend fun entities(pattern: String, limit: Int): List<EntityRow>
 }
 data class EventRow(
     val eventId: String, val documentId: String?, val documentTitle: String?, val documentVersion: Int?,
