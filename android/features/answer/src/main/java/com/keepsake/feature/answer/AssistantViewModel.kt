@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.assistant.*
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 /** Owns assistant screen state, conversation persistence and streaming turn events. */
@@ -26,6 +29,7 @@ class AssistantViewModel @Inject constructor(
     private var accountId: String = "local"
     private var assistantMessageId: String? = null
     private var lastQuestion: String? = null
+    private var activeTurnJob: Job? = null
     init {
         viewModelScope.launch {
             accountId = accountProvider.activeAccountId()
@@ -76,5 +80,38 @@ class AssistantViewModel @Inject constructor(
     fun submitFeedback(messageId: String, rating: FeedbackRating) = viewModelScope.launch {
         repository.saveFeedback(accountId, messageId, rating, System.currentTimeMillis())
     }
+    fun send(text: String? = null) {
+        val question = (text ?: _uiState.value.input).trim()
+        if (question.isBlank() || _uiState.value.isStreaming) return
+        lastQuestion = question
+        assistantMessageId = null
+        _uiState.update { it.copy(input = "", isStreaming = true, streamingText = "", retrievalStatus = "Planning retrieval", errorMessage = null, canRetry = false) }
+        val clientId = UUID.randomUUID().toString()
+        activeTurnJob = viewModelScope.launch {
+            try {
+                runner.ask(accountId, _uiState.value.activeConversationId, question, clientId).collect { event ->
+                    when (event) {
+                        is AssistantStreamEvent.Started -> { assistantMessageId = event.assistantMessageId; _uiState.update { it.copy(activeConversationId = event.conversationId) } }
+                        is AssistantStreamEvent.RetrievalProgress -> _uiState.update { it.copy(retrievalStatus = "Searching ${event.strategy.name.lowercase().replace('_', ' ')} (${event.completed}/${event.total})") }
+                        is AssistantStreamEvent.PartialAnswer -> _uiState.update { s -> s.copy(streamingText = if (s.streamingText.isBlank()) event.text else s.streamingText + "\n" + event.text) }
+                        is AssistantStreamEvent.Citations -> Unit
+                        is AssistantStreamEvent.Completed -> finishTurn()
+                        is AssistantStreamEvent.Failed -> _uiState.update { it.copy(isStreaming = false, streamingText = "", retrievalStatus = null, errorMessage = event.message, canRetry = event.retryable) }
+                        is AssistantStreamEvent.Cancelled -> finishTurn()
+                    }
+                }
+            } catch (cancelled: CancellationException) { throw cancelled } catch (_: Throwable) {
+                _uiState.update { it.copy(isStreaming = false, streamingText = "", retrievalStatus = null, errorMessage = "The assistant could not finish. Try again.", canRetry = true) }
+            }
+        }
+    }
+    private fun finishTurn() {
+        activeTurnJob = null
+        assistantMessageId = null
+        _uiState.update { it.copy(isStreaming = false, streamingText = "", retrievalStatus = null, errorMessage = null, canRetry = false) }
+    }
+    fun cancel() { assistantMessageId?.let { runner.cancel(it) } }
+    fun retry() { lastQuestion?.let { send(it) } }
+    fun sendSuggestion(text: String) = send(text)
     companion object { const val INPUT_LIMIT = 2000 }
 }
