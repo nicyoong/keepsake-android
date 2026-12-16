@@ -27,6 +27,11 @@ class AssistantGraphDaoTest {
         val entities = database.assistantGraphDao().entities("%acme%", 10)
         assertEquals("Acme", entities.single().canonicalName)
         assertEquals("d1", entities.single().documentId)
+        db.execSQL("INSERT INTO documents (id, contentHash, name, title, mimeType, fileSize, storagePath, type, state, createdAt, updatedAt, syncStatus, version, serverVersion) VALUES ('d2', 'h2', 'q.pdf', 'Invoice B', 'application/pdf', 10, 'p', 'PDF', 'READY', 100, 100, 'LOCAL', 1, 0)")
+        db.execSQL("INSERT INTO reconciliation_findings (id, kind, fieldName, message, leftDocumentId, leftFieldId, leftValue, leftCurrency, rightDocumentId, rightFieldId, rightValue, rightCurrency, createdAt) VALUES ('f1', 'CONFLICTING_AMOUNT', 'total_amount', 'differs', 'd1', 'l1', '100.00', 'USD', 'd2', 'r1', '120.00', 'USD', 1)")
+        val findings = database.assistantGraphDao().findings(listOf("d1"), 1, 10)
+        assertEquals("f1", findings.single().findingId)
+        assertEquals("Invoice B", findings.single().rightTitle)
         database.close()
     }
 }

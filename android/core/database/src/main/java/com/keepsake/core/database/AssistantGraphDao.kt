@@ -33,6 +33,32 @@ interface AssistantGraphDao {
             "ORDER BY e.canonicalName ASC, d.createdAt DESC LIMIT :limit",
     )
     suspend fun entities(pattern: String, limit: Int): List<EntityRow>
+
+    @Query(
+        "SELECT r.id AS relationshipId, r.relationType AS relationType, r.description AS description, " +
+            "r.evidenceQuote AS evidenceQuote, r.evidencePage AS evidencePage, r.verificationStatus AS verificationStatus, " +
+            "r.documentId AS documentId, d.title AS documentTitle, d.version AS documentVersion, " +
+            "d.createdAt AS documentCreatedAt, a.category AS category FROM graph_relationships r " +
+            "JOIN entities s ON s.id = r.sourceNodeId JOIN entities t ON t.id = r.targetNodeId " +
+            "JOIN documents d ON d.id = r.documentId LEFT JOIN document_analysis a ON a.documentId = d.id " +
+            "WHERE r.documentId IS NOT NULL AND d.deletedAt IS NULL " +
+            "AND (LOWER(s.canonicalName) LIKE :pattern OR LOWER(t.canonicalName) LIKE :pattern) " +
+            "ORDER BY r.id LIMIT :limit",
+    )
+    suspend fun relationships(pattern: String, limit: Int): List<RelationshipRow>
+
+    @Query(
+        "SELECT f.id AS findingId, f.kind AS kind, f.fieldName AS fieldName, f.message AS message, " +
+            "f.leftDocumentId AS leftDocumentId, f.leftFieldId AS leftFieldId, f.leftValue AS leftValue, f.leftCurrency AS leftCurrency, " +
+            "f.rightDocumentId AS rightDocumentId, f.rightFieldId AS rightFieldId, f.rightValue AS rightValue, f.rightCurrency AS rightCurrency, " +
+            "l.title AS leftTitle, l.version AS leftVersion, l.createdAt AS leftCreatedAt, la.category AS leftCategory, " +
+            "r.title AS rightTitle, r.version AS rightVersion, r.createdAt AS rightCreatedAt, ra.category AS rightCategory " +
+            "FROM reconciliation_findings f JOIN documents l ON l.id = f.leftDocumentId JOIN documents r ON r.id = f.rightDocumentId " +
+            "LEFT JOIN document_analysis la ON la.documentId = f.leftDocumentId LEFT JOIN document_analysis ra ON ra.documentId = f.rightDocumentId " +
+            "WHERE l.deletedAt IS NULL AND r.deletedAt IS NULL " +
+            "AND (:docCount = 0 OR f.leftDocumentId IN (:documentIds) OR f.rightDocumentId IN (:documentIds)) LIMIT :limit",
+    )
+    suspend fun findings(documentIds: List<String>, docCount: Int, limit: Int): List<ConflictRow>
 }
 data class EventRow(
     val eventId: String, val documentId: String?, val documentTitle: String?, val documentVersion: Int?,
@@ -44,4 +70,18 @@ data class EventRow(
 data class EntityRow(
     val entityId: String, val entityType: String, val canonicalName: String, val documentId: String,
     val documentTitle: String, val documentVersion: Int, val documentCreatedAt: Long, val category: String?,
+)
+
+data class RelationshipRow(
+    val relationshipId: String, val relationType: String, val description: String?, val evidenceQuote: String?,
+    val evidencePage: Int?, val verificationStatus: String, val documentId: String, val documentTitle: String,
+    val documentVersion: Int, val documentCreatedAt: Long, val category: String?,
+)
+
+data class ConflictRow(
+    val findingId: String, val kind: String, val fieldName: String, val message: String,
+    val leftDocumentId: String, val leftFieldId: String, val leftValue: String, val leftCurrency: String?,
+    val rightDocumentId: String, val rightFieldId: String, val rightValue: String, val rightCurrency: String?,
+    val leftTitle: String, val leftVersion: Int, val leftCreatedAt: Long, val leftCategory: String?,
+    val rightTitle: String, val rightVersion: Int, val rightCreatedAt: Long, val rightCategory: String?,
 )
