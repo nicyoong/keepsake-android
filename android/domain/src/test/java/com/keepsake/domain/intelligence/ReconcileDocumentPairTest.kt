@@ -49,6 +49,21 @@ class ReconcileDocumentPairTest {
     }
 
     @Test
+    fun `the pair order does not change the finding or its id`() = runTest {
+        coEvery { intelligence.observe("a") } returns flowOf(document("a", "120.00"))
+        coEvery { intelligence.observe("b") } returns flowOf(document("b", "130.00"))
+        coEvery { repository.record(any()) } returns 1
+
+        assertEquals(1, useCase()("b", "a"))
+
+        coVerify {
+            repository.record(
+                match { it.single().left.documentId == "a" && it.single().right.documentId == "b" },
+            )
+        }
+    }
+
+    @Test
     fun `a document without a result records nothing`() = runTest {
         coEvery { intelligence.observe("a") } returns flowOf(document("a", "120.00"))
         coEvery { intelligence.observe("b") } returns flowOf(null)
