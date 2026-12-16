@@ -77,4 +77,42 @@ internal class RoomReconciliationRepositoryTest {
         assertEquals(0, repository.replacePair("a", "b", emptyList()))
         assertTrue(repository.observeForDocument("a").first().isEmpty())
     }
+
+    @Test
+    fun `recomputing a pair removes old findings and leaves other pairs alone`() = runTest {
+        db.documentDao().upsertAll(listOf(doc("a"), doc("b"), doc("c")))
+        repository.replacePair(
+            "a",
+            "b",
+            listOf(
+                finding(),
+                finding(
+                    kind = ReconciliationKind.SHARED_IDENTIFIER,
+                    fieldName = "invoice_number",
+                ),
+            ),
+        )
+        repository.replacePair("a", "c", listOf(finding(rightDocumentId = "c")))
+
+        assertEquals(1, repository.replacePair("a", "b", listOf(finding())))
+        val afterOne = repository.observeForDocument("a").first()
+        assertEquals(2, afterOne.size)
+
+        assertEquals(0, repository.replacePair("b", "a", emptyList()))
+        val aFindings = repository.observeForDocument("a").first()
+        assertEquals(1, aFindings.size)
+        assertEquals("c", aFindings.single().right.documentId)
+        assertTrue(repository.observeForDocument("b").first().isEmpty())
+    }
+
+    @Test
+    fun `observing the findings of a document reads the stored rows`() = runTest {
+        db.documentDao().upsertAll(listOf(doc("a"), doc("b"), doc("c")))
+        assertTrue(repository.observeForDocument("a").first().isEmpty())
+
+        repository.replacePair("a", "b", listOf(finding()))
+        repository.replacePair("a", "c", listOf(finding(rightDocumentId = "c")))
+
+        assertEquals(2, repository.observeForDocument("a").first().size)
+    }
 }
