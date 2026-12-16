@@ -25,5 +25,7 @@ class AssistantAccountScopeTest {
         assertTrue(scope.allows("acct-a"))
         assertFalse(scope.allows("local"))
         assertFalse(scope.allows("  "))
+        val provider: com.keepsake.domain.assistant.AssistantAccountProvider = scope
+        assertEquals("acct-a", provider.activeAccountId())
     }
 }

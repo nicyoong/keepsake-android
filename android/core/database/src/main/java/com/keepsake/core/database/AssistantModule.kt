@@ -1,4 +1,5 @@
 package com.keepsake.core.database
+import com.keepsake.domain.assistant.AssistantAccountProvider
 import com.keepsake.domain.assistant.AssistantOrchestrator
 import com.keepsake.domain.assistant.AssistantPolicyRepository
 import com.keepsake.domain.assistant.AssistantRepository
@@ -20,6 +21,9 @@ object AssistantModule {
     @Provides
     @Singleton
     fun provideAssistantAccountScope(db: AppDatabase): AssistantAccountScope = AssistantAccountScope(db.syncStateDao())
+    @Provides
+    @Singleton
+    fun provideAssistantAccountProvider(scope: AssistantAccountScope): AssistantAccountProvider = scope
     @Provides
     @Singleton
     fun provideAssistantRetrievalRepository(

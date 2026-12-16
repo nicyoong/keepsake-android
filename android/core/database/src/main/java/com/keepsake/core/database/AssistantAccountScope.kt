@@ -1,8 +1,10 @@
 package com.keepsake.core.database
 
+import com.keepsake.domain.assistant.AssistantAccountProvider
+
 /** Resolves the active local account from sync state and isolates every assistant read. */
-class AssistantAccountScope(private val syncStateDao: SyncStateDao) {
-    suspend fun activeAccountId(): String =
+class AssistantAccountScope(private val syncStateDao: SyncStateDao) : AssistantAccountProvider {
+    override suspend fun activeAccountId(): String =
         syncStateDao.get()?.accountId?.trim()?.takeIf { it.isNotEmpty() } ?: LOCAL_ACCOUNT
 
     suspend fun allows(accountId: String): Boolean = accountId.isNotBlank() && accountId == activeAccountId()
