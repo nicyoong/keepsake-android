@@ -11,6 +11,8 @@ import com.keepsake.domain.intelligence.CorrectDocumentCategory
 import com.keepsake.domain.intelligence.DocumentCategory
 import com.keepsake.domain.intelligence.FieldAction
 import com.keepsake.domain.intelligence.IntelligenceRepository
+import com.keepsake.domain.intelligence.ReconciliationFinding
+import com.keepsake.domain.intelligence.ReconciliationRepository
 import com.keepsake.domain.intelligence.ReviewField
 import com.keepsake.domain.TagRepository
 import com.keepsake.domain.processing.ExtractionRepository
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -44,6 +47,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val analyzeDocument: AnalyzeDocument,
     private val reviewField: ReviewField,
     private val categoryCorrection: CorrectDocumentCategory,
+    private val reconciliation: ReconciliationRepository,
 ) : ViewModel() {
 
     private val id: String = savedStateHandle[ARGUMENT_ID] ?: error("documentId is required")
@@ -81,8 +85,26 @@ class DocumentDetailViewModel @Inject constructor(
                 ?: failure?.takeIf { it !is NoSuchElementException }?.message,
         )
     }
-    private val content = combine(base, intelligence.observe(id)) { state, analysis ->
-        state.copy(intelligence = analysis)
+    private val content: Flow<DocumentDetailUiState> = combine(
+        base,
+        intelligence.observe(id).map { analysis -> analysis to loadFindings() },
+    ) { state, (analysis, loaded) ->
+        state.copy(
+            intelligence = analysis,
+            findings = loaded.first,
+            findingTitles = loaded.second,
+        )
+    }
+
+    private suspend fun loadFindings(): Pair<List<ReconciliationFinding>, Map<String, String>> {
+        val list = runCatching { reconciliation.forDocument(id) }.getOrDefault(emptyList())
+        val otherIds = list.flatMap { listOf(it.left.documentId, it.right.documentId) }
+            .filter { it != id }
+            .distinct()
+        val titles = otherIds.associateWith { other ->
+            getDocument(other).getOrNull()?.title ?: "Another document"
+        }
+        return list to titles
     }
 
     val uiState: StateFlow<DocumentDetailUiState> = combine(
