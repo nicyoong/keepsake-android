@@ -37,6 +37,7 @@ class AssistantOrchestratorTest {
         assertEquals(1, replay.size)
         assertTrue(replay.single() is AssistantStreamEvent.Completed)
         assertEquals(2, repository.messageList.value.size)
+        val runner: AssistantRunner = orchestrator; assertTrue(runner.ask("acct-a", null, "   ", "r1").toList().single() is AssistantStreamEvent.Failed)
     }
     @Test
     fun `cancellation and generation failures end the stream without a completed answer`() = runTest {

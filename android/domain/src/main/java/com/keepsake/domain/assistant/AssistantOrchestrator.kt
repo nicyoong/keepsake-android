@@ -24,10 +24,10 @@ class AssistantOrchestrator(
     private val providerParser: ProviderAnswerParser = ProviderAnswerParser(),
     private val telemetry: AssistantTelemetry = AssistantTelemetry(),
     private val clock: () -> Long = { System.currentTimeMillis() },
-) {
+ ) : AssistantRunner {
     private val cancelled = ConcurrentHashMap<String, Boolean>()
-    fun cancel(assistantMessageId: String) { cancelled[assistantMessageId] = true }
-    fun ask(accountId: String, conversationId: String?, question: String, clientMessageId: String): Flow<AssistantStreamEvent> = flow {
+    override fun cancel(assistantMessageId: String) { cancelled[assistantMessageId] = true }
+    override fun ask(accountId: String, conversationId: String?, question: String, clientMessageId: String): Flow<AssistantStreamEvent> = flow {
         val understood = understanding.understand(question)
         if (understood !is UnderstandingResult.Ready) {
             val message = (understood as? UnderstandingResult.TooLong)?.message ?: "Type a question first."

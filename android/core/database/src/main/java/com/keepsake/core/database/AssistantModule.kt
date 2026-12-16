@@ -4,6 +4,7 @@ import com.keepsake.domain.assistant.AssistantOrchestrator
 import com.keepsake.domain.assistant.AssistantPolicyRepository
 import com.keepsake.domain.assistant.AssistantRepository
 import com.keepsake.domain.assistant.AssistantRetrievalRepository
+import com.keepsake.domain.assistant.AssistantRunner
 import com.keepsake.domain.assistant.ConversationManager
 import com.keepsake.domain.assistant.HashingEmbeddingProvider
 import com.keepsake.domain.assistant.HybridRetriever
@@ -68,4 +69,7 @@ object AssistantModule {
         retriever: HybridRetriever,
         policies: PolicyGuard,
     ): AssistantOrchestrator = AssistantOrchestrator(conversations, repository, retriever, policies = policies)
+    @Provides
+    @Singleton
+    fun provideAssistantRunner(orchestrator: AssistantOrchestrator): AssistantRunner = orchestrator
 }
