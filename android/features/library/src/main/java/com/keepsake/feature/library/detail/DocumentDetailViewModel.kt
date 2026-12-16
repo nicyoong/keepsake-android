@@ -11,6 +11,8 @@ import com.keepsake.domain.intelligence.CorrectDocumentCategory
 import com.keepsake.domain.intelligence.DocumentCategory
 import com.keepsake.domain.intelligence.FieldAction
 import com.keepsake.domain.intelligence.IntelligenceRepository
+import com.keepsake.domain.intelligence.ReconciliationFinding
+import com.keepsake.domain.intelligence.ReconciliationRepository
 import com.keepsake.domain.intelligence.ReviewField
 import com.keepsake.domain.TagRepository
 import com.keepsake.domain.processing.ExtractionRepository
@@ -24,8 +26,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -44,6 +48,7 @@ class DocumentDetailViewModel @Inject constructor(
     private val analyzeDocument: AnalyzeDocument,
     private val reviewField: ReviewField,
     private val categoryCorrection: CorrectDocumentCategory,
+    private val reconciliation: ReconciliationRepository,
 ) : ViewModel() {
 
     private val id: String = savedStateHandle[ARGUMENT_ID] ?: error("documentId is required")
@@ -81,8 +86,29 @@ class DocumentDetailViewModel @Inject constructor(
                 ?: failure?.takeIf { it !is NoSuchElementException }?.message,
         )
     }
-    private val content = combine(base, intelligence.observe(id)) { state, analysis ->
-        state.copy(intelligence = analysis)
+    private val findings: Flow<FindingsState> = reconciliation.observeForDocument(id)
+        .map { list ->
+            val otherIds = list.flatMap { listOf(it.left.documentId, it.right.documentId) }
+                .filter { it != id }
+                .distinct()
+            val titles = otherIds.associateWith { other ->
+                getDocument(other).getOrNull()?.title ?: "Another document"
+            }
+            FindingsState(findings = list, titles = titles)
+        }
+        .catch { emit(FindingsState(error = FINDINGS_ERROR)) }
+
+    private val content: Flow<DocumentDetailUiState> = combine(
+        base,
+        intelligence.observe(id),
+        findings,
+    ) { state, analysis, loaded ->
+        state.copy(
+            intelligence = analysis,
+            findings = loaded.findings,
+            findingTitles = loaded.titles,
+            findingsErrorMessage = loaded.error,
+        )
     }
 
     val uiState: StateFlow<DocumentDetailUiState> = combine(
@@ -142,6 +168,14 @@ class DocumentDetailViewModel @Inject constructor(
         }
     }
 }
+
+private data class FindingsState(
+    val findings: List<ReconciliationFinding> = emptyList(),
+    val titles: Map<String, String> = emptyMap(),
+    val error: String? = null,
+)
+
+private const val FINDINGS_ERROR = "Could not load related findings"
 
 /** Navigation argument names shared with the route definition. */
 const val ARGUMENT_ID = "documentId"

@@ -5,6 +5,9 @@ import com.keepsake.domain.intelligence.AnalyzeDocument
 import com.keepsake.domain.intelligence.CorrectDocumentCategory
 import com.keepsake.domain.intelligence.IntelligenceRepository
 import com.keepsake.domain.intelligence.IntelligenceReviewRepository
+import com.keepsake.domain.intelligence.ReconcileDocumentPair
+import com.keepsake.domain.intelligence.ReconcileRecentDocuments
+import com.keepsake.domain.intelligence.ReconciliationRepository
 import com.keepsake.domain.intelligence.ReviewField
 import com.keepsake.domain.processing.ExtractionRepository
 import dagger.Module
@@ -41,6 +44,25 @@ object IntelligenceModule {
     @Singleton
     fun provideReviewField(repository: IntelligenceReviewRepository): ReviewField =
         ReviewField(repository)
+
+    @Provides
+    @Singleton
+    fun provideReconciliationRepository(db: AppDatabase): ReconciliationRepository =
+        RoomReconciliationRepository(db)
+
+    @Provides
+    @Singleton
+    fun provideReconcileDocumentPair(
+        intelligence: IntelligenceRepository,
+        findings: ReconciliationRepository,
+    ): ReconcileDocumentPair = ReconcileDocumentPair(intelligence, findings)
+
+    @Provides
+    @Singleton
+    fun provideReconcileRecentDocuments(
+        documents: DocumentRepository,
+        pair: ReconcileDocumentPair,
+    ): ReconcileRecentDocuments = ReconcileRecentDocuments(documents, pair)
 
     @Provides
     @Singleton

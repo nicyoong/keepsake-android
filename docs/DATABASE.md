@@ -370,3 +370,16 @@ Room version 14 adds `local_transfers` and `transfer_parts` through migration 13
 checksum, part size, part count, bytes transferred, attempts and error category. It is
 the durable resume record. `transfer_parts` stores each completed part checksum and ETag
 with a composite primary key. Both tables are additive.
+
+## Cross document reconciliation (Prompt 16)
+
+Room version 15 adds `reconciliation_findings` through migration 14 to 15. Each row is one
+finding between two documents: kind (`SHARED_IDENTIFIER`, `CONFLICTING_AMOUNT` or
+`CONFLICTING_DATE`), field name and message, and both sides with their document id, field
+id, value and optional currency. The primary key is the stable finding id.
+
+The table has foreign keys to `documents` for both sides with `ON DELETE CASCADE`, so a
+removed document also removes its findings. Indexes on `leftDocumentId` and
+`rightDocumentId` serve the per document query. The `fieldId` on each side references the
+stored extracted field, which owns the evidence, so a finding never copies or edits a
+field. Findings are upserted, and recording one never changes a source document.

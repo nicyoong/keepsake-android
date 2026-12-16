@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.keepsake.domain.intelligence.AnalyzeDocument
+import com.keepsake.domain.intelligence.ReconcileRecentDocuments
 import com.keepsake.domain.processing.ProcessingCoordinator
 import com.keepsake.domain.processing.ProcessingError
 import com.keepsake.domain.processing.ProcessingOutcome
@@ -25,6 +26,7 @@ class DocumentProcessingWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val coordinator: ProcessingCoordinator,
     private val analyzeDocument: AnalyzeDocument,
+    private val reconcileRecent: ReconcileRecentDocuments,
     private val index: DocumentIndexer,
 ) : CoroutineWorker(appContext, params) {
 
@@ -47,7 +49,7 @@ class DocumentProcessingWorker @AssistedInject constructor(
         }
         return when (nextProcessingAttempt(outcome, runAttemptCount)) {
             ProcessingAttempt.SUCCEEDED -> {
-                analyzeDocument(documentId)
+                if (analyzeDocument(documentId)) reconcileRecent(documentId)
                 index.reindex(documentId)
                 Result.success()
             }

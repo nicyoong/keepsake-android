@@ -34,12 +34,17 @@ class MigrationV6Test {
         KeepsakeMigrations.MIGRATION_5_6.migrate(db)
         val names = db.query(
             "SELECT name FROM sqlite_master WHERE name IN " +
-                "('extraction_runs','index_extraction_runs_documentId_extractionVersion')",
+                "('extraction_runs','index_extraction_runs_documentId_extractionVersion'," +
+                "'index_extraction_runs_documentId')",
         ).use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
         }
         assertEquals(
-            setOf("extraction_runs", "index_extraction_runs_documentId_extractionVersion"),
+            setOf(
+                "extraction_runs",
+                "index_extraction_runs_documentId_extractionVersion",
+                "index_extraction_runs_documentId",
+            ),
             names.toSet(),
         )
     }

@@ -13,6 +13,10 @@ import com.keepsake.core.ui.KeepsakeTheme
 import com.keepsake.domain.processing.PageText
 import com.keepsake.domain.processing.ProcessingStage
 import com.keepsake.domain.processing.TextSource
+import com.keepsake.domain.intelligence.FieldReference
+import com.keepsake.domain.intelligence.IssueSeverity
+import com.keepsake.domain.intelligence.ReconciliationFinding
+import com.keepsake.domain.intelligence.ReconciliationKind
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -100,6 +104,54 @@ class DocumentDetailScreenTest {
         compose.onNodeWithText("Retry processing").performScrollTo().performClick()
 
         assertTrue(retried)
+    }
+
+    @Test
+    fun `cross document findings show both values and the other document`() {
+        val finding = ReconciliationFinding(
+            ReconciliationKind.CONFLICTING_AMOUNT,
+            IssueSeverity.REVIEW,
+            "total_amount",
+            "Total amount differs: 120.00 and 130.00",
+            FieldReference("d1", "f1", "total_amount", "Total amount", "120.00", "EUR"),
+            FieldReference("d2", "f2", "total_amount", "Total amount", "130.00", "EUR"),
+        )
+        compose.setContent {
+            KeepsakeTheme {
+                DocumentDetailScreen(
+                    state = DocumentDetailUiState(
+                        document = document,
+                        findings = listOf(finding),
+                        findingTitles = mapOf("d2" to "bill.pdf"),
+                        isLoading = false,
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithText("Conflicting amount").assertExists()
+        compose.onNodeWithText("Total amount: 120.00 EUR (this document)").assertExists()
+        compose.onNodeWithText("Total amount: 130.00 EUR (bill.pdf)").assertExists()
+    }
+
+    @Test
+    fun `a findings load error replaces the empty state`() {
+        compose.setContent {
+            KeepsakeTheme {
+                DocumentDetailScreen(
+                    state = DocumentDetailUiState(
+                        document = document,
+                        findingsErrorMessage = "Could not load related findings",
+                        isLoading = false,
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithText("Could not load related findings").assertExists()
+        compose.onNodeWithText(
+            "No shared identifiers or conflicting values with other analyzed documents.",
+        ).assertDoesNotExist()
     }
 
     @Test
