@@ -4,7 +4,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Loads two analyzed documents and stores the findings between them. A document with no
- * stored result is skipped, and nothing is stored when both ids are the same.
+ * stored result is skipped, and nothing is stored when both ids are the same. A new
+ * comparison replaces the old findings of the pair, even when it finds nothing.
  */
 class ReconcileDocumentPair(
     private val intelligence: IntelligenceRepository,
@@ -17,6 +18,6 @@ class ReconcileDocumentPair(
         val rightId = maxOf(firstDocumentId, secondDocumentId)
         val left = intelligence.observe(leftId).first() ?: return 0
         val right = intelligence.observe(rightId).first() ?: return 0
-        return repository.record(reconcile(left, right))
+        return repository.replacePair(leftId, rightId, reconcile(left, right))
     }
 }

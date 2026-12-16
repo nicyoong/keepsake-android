@@ -1,7 +1,16 @@
 package com.keepsake.domain.intelligence
 
-/** Stores cross document findings. Recording a finding never replaces a field. */
+import kotlinx.coroutines.flow.Flow
+
+/** Stores and reads cross document findings. Recording never replaces a field. */
 interface ReconciliationRepository {
-    suspend fun record(findings: List<ReconciliationFinding>): Int
-    suspend fun forDocument(documentId: String): List<ReconciliationFinding>
+    /** Replaces every finding between the two documents with [findings]. */
+    suspend fun replacePair(
+        firstDocumentId: String,
+        secondDocumentId: String,
+        findings: List<ReconciliationFinding>,
+    ): Int
+
+    /** Emits the stored findings for one document again after each change. */
+    fun observeForDocument(documentId: String): Flow<List<ReconciliationFinding>>
 }

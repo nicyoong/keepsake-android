@@ -37,12 +37,14 @@ class ReconcileDocumentPairTest {
     fun `two analyzed documents are reconciled and the findings are recorded`() = runTest {
         coEvery { intelligence.observe("a") } returns flowOf(document("a", "120.00"))
         coEvery { intelligence.observe("b") } returns flowOf(document("b", "130.00"))
-        coEvery { repository.record(any()) } returns 1
+        coEvery { repository.replacePair("a", "b", any()) } returns 1
 
         assertEquals(1, useCase()("a", "b"))
 
         coVerify {
-            repository.record(
+            repository.replacePair(
+                "a",
+                "b",
                 match { it.single().kind == ReconciliationKind.CONFLICTING_AMOUNT },
             )
         }
@@ -52,15 +54,28 @@ class ReconcileDocumentPairTest {
     fun `the pair order does not change the finding or its id`() = runTest {
         coEvery { intelligence.observe("a") } returns flowOf(document("a", "120.00"))
         coEvery { intelligence.observe("b") } returns flowOf(document("b", "130.00"))
-        coEvery { repository.record(any()) } returns 1
+        coEvery { repository.replacePair("a", "b", any()) } returns 1
 
         assertEquals(1, useCase()("b", "a"))
 
         coVerify {
-            repository.record(
+            repository.replacePair(
+                "a",
+                "b",
                 match { it.single().left.documentId == "a" && it.single().right.documentId == "b" },
             )
         }
+    }
+
+    @Test
+    fun `a recomputed pair with no finding clears the stored ones`() = runTest {
+        coEvery { intelligence.observe("a") } returns flowOf(document("a", "120.00"))
+        coEvery { intelligence.observe("b") } returns flowOf(document("b", "120.00"))
+        coEvery { repository.replacePair("a", "b", any()) } returns 0
+
+        assertEquals(0, useCase()("a", "b"))
+
+        coVerify { repository.replacePair("a", "b", match { it.isEmpty() }) }
     }
 
     @Test
@@ -70,6 +85,6 @@ class ReconcileDocumentPairTest {
 
         assertEquals(0, useCase()("a", "b"))
 
-        coVerify(exactly = 0) { repository.record(any()) }
+        coVerify(exactly = 0) { repository.replacePair(any(), any(), any()) }
     }
 }
