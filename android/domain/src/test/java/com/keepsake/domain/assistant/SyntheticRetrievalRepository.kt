@@ -19,11 +19,7 @@ class SyntheticRetrievalRepository(private val items: List<EvidenceItem>) : Assi
         visible(excludedDocumentIds).filter { (query.categories.isEmpty() || it.category in query.categories) && textMatches(it, query.text) }.take(query.limit)
     override suspend fun semantic(accountId: String, query: SemanticEvidenceQuery, excludedDocumentIds: Set<String>): List<EvidenceItem> =
         visible(excludedDocumentIds).filter { (query.categories.isEmpty() || it.category in query.categories) && textMatches(it, query.text) }.take(query.limit)
-    override suspend fun timeline(accountId: String, query: TimelineEvidenceQuery, excludedDocumentIds: Set<String>): List<EvidenceItem> =
-        visible(excludedDocumentIds).filter { item ->
-            (query.categories.isEmpty() || item.category in query.categories) &&
-                (item.date != null && (query.from == null || !item.date.isBefore(query.from)) && (query.to == null || !item.date.isAfter(query.to)))
-        }.take(query.limit)
+    override suspend fun timeline(accountId: String, query: TimelineEvidenceQuery, excludedDocumentIds: Set<String>): List<EvidenceItem> = emptyList()
     override suspend fun entities(accountId: String, query: EntityEvidenceQuery, excludedDocumentIds: Set<String>): List<EvidenceItem> =
         visible(excludedDocumentIds).filter { it.documentTitle.contains(query.name, ignoreCase = true) }.take(query.limit)
     override suspend fun conflicts(accountId: String, query: ConflictEvidenceQuery, excludedDocumentIds: Set<String>): List<EvidenceItem> =

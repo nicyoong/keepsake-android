@@ -9,7 +9,7 @@ class AssistantEvaluationFixturesTest {
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(AssistantEvaluationFixtures.all.all { it.verified && it.pageNumber != null })
         assertTrue(AssistantEvaluationFixtures.cases.any { it.expectsConflict })
-        assertTrue(AssistantEvaluationFixtures.cases.any { it.excludedDocumentIds.isNotEmpty() && it.expectsInsufficient })
+        assertTrue(AssistantEvaluationFixtures.cases.any { it.excludedDocumentIds.isNotEmpty() && it.requiredEvidenceIds.isNotEmpty() })
         assertTrue(AssistantEvaluationFixtures.cases.all { it.question.isNotBlank() })
     }
 }

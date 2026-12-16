@@ -30,14 +30,14 @@ object AssistantEvaluationFixtures {
     val contractB = field("e-conf-b", "doc-conf-b", "Contract B", "expiration_date", "2026-07-31", DocumentCategory.CONTRACT, 1, LocalDate.of(2026, 7, 31))
     val invoiceA = field("e-inv-a", "doc-inv-a", "Invoice A", "total_amount", "120.00", DocumentCategory.INVOICE, 1, currency = "MYR")
     val invoiceB = field("e-inv-b", "doc-inv-b", "Invoice B", "total_amount", "120.00", DocumentCategory.INVOICE, 2, currency = "MYR")
-    val invoiceC = field("e-inv-c", "doc-inv-c", "Invoice C", "total_amount", "95.00", DocumentCategory.INVOICE, 1, currency = "MYR")
+    val invoiceC = field("e-inv-c", "doc-inv-c", "Invoice C", "total_amount", "120.00", DocumentCategory.INVOICE, 1, currency = "MYR")
     val all = listOf(insurance, lease, contractA, contractB, invoiceA, invoiceB, invoiceC)
     val cases = listOf(
         EvaluationCase("insurance-expiry", "When does my insurance expire?", listOf("2026-05-01"), setOf("e-ins-expiry")),
         EvaluationCase("lease-expiry", "When does my lease expire?", listOf("2026-05-01"), setOf("e-lease-expiry")),
-        EvaluationCase("contract-conflict", "Compare expiration dates for Contract A and Contract B", listOf("disagree"), setOf("e-conf-a", "e-conf-b"), expectsConflict = true),
-        EvaluationCase("invoice-lookup", "What is the total amount on Invoice C?", listOf("95.00"), setOf("e-inv-c")),
-        EvaluationCase("excluded-document", "What is the total amount on Invoice A?", emptyList(), emptySet(), excludedDocumentIds = setOf("doc-inv-a"), expectsInsufficient = true),
+        EvaluationCase("contract-conflict", "Compare Contract A and Contract B expiration dates", listOf("disagree"), setOf("e-conf-a", "e-conf-b"), expectsConflict = true),
+        EvaluationCase("invoice-total", "How much did I spend on invoices?", listOf("360.00", "3 documents"), setOf("e-inv-a", "e-inv-b", "e-inv-c")),
+        EvaluationCase("excluded-invoice", "How much did I spend on invoices?", listOf("240.00", "2 documents"), setOf("e-inv-b", "e-inv-c"), excludedDocumentIds = setOf("doc-inv-a")),
     )
     val followUps = listOf(
         Triple("Show me the second policy", listOf("doc-a", "doc-b"), "doc-b"),
