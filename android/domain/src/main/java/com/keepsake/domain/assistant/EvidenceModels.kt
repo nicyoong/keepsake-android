@@ -2,11 +2,13 @@ package com.keepsake.domain.assistant
 
 import com.keepsake.domain.intelligence.Confidence
 import java.time.LocalDate
+import kotlinx.serialization.Serializable
 
 enum class RetrievalStrategy {
     STRUCTURED_FIELDS, KEYWORD_SEARCH, SEMANTIC_SEARCH, ENTITY_GRAPH, TIMELINE, RECONCILIATION,
 }
 
+@Serializable
 enum class EvidenceSourceType {
     USER_CONFIRMED, MACHINE_EXTRACTED, INFERRED_RELATIONSHIP, EXTERNAL_GENERAL_KNOWLEDGE,
 }
