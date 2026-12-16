@@ -3,8 +3,12 @@ package com.keepsake.core.database
 import com.keepsake.domain.assistant.EvidenceItem
 import com.keepsake.domain.assistant.EvidenceKind
 import com.keepsake.domain.assistant.EvidenceSourceType
+import com.keepsake.domain.assistant.AiEmbeddingProvider
+import com.keepsake.domain.assistant.EmbeddingVectors
 import com.keepsake.domain.assistant.KeywordEvidenceQuery
 import com.keepsake.domain.assistant.RetrievalStrategy
+import com.keepsake.domain.assistant.SemanticEvidenceQuery
+import com.keepsake.domain.assistant.EvidenceSourceType as SourceType
 import com.keepsake.domain.intelligence.Confidence
 import com.keepsake.domain.search.ParsedSearchQuery
 import com.keepsake.domain.search.SearchQueryParser
@@ -16,6 +20,7 @@ import com.keepsake.domain.search.SearchFilter
 class AssistantTextSource(
     private val search: SearchRepository,
     private val dao: AssistantRetrievalDao,
+    private val embeddings: AiEmbeddingProvider,
     private val scope: AssistantAccountScope,
 ) {
     suspend fun keyword(accountId: String, query: KeywordEvidenceQuery, excluded: Set<String>): List<EvidenceItem> {
@@ -43,5 +48,34 @@ class AssistantTextSource(
                 documentDate = AssistantEvidenceMapper.documentDate(doc.createdAt), documentTimestamp = doc.createdAt,
             )
         }
+    }
+
+    suspend fun semantic(accountId: String, query: SemanticEvidenceQuery, excluded: Set<String>): List<EvidenceItem> {
+        if (!scope.allows(accountId)) return emptyList()
+        val vector = runCatching { embeddings.embed(listOf(query.text)).firstOrNull() }.getOrNull() ?: return emptyList()
+        val rows = dao.embeddings(embeddings.modelId, MAX_EMBEDDINGS)
+        val scored = rows.filter { row ->
+            row.documentId !in excluded &&
+                (query.categories.isEmpty() || AssistantEvidenceMapper.category(row.category) in query.categories)
+        }.mapNotNull { row ->
+            val stored = EmbeddingVectors.decode(row.vectorJson) ?: return@mapNotNull null
+            row to EmbeddingVectors.cosine(vector, stored)
+        }.sortedByDescending { it.second }.take(query.limit)
+        return scored.map { (row, score) ->
+            val snippet = row.text.trim().ifBlank { row.documentTitle }.take(EvidenceItem.MAX_SNIPPET)
+            EvidenceItem(
+                id = "semantic:${row.documentId}:${row.chunkId}", documentId = row.documentId,
+                documentVersion = row.documentVersion.coerceAtLeast(1), documentTitle = row.documentTitle,
+                kind = EvidenceKind.TEXT_MATCH, snippet = snippet, sourceType = SourceType.MACHINE_EXTRACTED,
+                confidence = Confidence.MEDIUM, verified = false, strategy = RetrievalStrategy.SEMANTIC_SEARCH,
+                baseScore = score.coerceIn(0.0, 1.0), pageNumber = row.page, chunkId = row.chunkId,
+                category = AssistantEvidenceMapper.category(row.category),
+                documentDate = AssistantEvidenceMapper.documentDate(row.documentCreatedAt), documentTimestamp = row.documentCreatedAt,
+            )
+        }
+    }
+
+    companion object {
+        private const val MAX_EMBEDDINGS = 2000
     }
 }

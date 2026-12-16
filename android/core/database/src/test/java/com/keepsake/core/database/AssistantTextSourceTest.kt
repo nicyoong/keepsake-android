@@ -42,7 +42,8 @@ class AssistantTextSourceTest {
         db.execSQL("INSERT INTO document_analysis (documentId, category, categoryConfidence, categoryMethod, categoryStatus, reviewRequired, issuesJson, extractorVersion, extractionVersion, createdAt, updatedAt) VALUES ('d1', 'INSURANCE', 'HIGH', 'RULE', 'MACHINE', 0, '[]', 'v1', 1, 1, 1)")
         database.syncStateDao().upsert(SyncStateEntity(accountId = "acct-a"))
         val hit = SearchResult("d1", "Policy A", "p.pdf", DocType.PDF, IngestState.READY, SearchSnippet(listOf(SnippetSegment("Clause 4 applies", false))), 3, "c1", SearchCategory.TEXT, -1.0, 100)
-        val source = AssistantTextSource(FakeSearch(listOf(hit)), database.assistantRetrievalDao(), AssistantAccountScope(database.syncStateDao()))
+        val embedder = com.keepsake.domain.assistant.HashingEmbeddingProvider()
+        val source = AssistantTextSource(FakeSearch(listOf(hit)), database.assistantRetrievalDao(), embedder, AssistantAccountScope(database.syncStateDao()))
         val items = source.keyword("acct-a", KeywordEvidenceQuery("clause", setOf(DocumentCategory.INSURANCE), 5), emptySet())
         assertEquals("text:d1:c1", items.single().id)
         assertEquals(2, items.single().documentVersion)
@@ -50,6 +51,13 @@ class AssistantTextSourceTest {
         assertTrue(source.keyword("acct-a", KeywordEvidenceQuery("clause", emptySet(), 5), setOf("d1")).isEmpty())
         assertTrue(source.keyword("acct-b", KeywordEvidenceQuery("clause", emptySet(), 5), emptySet()).isEmpty())
         assertTrue(source.keyword("acct-a", KeywordEvidenceQuery("clause", setOf(DocumentCategory.INVOICE), 5), emptySet()).isEmpty())
+        db.execSQL("INSERT INTO text_chunks (id, documentId, seq, page, text, charStart, charEnd, createdAt) VALUES ('c1', 'd1', 0, 3, 'Vehicle insurance renewal clause', 0, 30, 1)")
+        val vector = kotlinx.coroutines.runBlocking { embedder.embed(listOf("vehicle insurance renewal")).single() }
+        database.assistantRetrievalDao().saveEmbeddings(listOf(AssistantEmbeddingEntity("c1", "acct-a", "d1", embedder.modelId, embedder.dimensions, com.keepsake.domain.assistant.EmbeddingVectors.encode(vector), 1)))
+        val semantic = source.semantic("acct-a", com.keepsake.domain.assistant.SemanticEvidenceQuery("vehicle insurance renewal", emptySet(), 5), emptySet())
+        assertEquals("semantic:d1:c1", semantic.single().id); assertEquals(3, semantic.single().pageNumber)
+        assertTrue(source.semantic("acct-b", com.keepsake.domain.assistant.SemanticEvidenceQuery("vehicle", emptySet(), 5), emptySet()).isEmpty())
+        assertTrue(source.semantic("acct-a", com.keepsake.domain.assistant.SemanticEvidenceQuery("vehicle", emptySet(), 5), setOf("d1")).isEmpty())
         database.close()
     }
 }
