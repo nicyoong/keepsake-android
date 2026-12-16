@@ -18,12 +18,16 @@ fun DocumentReconciliationSection(
     findings: List<ReconciliationFinding>,
     titles: Map<String, String>,
     currentDocumentId: String,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.SpacingXs)) {
         Text("Related findings", style = MaterialTheme.typography.titleMedium)
-        if (findings.isEmpty()) {
-            Text("No shared identifiers or conflicting values with other analyzed documents.")
+        when {
+            errorMessage != null -> Text(errorMessage)
+            findings.isEmpty() -> Text(
+                "No shared identifiers or conflicting values with other analyzed documents.",
+            )
         }
         findings.forEach { finding ->
             Text(findingKindLabel(finding.kind), style = MaterialTheme.typography.labelLarge)

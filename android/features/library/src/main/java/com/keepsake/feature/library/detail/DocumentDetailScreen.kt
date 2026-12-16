@@ -88,6 +88,7 @@ fun DocumentDetailScreen(
                     findings = state.findings,
                     titles = state.findingTitles,
                     currentDocumentId = document.id,
+                    errorMessage = state.findingsErrorMessage,
                 )
                 Text("Extracted text", style = MaterialTheme.typography.titleMedium)
                 if (state.pages.isEmpty()) {

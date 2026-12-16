@@ -200,6 +200,19 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `a findings load failure is shown instead of the empty state`() = runTest {
+        coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
+        every { reconciliation.observeForDocument("d1") } returns flow {
+            throw IllegalStateException("database is closed")
+        }
+
+        val state = viewModel().uiState.first { it.findingsErrorMessage != null }
+
+        assertEquals("Could not load related findings", state.findingsErrorMessage)
+        assertTrue(state.findings.isEmpty())
+    }
+
+    @Test
     fun `deleting the document reports that it is gone`() = runTest {
         coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
         coEvery { store.softDelete("d1", any()) } returns true

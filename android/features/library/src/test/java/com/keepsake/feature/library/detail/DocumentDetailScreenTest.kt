@@ -135,6 +135,26 @@ class DocumentDetailScreenTest {
     }
 
     @Test
+    fun `a findings load error replaces the empty state`() {
+        compose.setContent {
+            KeepsakeTheme {
+                DocumentDetailScreen(
+                    state = DocumentDetailUiState(
+                        document = document,
+                        findingsErrorMessage = "Could not load related findings",
+                        isLoading = false,
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithText("Could not load related findings").assertExists()
+        compose.onNodeWithText(
+            "No shared identifiers or conflicting values with other analyzed documents.",
+        ).assertDoesNotExist()
+    }
+
+    @Test
     fun `the document can be deleted from its detail`() {
         var deleted = false
         compose.setContent {
