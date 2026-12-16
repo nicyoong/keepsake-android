@@ -20,6 +20,8 @@ class AssistantOrchestrator(
     private val generator: AnswerGenerator = DeterministicAnswerGenerator(),
     private val validator: GroundedAnswerValidator = GroundedAnswerValidator(),
     private val policies: PolicyGuard = PolicyGuard(AllowAllPolicy),
+    private val providerGateway: ProviderGateway? = null,
+    private val providerParser: ProviderAnswerParser = ProviderAnswerParser(),
     private val telemetry: AssistantTelemetry = AssistantTelemetry(),
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
@@ -104,7 +106,30 @@ class AssistantOrchestrator(
     private suspend fun generate(
         accountId: String, query: InterpretedQuery, result: RetrievalResult,
         conflicts: List<EvidenceConflict>, context: ConversationContext,
-    ): AnswerAttempt = AnswerAttempt(generator.generate(GenerationInput(accountId, query, result, conflicts, context)))
+    ): AnswerAttempt {
+        val input = GenerationInput(accountId, query, result, conflicts, context)
+        val gateway = providerGateway
+        if (gateway != null && result.items.isNotEmpty() && !query.requiresClarification) {
+            val cs = CitationSet()
+            val blocks = result.items.take(8).map { item ->
+                PromptBoundary.block(item.id, "[${cs.marker(cs.idFor(item))}] ${item.documentTitle}", item.snippet)
+            }
+            val started = clock()
+            when (val outcome = gateway.complete(accountId, PromptBoundary.request(query.raw, blocks))) {
+                is ProviderResult.Success -> {
+                    val latency = clock() - started
+                    val parsed = providerParser.parse(outcome.text, cs.refs)
+                    val validated = parsed?.let { validator.validate(it, result) }
+                    if (validated?.valid == true) {
+                        return AnswerAttempt(validated.answer, gateway.provider.id, latency, outcome.promptTokens, outcome.completionTokens)
+                    }
+                    return AnswerAttempt(generator.generate(input), gateway.provider.id, latency, outcome.promptTokens, outcome.completionTokens)
+                }
+                is ProviderResult.Failure -> return AnswerAttempt(generator.generate(input), gateway.provider.id, clock() - started)
+            }
+        }
+        return AnswerAttempt(generator.generate(input))
+    }
 }
 private object AllowAllPolicy : AssistantPolicyRepository {
     override suspend fun get(accountId: String): AiProcessingPolicy = AiProcessingPolicy()

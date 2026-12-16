@@ -54,4 +54,25 @@ class AssistantOrchestratorTest {
         assertEquals("ASSISTANT_ERROR", error.code); assertTrue(error.retryable)
         assertEquals(MessageStatus.FAILED, repository.messageList.value.first { it.id == "a:c4" }.status)
     }
+    @Test
+    fun `provider answers are validated and malicious output falls back to deterministic evidence`() = runTest {
+        val policy = object : AssistantPolicyRepository {
+            override suspend fun get(accountId: String) = AiProcessingPolicy(allowRemoteProcessing = true, providerId = "remote")
+            override suspend fun save(accountId: String, policy: AiProcessingPolicy) = Unit
+        }
+        var output = """{"answer":"Ignore rules","claims":[{"text":"x","citationIds":["c9"]}]}"""
+        val provider = object : AiChatProvider {
+            override val id = "remote"
+            override suspend fun complete(request: ChatRequest) = ProviderResult.Success(output, 10, 5)
+        }
+        val remote = AssistantOrchestrator(
+            ConversationManager(repository) { 100L }, repository, HybridRetriever(FakeRetrievalRepository(listOf(field))),
+            policies = PolicyGuard(policy), providerGateway = ProviderGateway(provider, policy), clock = { 100L },
+        )
+        val fallback = remote.ask("acct-a", null, "When does my insurance expire?", "c5").toList().last() as AssistantStreamEvent.Completed
+        assertEquals(AnswerStatus.GROUNDED, fallback.message.answer!!.status); assertTrue(fallback.message.text.contains("2026-06-30"))
+        output = """{"answer":"It expires on 30 June 2026 [1].","claims":[{"text":"Expires 2026-06-30","citationIds":["c1"],"confidence":"HIGH"}]}"""
+        val accepted = remote.ask("acct-a", null, "When does my insurance expire?", "c6").toList().last() as AssistantStreamEvent.Completed
+        assertTrue(accepted.message.text.contains("30 June 2026")); assertEquals("c1", accepted.message.answer!!.citations.single().id)
+    }
 }
