@@ -23,8 +23,10 @@ class AssistantViewModelTest {
         val conversation = AssistantConversation("c1", "acct-a", "Policy", 1L, 1L)
         every { repo.observeConversations("acct-a") } returns flowOf(listOf(conversation))
         every { repo.observeMessages("acct-a", "c1") } returns flowOf(listOf(message("m1", "c1")))
-        val policy = mockk<AssistantPolicyRepository>()
-        every { policy.get("acct-a") } returns AiProcessingPolicy(retentionDays = 7)
+        val policy = object : AssistantPolicyRepository {
+            override suspend fun get(accountId: String) = AiProcessingPolicy(retentionDays = 7)
+            override suspend fun save(accountId: String, policy: AiProcessingPolicy) = Unit
+        }
         val documents = mockk<DocumentRepository>()
         every { documents.observeActive() } returns flowOf(emptyList())
         val account = object : AssistantAccountProvider { override suspend fun activeAccountId() = "acct-a" }
