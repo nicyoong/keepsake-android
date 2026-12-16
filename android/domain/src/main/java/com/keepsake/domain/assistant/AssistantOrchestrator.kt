@@ -1,8 +1,12 @@
 package com.keepsake.domain.assistant
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /** Coordinates one assistant run: conversation state, retrieval, grounded answer and streaming events. */
 class AssistantOrchestrator(
@@ -19,6 +23,8 @@ class AssistantOrchestrator(
     private val telemetry: AssistantTelemetry = AssistantTelemetry(),
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
+    private val cancelled = ConcurrentHashMap<String, Boolean>()
+    fun cancel(assistantMessageId: String) { cancelled[assistantMessageId] = true }
     fun ask(accountId: String, conversationId: String?, question: String, clientMessageId: String): Flow<AssistantStreamEvent> = flow {
         val understood = understanding.understand(question)
         if (understood !is UnderstandingResult.Ready) {
@@ -41,6 +47,11 @@ class AssistantOrchestrator(
         val pending = AssistantMessage(assistantId, conversation.id, MessageRole.ASSISTANT, "Working...", MessageStatus.PENDING, now, clientMessageId = clientMessageId)
         repository.saveAnswer(accountId, pending)
         emit(AssistantStreamEvent.Started(assistantId, conversation.id, userId, assistantId))
+        if (cancelled.remove(assistantId) == true) {
+            repository.markMessageStatus(accountId, assistantId, MessageStatus.CANCELLED, clock())
+            emit(AssistantStreamEvent.Cancelled(assistantId)); return@flow
+        }
+        try {
         val history = repository.observeMessages(accountId, conversation.id).first().filter { it.id != assistantId && it.id != userId }
         val context = contextBuilder.build(history, conversation.contextClearedAt)
         val query = when (val resolved = followUps.resolve(understood.query, context)) {
@@ -56,6 +67,10 @@ class AssistantOrchestrator(
         val conflicts = ConflictDetector().detect(kept)
         val result = raw.copy(items = kept, conflicts = conflicts, rejectedByPolicy = raw.items.size - kept.size)
         val retrievalLatency = clock() - retrievalStart
+        if (cancelled.remove(assistantId) == true) {
+            repository.markMessageStatus(accountId, assistantId, MessageStatus.CANCELLED, clock())
+            emit(AssistantStreamEvent.Cancelled(assistantId)); return@flow
+        }
         val attempt = generate(accountId, query, result, conflicts, context)
         val validation = validator.validate(attempt.answer, result)
         val answer = validation.answer
@@ -74,6 +89,13 @@ class AssistantOrchestrator(
         telemetry.record(record)
         repository.saveExecution(record)
         emit(AssistantStreamEvent.Completed(complete))
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { repository.markMessageStatus(accountId, assistantId, MessageStatus.CANCELLED, clock()) }
+            throw e
+        } catch (e: Exception) {
+            repository.markMessageStatus(accountId, assistantId, MessageStatus.FAILED, clock())
+            emit(AssistantStreamEvent.Failed(assistantId, "ASSISTANT_ERROR", "The assistant could not answer right now.", true))
+        }
     }
     private data class AnswerAttempt(
         val answer: AssistantAnswer, val providerId: String = "local",

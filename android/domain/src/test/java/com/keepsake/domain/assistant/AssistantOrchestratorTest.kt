@@ -38,4 +38,20 @@ class AssistantOrchestratorTest {
         assertTrue(replay.single() is AssistantStreamEvent.Completed)
         assertEquals(2, repository.messageList.value.size)
     }
+    @Test
+    fun `cancellation and generation failures end the stream without a completed answer`() = runTest {
+        orchestrator.cancel("a:c3")
+        val cancelled = orchestrator.ask("acct-a", null, "When does my insurance expire?", "c3").toList()
+        assertTrue(cancelled.last() is AssistantStreamEvent.Cancelled)
+        assertEquals(MessageStatus.CANCELLED, repository.messageList.value.first { it.id == "a:c3" }.status)
+        val failing = AssistantOrchestrator(
+            ConversationManager(repository) { 100L }, repository, HybridRetriever(FakeRetrievalRepository(listOf(field))),
+            generator = object : AnswerGenerator { override suspend fun generate(input: GenerationInput): AssistantAnswer = error("boom") },
+            clock = { 100L },
+        )
+        val failed = failing.ask("acct-a", null, "When does my insurance expire?", "c4").toList()
+        val error = failed.last() as AssistantStreamEvent.Failed
+        assertEquals("ASSISTANT_ERROR", error.code); assertTrue(error.retryable)
+        assertEquals(MessageStatus.FAILED, repository.messageList.value.first { it.id == "a:c4" }.status)
+    }
 }
