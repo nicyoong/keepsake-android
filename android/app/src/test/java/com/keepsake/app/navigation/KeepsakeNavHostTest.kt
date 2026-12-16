@@ -37,10 +37,10 @@ class KeepsakeNavHostTest {
                     library = { _, open -> LibrarySlot(open) },
                     search = { Text("Search placeholder") },
                     timeline = { _, _ -> Text("Timeline placeholder") },
+                    assistant = { Text("Assistant slot") },
                 )
             }
         }
-
         compose.onNodeWithText("Saved knowledge lives here.").assertIsDisplayed()
         compose.onNodeWithText("Search").performClick()
         compose.onNodeWithText("Search placeholder").assertIsDisplayed()
@@ -48,7 +48,7 @@ class KeepsakeNavHostTest {
         compose.onNodeWithText("Timeline").performClick()
         compose.onNodeWithText("Timeline placeholder").assertIsDisplayed()
         compose.onNodeWithText("Assistant").performClick()
-        compose.onNodeWithText("Ask your archive.").assertIsDisplayed()
+        compose.onNodeWithText("Assistant slot").assertIsDisplayed()
     }
 
     @Test
@@ -85,6 +85,22 @@ class KeepsakeNavHostTest {
         }
 
         compose.onNodeWithText("Relationships for d1").assertIsDisplayed()
+    }
+
+    @Test
+    fun opensTheAssistantDestination() {
+        compose.setContent {
+            KeepsakeTheme(darkTheme = false) {
+                KeepsakeNavHost(
+                    startDestination = AssistantRoute,
+                    assistant = { open -> TextButton(onClick = { open("doc-1", 2, null, "Renewal") }) { Text("Assistant slot") } },
+                    documentDetail = { _, _ -> Text("Document detail") },
+                )
+            }
+        }
+        compose.onNodeWithText("Assistant slot").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Document detail").assertIsDisplayed()
     }
 
     @Test
