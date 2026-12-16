@@ -126,8 +126,16 @@
 - **App tests: PASS on JDK 17.** `:app:testDebugUnitTest` runs 32 tests, 0 failures.
 - **Debug build: PASS on JDK 17.** `:app:assembleDebug` succeeds with the AAR metadata
   excludes recorded above.
-- **Not verified on a device.** No emulator was available, so the findings section was
-  not viewed on a phone and the worker trigger was not run on a device.
+- **Emulator run.** On a headless `Medium_Phone_API_37.0` emulator, two imported PDF invoices
+  finished extraction and analysis. The library held 2 documents and the database held 3
+  findings. The detail screen listed one shared identifier, one conflicting amount and one
+  conflicting date, with both values and the other document title. The empty state was not
+  viewed on the emulator.
+- **Upgrade crash fixed.** An existing database crashed at startup because older migrations
+  did not override `migrate(SQLiteConnection)` for the bundled driver. A shared migration base
+  now runs on both paths and migration 5 to 6 creates the missing
+  `index_extraction_runs_documentId` index. A schema 13 database upgraded to 15 on the
+  emulator. Upgrades from before schema 13 still fail validation on `sync_operations.syncId`.
 
 ## Backend decisions (Prompt 13)
 
