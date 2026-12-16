@@ -29,10 +29,14 @@ import com.keepsake.domain.usecase.DeleteDocument
 import com.keepsake.domain.usecase.GetDocumentById
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -71,6 +75,16 @@ class DocumentDetailViewModelTest {
         reconciliation,
     )
 
+    private fun finding(message: String = "Total amount differs: 120.00 and 130.00") =
+        ReconciliationFinding(
+            ReconciliationKind.CONFLICTING_AMOUNT,
+            IssueSeverity.REVIEW,
+            "total_amount",
+            message,
+            FieldReference("d1", "f1", "total_amount", "Total amount", "120.00", "EUR"),
+            FieldReference("d2", "f2", "total_amount", "Total amount", "130.00", "EUR"),
+        )
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -79,7 +93,7 @@ class DocumentDetailViewModelTest {
         coEvery { extractions.observeChunks("d1") } returns flowOf(emptyList())
         coEvery { jobs.observeJobs("d1") } returns flowOf(emptyList())
         coEvery { intelligence.observe("d1") } returns flowOf(null)
-        coEvery { reconciliation.forDocument("d1") } returns emptyList()
+        every { reconciliation.observeForDocument("d1") } returns flowOf(emptyList())
     }
 
     @After
@@ -156,21 +170,33 @@ class DocumentDetailViewModelTest {
     fun `stored findings are shown with the other document title`() = runTest {
         coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
         coEvery { store.byId("d2") } returns Document("d2", "hash2", "bill.pdf", DocType.PDF, 1L)
-        coEvery { reconciliation.forDocument("d1") } returns listOf(
-            ReconciliationFinding(
-                ReconciliationKind.CONFLICTING_AMOUNT,
-                IssueSeverity.REVIEW,
-                "total_amount",
-                "Total amount differs: 120.00 and 130.00",
-                FieldReference("d1", "f1", "total_amount", "Total amount", "120.00", "EUR"),
-                FieldReference("d2", "f2", "total_amount", "Total amount", "130.00", "EUR"),
-            ),
-        )
+        every { reconciliation.observeForDocument("d1") } returns flowOf(listOf(finding()))
 
         val state = viewModel().uiState.first { it.findings.isNotEmpty() }
 
         assertEquals(ReconciliationKind.CONFLICTING_AMOUNT, state.findings.single().kind)
         assertEquals("bill.pdf", state.findingTitles["d2"])
+    }
+
+    @Test
+    fun `findings refresh when the stored list changes`() = runTest {
+        coEvery { store.byId("d1") } returns Document("d1", "hash", "lease.pdf", DocType.PDF, 1L)
+        coEvery { store.byId("d2") } returns Document("d2", "hash2", "bill.pdf", DocType.PDF, 1L)
+        val stored = MutableStateFlow(listOf(finding(message = "Old finding")))
+        every { reconciliation.observeForDocument("d1") } returns stored
+        val viewModel = viewModel()
+        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        viewModel.uiState.first { it.findings.singleOrNull()?.message == "Old finding" }
+
+        stored.value = listOf(finding(message = "New finding"))
+
+        val state = viewModel.uiState.first {
+            it.findings.singleOrNull()?.message == "New finding"
+        }
+        assertEquals("New finding", state.findings.single().message)
+        collector.cancel()
     }
 
     @Test

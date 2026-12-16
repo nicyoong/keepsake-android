@@ -16,6 +16,7 @@ data class DocumentDetailUiState(
     val intelligence: DocumentIntelligence? = null,
     val findings: List<ReconciliationFinding> = emptyList(),
     val findingTitles: Map<String, String> = emptyMap(),
+    val findingsErrorMessage: String? = null,
     val isAnalyzing: Boolean = false,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
