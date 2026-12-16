@@ -34,6 +34,12 @@ class AssistantGraphSourceTest {
         assertEquals("entity:n1:d1", mentions.single().id)
         assertTrue(source.entities("acct-a", EntityEvidenceQuery("Acme", 5), setOf("d1")).isEmpty())
         assertTrue(source.entities("acct-a", EntityEvidenceQuery("%", 5), emptySet()).isEmpty())
+        seed(db, "d2", "Invoice B")
+        db.execSQL("INSERT INTO reconciliation_findings (id, kind, fieldName, message, leftDocumentId, leftFieldId, leftValue, leftCurrency, rightDocumentId, rightFieldId, rightValue, rightCurrency, createdAt) VALUES ('f1', 'CONFLICTING_AMOUNT', 'total_amount', 'differs', 'd1', 'l1', '100.00', 'USD', 'd2', 'r1', '120.00', 'USD', 1)")
+        val conflictItems = source.conflicts("acct-a", com.keepsake.domain.assistant.ConflictEvidenceQuery(setOf("d1")), emptySet())
+        assertEquals(2, conflictItems.size)
+        assertEquals(1, com.keepsake.domain.assistant.ConflictDetector().detect(conflictItems).size)
+        assertTrue(source.conflicts("acct-b", com.keepsake.domain.assistant.ConflictEvidenceQuery(setOf("d1")), emptySet()).isEmpty())
         database.close()
     }
 }

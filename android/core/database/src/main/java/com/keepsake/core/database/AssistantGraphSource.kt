@@ -1,4 +1,6 @@
 package com.keepsake.core.database
+import com.keepsake.domain.assistant.ConflictDetector
+import com.keepsake.domain.assistant.ConflictEvidenceQuery
 import com.keepsake.domain.assistant.EntityEvidenceQuery
 import com.keepsake.domain.assistant.EvidenceItem
 import com.keepsake.domain.assistant.EvidenceKind
@@ -55,8 +57,34 @@ class AssistantGraphSource(private val dao: AssistantGraphDao, private val scope
         }
         return (mentions + relations).distinctBy { it.id }.take(query.limit)
     }
+    suspend fun conflicts(accountId: String, query: ConflictEvidenceQuery, excluded: Set<String>): List<EvidenceItem> {
+        if (!scope.allows(accountId)) return emptyList()
+        val ids = query.documentIds.filter { it !in excluded }.distinct()
+        if (ids.isEmpty()) return emptyList()
+        val rows = dao.findings(ids, ids.size, query.limit).filter { it.leftDocumentId !in excluded && it.rightDocumentId !in excluded }
+        return rows.flatMap { row -> listOf(findingItem(row, true), findingItem(row, false)) }.take(query.limit * 2)
+    }
+    private fun findingItem(row: ConflictRow, left: Boolean): EvidenceItem {
+        val docId = if (left) row.leftDocumentId else row.rightDocumentId
+        val title = if (left) row.leftTitle else row.rightTitle
+        val fieldId = if (left) row.leftFieldId else row.rightFieldId
+        val value = if (left) row.leftValue else row.rightValue
+        val currency = (if (left) row.leftCurrency else row.rightCurrency)?.takeIf { CURRENCY.matches(it) }
+        val createdAt = if (left) row.leftCreatedAt else row.rightCreatedAt
+        val category = AssistantEvidenceMapper.category(if (left) row.leftCategory else row.rightCategory)
+        val snippet = "${row.message}: $title states $value${currency?.let { " $it" }.orEmpty()}".take(EvidenceItem.MAX_SNIPPET)
+        return EvidenceItem(
+            id = "finding:${row.findingId}:${if (left) "left" else "right"}", documentId = docId,
+            documentVersion = (if (left) row.leftVersion else row.rightVersion).coerceAtLeast(1), documentTitle = title,
+            kind = EvidenceKind.FIELD, snippet = snippet, sourceType = EvidenceSourceType.MACHINE_EXTRACTED,
+            confidence = Confidence.MEDIUM, verified = false, strategy = RetrievalStrategy.RECONCILIATION, baseScore = 0.8,
+            fieldName = row.fieldName, fieldId = fieldId, value = value, currency = currency,
+            date = if (row.fieldName in ConflictDetector.DATE_FIELDS) AssistantEvidenceMapper.date(value) else null,
+            category = category, documentDate = AssistantEvidenceMapper.documentDate(createdAt), documentTimestamp = createdAt)
+    }
     companion object {
         private const val NONE = "__none__"
         private val CONFIRMED = setOf("CONFIRMED", "CORRECTED", "USER")
+        private val CURRENCY = Regex("^[A-Z]{3}$")
     }
 }
