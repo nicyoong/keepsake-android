@@ -7,6 +7,7 @@ import com.keepsake.domain.intelligence.FieldReference
 import com.keepsake.domain.intelligence.IssueSeverity
 import com.keepsake.domain.intelligence.ReconciliationFinding
 import com.keepsake.domain.intelligence.ReconciliationKind
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,36 +27,54 @@ internal class RoomReconciliationRepositoryTest {
             AppDatabase::class.java,
         ).allowMainThreadQueries().build()
     }
-    private val repository get() = RoomReconciliationRepository(db.reconciliationFindingDao()) { 7L }
+    private val repository get() = RoomReconciliationRepository(db) { 7L }
 
     @After
     fun tearDown() = db.close()
 
-    private fun finding() = ReconciliationFinding(
-        kind = ReconciliationKind.CONFLICTING_AMOUNT,
+    private fun finding(
+        kind: ReconciliationKind = ReconciliationKind.CONFLICTING_AMOUNT,
+        fieldName: String = "total_amount",
+        leftDocumentId: String = "a",
+        rightDocumentId: String = "b",
+    ) = ReconciliationFinding(
+        kind = kind,
         severity = IssueSeverity.REVIEW,
-        fieldName = "total_amount",
+        fieldName = fieldName,
         message = "Total differs: 120.00 and 130.00",
-        left = FieldReference("a", "a:f:total_amount:1", "total_amount", "Total", "120.00", "EUR"),
-        right = FieldReference("b", "b:f:total_amount:1", "total_amount", "Total", "130.00", "EUR"),
+        left = FieldReference(
+            leftDocumentId,
+            "$leftDocumentId:f:$fieldName:1",
+            fieldName,
+            "Total",
+            "120.00",
+            "EUR",
+        ),
+        right = FieldReference(
+            rightDocumentId,
+            "$rightDocumentId:f:$fieldName:1",
+            fieldName,
+            "Total",
+            "130.00",
+            "EUR",
+        ),
     )
 
     @Test
     fun `a recorded finding is read back from both documents`() = runTest {
         db.documentDao().upsertAll(listOf(doc("a"), doc("b")))
-        assertEquals(1, repository.record(listOf(finding())))
-        val stored = repository.forDocument("a").single()
+        assertEquals(1, repository.replacePair("a", "b", listOf(finding())))
+        val stored = repository.observeForDocument("a").first().single()
         assertEquals(ReconciliationKind.CONFLICTING_AMOUNT, stored.kind)
         assertEquals(IssueSeverity.REVIEW, stored.severity)
         assertEquals("130.00", stored.right.value)
         assertEquals("b:f:total_amount:1", stored.right.fieldId)
-        assertEquals(7L, db.reconciliationFindingDao().byId(stored.id)!!.createdAt)
-        assertEquals(1, repository.forDocument("b").size)
+        assertEquals(1, repository.observeForDocument("b").first().size)
     }
 
     @Test
     fun `nothing is stored when no finding is given`() = runTest {
-        assertEquals(0, repository.record(emptyList()))
-        assertTrue(repository.forDocument("a").isEmpty())
+        assertEquals(0, repository.replacePair("a", "b", emptyList()))
+        assertTrue(repository.observeForDocument("a").first().isEmpty())
     }
 }

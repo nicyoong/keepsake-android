@@ -48,7 +48,7 @@ object IntelligenceModule {
     @Provides
     @Singleton
     fun provideReconciliationRepository(db: AppDatabase): ReconciliationRepository =
-        RoomReconciliationRepository(db.reconciliationFindingDao())
+        RoomReconciliationRepository(db)
 
     @Provides
     @Singleton

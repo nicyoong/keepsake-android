@@ -3,6 +3,7 @@ package com.keepsake.core.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,10 +48,10 @@ internal class ReconciliationFindingDaoTest {
         val stored = findings.byId("a|b|x|SHARED_IDENTIFIER")!!
         assertEquals("a:f:total_amount:1", stored.leftFieldId)
         assertEquals("130.00", stored.rightValue)
-        assertEquals(1, findings.forDocument("b").size)
+        assertEquals(1, findings.observeForDocument("b").first().size)
         assertEquals(
             listOf("CONFLICTING_DATE", "SHARED_IDENTIFIER"),
-            findings.forDocument("a").map { it.kind },
+            findings.observeForDocument("a").first().map { it.kind },
         )
     }
 }
