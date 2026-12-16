@@ -26,6 +26,9 @@ fun DocumentDetailEntry(
         onBack = onBack,
         onDelete = viewModel::delete,
         onRetry = viewModel::retry,
+        onAnalyze = viewModel::analyze,
+        onReview = viewModel::review,
+        onCorrectCategory = viewModel::correctCategory,
         onRelationships = onRelationships,
         modifier = modifier,
     )
