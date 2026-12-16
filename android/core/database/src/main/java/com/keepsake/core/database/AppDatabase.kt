@@ -76,6 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun localTransferDao(): LocalTransferDao
     abstract fun assistantDao(): AssistantDao
     abstract fun assistantRetrievalDao(): AssistantRetrievalDao
+    abstract fun assistantGraphDao(): AssistantGraphDao
 
     companion object {
         const val NAME = "keepsake.db"
