@@ -20,6 +20,7 @@ class SearchIndexWriter @Inject constructor(
     private val chunks: ChunkDao,
     private val fields: ExtractedFieldDao,
     private val events: EventDao,
+    private val embeddings: AssistantEmbeddingIndexer = AssistantEmbeddingIndexer(database),
 ) : DocumentIndexer {
 
     override suspend fun reindex(documentId: String) {
@@ -83,6 +84,10 @@ class SearchIndexWriter @Inject constructor(
                 createdAt = document.createdAt,
             )
             indexed = true
+        }
+        if (indexed) {
+            val accountId = AssistantAccountScope(database.syncStateDao()).activeAccountId()
+            runCatching { embeddings.reindexDocument(accountId, documentId) }
         }
         return indexed
     }
