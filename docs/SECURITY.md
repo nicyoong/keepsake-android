@@ -129,3 +129,26 @@ The tests prove the boundary:
 - Push payloads are validated for type, size and shape before a write.
 - Synchronization logs count requests, outcomes and latency. They do not log payloads or
   document content.
+## 11. Assistant privacy and prompt injection (Prompt 17)
+
+- Assistant processing is local and deterministic by default. Remote processing is
+  off in `AiProcessingPolicy` until the user enables it and sees the disclosure.
+- `PolicyGuard` filters excluded documents and sensitive categories before evidence
+  reaches generation or a provider.
+- Every repository and retrieval query uses the active account id. Account ids are
+  checked before reads and writes.
+- `GroundedAnswerValidator` rejects fabricated citations, wrong pages, mismatched
+  document versions and claims without valid citations.
+- `PromptBoundary` marks retrieved document text as untrusted data and separates it
+  from instructions. Prompt injection phrases are detected and never executed.
+- `ProviderGateway` enforces provider allowlist policy, budgets, rate limits,
+  timeouts and retries. Provider responses are parsed as data and validated.
+- Telemetry stores counts, latency and status values without document text or
+  snippets.
+- Database errors and unknown provider output fall back to a clear error or the
+  deterministic local answer path.
+
+Residual risks: local hashing embeddings are lexical and versioned, not a trained
+semantic model. A configured remote provider receives selected snippets when the
+user enables it, so transport security and provider retention remain deployment
+responsibilities. No physical device run was done for this milestone.
