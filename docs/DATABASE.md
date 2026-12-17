@@ -383,3 +383,27 @@ removed document also removes its findings. Indexes on `leftDocumentId` and
 `rightDocumentId` serve the per document query. The `fieldId` on each side references the
 stored extracted field, which owns the evidence, so a finding never copies or edits a
 field. Findings are upserted, and recording one never changes a source document.
+## 17. Assistant tables (Prompt 17)
+
+Database version 17 keeps all assistant state on the device. `MIGRATION_15_16`
+creates the conversation, message, citation and feedback tables.
+`MIGRATION_16_17` creates execution, policy and embedding tables.
+
+- `assistant_conversations`: account scoped conversation title, timestamps, summary
+  and optional context clear time.
+- `assistant_messages`: conversation messages with role, status, client message id
+  and validated answer JSON. Deleting a conversation cascades.
+- `assistant_citations`: citation rows linked to a message with document id,
+  version, page, field, evidence id, snippet, source type and verification flag.
+- `assistant_feedback`: one rating per message and account.
+- `assistant_executions`: bounded telemetry fields such as intent, provider id,
+  counts, latency and validity scores. It stores no document text.
+- `assistant_policies`: account policy with remote processing flag, provider id,
+  retention days, excluded document ids and sensitive categories.
+- `assistant_embeddings`: chunk vectors keyed by chunk id and model id with account
+  and document indices.
+
+`SearchIndexWriter` refreshes local chunk embeddings with `AssistantEmbeddingIndexer`
+after indexing a document and removes vectors when a document is deleted, tombstoned
+or in a sensitive category. Account queries use the active account from
+`SyncStateDao`. Schema tests cover both migrations and Room DAO behavior.
