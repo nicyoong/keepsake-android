@@ -138,3 +138,86 @@ Compose UI, Room persistence, evaluation metrics and documentation.
 - Telemetry records counts, latency and status values without document text.
 - Remote processing shows a clear disclosure that snippets are sent to the selected
   provider and are not end to end encrypted.
+
+## Evaluation results
+
+The evaluation test runs a deterministic synthetic corpus of 7 evidence items and
+5 cases through query understanding, planning, hybrid retrieval, conflict detection,
+deterministic generation and validation. It measures only that synthetic corpus.
+
+Observed in the final run:
+
+- Answer correctness: 1.0 (5 of 5 cases).
+- Evidence recall: 1.0 (all required evidence ids retrieved).
+- Citation precision: 1.0 (10 of 10 citations matched retrieved evidence).
+- Unsupported claim rate: 0.0 (0 rejected claims across 10 generated claims).
+- Conflict detection accuracy: 1.0 (1 of 1 conflict cases, no false conflicts).
+- Follow up resolution accuracy: 1.0 (2 of 2 follow up cases).
+- Average pipeline latency: about 17 ms per case in that run. This is a synthetic
+  in process measurement and not a device benchmark.
+
+The evaluation covers field lookup, conflict handling, financial aggregation,
+excluded document filtering and follow up references. It is a small regression
+suite, not a substitute for evaluation on real user documents.
+
+## Test results observed
+
+- `:domain:testDebugUnitTest` with `com.keepsake.domain.assistant.*`: 80 tests in
+  41 test classes passed, 0 failures.
+- `:features:answer:testDebugUnitTest`: 11 tests in 9 test classes passed, 0
+  failures. This covers state, view model, message card, evidence, conversation,
+  settings, composer and screen behavior.
+- `:core:database:testDebugUnitTest` targeted assistant, DAO, repository, migration,
+  embedding indexer and mapper tests: passed.
+- `:core:database:testDebugUnitTest` with `com.keepsake.core.database.Search*`:
+  passed after the embedding refresh change.
+- `:app:testDebugUnitTest`: 33 tests passed, including navigation to the assistant
+  destination and cited document route.
+- `:app:assembleDebug`: passed.
+- Backend `./gradlew test`: 407 tests passed, 2 skipped, 0 failures.
+- Backend `./gradlew build`: passed.
+
+The database and app test/build commands used AAR metadata task exclusions because
+this environment reports a compileSdk metadata mismatch. This is an environment
+workflow detail, not a skipped product test. No physical device or emulator run was
+available, so the running app was not visually reviewed or tapped on a phone.
+
+## Known limitations
+
+1. No physical device or emulator verification. Compose screens are covered by
+   Robolectric tests and the debug build compiles, but the UI was not viewed on a
+   device and screenshots were not taken.
+2. The evaluation corpus is small and synthetic. Reported metrics do not represent
+   accuracy on real personal documents.
+3. Local semantic retrieval uses versioned hashing embeddings. It is lexical and
+   lightweight, not a trained multi language embedding model.
+4. Remote provider integration is a replaceable seam with fake provider tests only.
+   No live provider account, API key or network call was tested. Provider responses
+   depend on deployment security and provider retention terms.
+5. The backend remains a metadata service. Extracted fields, evidence and assistant
+   conversations are local to the Android database. Cross device assistant history
+   sync is not implemented.
+6. Prompt injection detection is deterministic and heuristic. It blocks known
+   instruction like patterns and keeps evidence untrusted, but no formal security
+   audit or adversarial red team was done.
+7. Latency is measured only in the synthetic JVM evaluation. No device frame time,
+   memory or large corpus performance benchmark was run.
+
+## Rule exceptions and history notes
+
+Eight commits exceed the fewer than 100 changed lines rule. History was not
+rewritten:
+
+- `6d84bac0` Generate grounded answers deterministically: 104 lines.
+- `eaa74f0a` Enforce provider policy, budget, rate limit and retries: 100 lines.
+- `d7fec868` Add account scoped conversation repository and manager: 101 lines.
+- `be1bdace` Add assistant orchestrator start and duplicate prevention: 104 lines.
+- `46a475f4` Add assistant conversation Room schema and migration: 170 lines.
+- `80eb095a` Persist assistant conversations and citations in Room: 227 lines.
+- `2b36f392` Add keyword evidence source using the existing search index: 102 lines.
+- `d0f7841d` Add Room timeline and entity graph evidence source: 101 lines.
+
+During implementation a few commits temporarily contained a failing test fixture or
+mock setup that the next commit corrected; the branch was not history rewritten.
+All final checks listed above pass. `PR_DESCRIPTION.md` remains untracked. Prompt 18
+was not started.
