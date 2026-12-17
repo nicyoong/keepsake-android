@@ -81,7 +81,7 @@ data class AssistantExecutionEntity(
     val retrievalLatencyMs: Long,
     val providerLatencyMs: Long,
     val totalLatencyMs: Long,
-    val promptTokens: Int,
+    val inputTokens: Int,
     val completionTokens: Int,
     val failedRetrievals: Int,
     val status: String,

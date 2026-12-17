@@ -1,4 +1,4 @@
--- Prompt 14: durable server change feed. Sequence is global and monotonic.
+-- Change feed: durable server change feed. Sequence is global and monotonic.
 
 CREATE TABLE change_log (
     sequence          BIGSERIAL PRIMARY KEY,

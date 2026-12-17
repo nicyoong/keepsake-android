@@ -1,4 +1,4 @@
--- Prompt 14: a relationship delete is a tombstone, not a hard delete.
+-- Relationship tombstones: a relationship delete is a tombstone, not a hard delete.
 
 ALTER TABLE relationships ADD COLUMN deleted_at TIMESTAMPTZ;
 

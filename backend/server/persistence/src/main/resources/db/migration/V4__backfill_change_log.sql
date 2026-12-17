@@ -1,4 +1,4 @@
--- Prompt 14: existing server rows become the first change feed page.
+-- Change feed backfill: existing server rows become the first change feed page.
 
 INSERT INTO change_log (
     owner_id, resource_type, resource_id, resource_version, change_type, changed_at, deleted, payload

@@ -1,4 +1,4 @@
--- Prompt 14: device registration and durable operation idempotency.
+-- Sync foundation: device registration and durable operation idempotency.
 
 CREATE TABLE devices (
     id             UUID PRIMARY KEY,

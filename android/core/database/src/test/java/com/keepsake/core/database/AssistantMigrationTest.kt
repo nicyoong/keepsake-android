@@ -8,7 +8,7 @@ class AssistantMigrationTest {
     private fun count(connection: SQLiteConnection, table: String) =
         connection.prepare("SELECT COUNT(*) FROM $table").use { it.step(); it.getInt(0) }
     @Test
-    fun `prompt 17 migrations create assistant tables without touching existing data`() {
+    fun `schema 17 migrations create assistant tables without touching existing data`() {
         val connection = BundledSQLiteDriver().open(":memory:")
         connection.execSQL("PRAGMA foreign_keys = ON")
         KeepsakeMigrations.MIGRATION_15_16.migrate(connection)

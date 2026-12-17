@@ -81,7 +81,7 @@ class RoomAssistantRepository(private val dao: AssistantDao, private val clock: 
     }
 
     override suspend fun saveExecution(record: AssistantExecutionRecord): Boolean {
-        dao.saveExecution(AssistantExecutionEntity(record.id, record.accountId, record.conversationId, record.messageId, record.intent.name, record.providerId, record.retrievedCount, record.evidenceCoverage, record.citationValidity, record.retrievalLatencyMs, record.providerLatencyMs, record.totalLatencyMs, record.promptTokens, record.completionTokens, record.failedRetrievals, record.status.name, record.createdAt))
+        dao.saveExecution(AssistantExecutionEntity(record.id, record.accountId, record.conversationId, record.messageId, record.intent.name, record.providerId, record.retrievedCount, record.evidenceCoverage, record.citationValidity, record.retrievalLatencyMs, record.providerLatencyMs, record.totalLatencyMs, record.inputTokens, record.completionTokens, record.failedRetrievals, record.status.name, record.createdAt))
         return true
     }
 
