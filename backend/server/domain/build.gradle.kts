@@ -16,6 +16,7 @@ kotlin {
 
 dependencies {
     api(project(":server:common"))
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.engine)
