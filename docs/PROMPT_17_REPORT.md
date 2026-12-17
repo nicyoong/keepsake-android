@@ -313,3 +313,10 @@ was not started.
 | `785ba506` | Document assistant tables and migrations in database guide | Describe version 17 assistant tables, retention and embedding maintenance. | 24 |
 | `019a43af` | Document local assistant interfaces in API guide | List assistant runner, retrieval, provider and persistence contracts and note unchanged backend. | 23 |
 | `ea4d64c4` | Document assistant privacy and prompt injection controls | Record local default processing, policy filtering, validation and residual risks. | 23 |
+| `6d75cfb3` | Record Prompt 17 completion and observed tests in project status | Summarize delivered assistant work, measured synthetic results and unverified device behavior. | 27 |
+| `34f4848f` | Remove stale partial Prompt 17 report | Clear the outdated partial status before writing the final report. | 69 |
+| `d3e85eb2` | Document assistant architecture, query understanding, retrieval and structured queries | Start the final Prompt 17 report with the delivered design and retrieval behavior. | 66 |
+| `8b615d77` | Document evidence, conflicts, conversations, streaming, provider and privacy behavior | Continue the final report with verification, multi document reasoning and security controls. | 74 |
+| `210e0710` | Document evaluation metrics, test results, limitations and rule exceptions | Record observed synthetic metrics, verification outcomes and honest limits of the milestone. | 83 |
+
+The table lists commits before the report table commit itself.
