@@ -265,3 +265,26 @@ Stable storage error codes: `UNSUPPORTED_MEDIA_TYPE`, `INVALID_CHECKSUM`,
 `UPLOAD_INCOMPLETE`, `UPLOAD_NOT_ACTIVE`, `UPLOAD_EXPIRED`, `UPLOAD_COMPLETED`,
 `QUOTA_EXCEEDED`, `DOCUMENT_NOT_AVAILABLE`, `DOWNLOAD_NOT_FOUND`, `DOWNLOAD_EXPIRED`,
 `INVALID_RANGE`, `STORAGE_UNAVAILABLE`.
+## Assistant interfaces (device local, Prompt 17)
+
+Prompt 17 adds no backend route and changes no REST contract. The backend remains a
+metadata API. Assistant conversation, retrieval, policy and embedding data stay in
+Room on the Android device.
+
+Android domain contracts:
+
+- `AssistantRunner.ask(...)` returns `Flow<AssistantStreamEvent>` with `Started`,
+  `RetrievalProgress`, `PartialAnswer`, `Citations`, `Completed`, `Failed` and
+  `Cancelled` events. `cancel(assistantMessageId)` requests cancellation.
+- `AssistantRetrievalRepository` has bounded methods for fields, keyword, semantic,
+  timeline, entities, conflicts and documents. Every call takes `accountId` and
+  excluded document ids.
+- `AnswerGenerator.generate(GenerationInput)` is the deterministic answer seam.
+- `AiChatProvider` and `ProviderGateway` define the optional remote AI boundary.
+  Provider output is validated as structured data before use.
+- `AssistantRepository` and `AssistantPolicyRepository` persist conversations,
+  messages, citations, feedback, executions and policy by account.
+
+Local conversation screens use these interfaces through `AssistantViewModel` and
+`AssistantOrchestrator`. Backend build and test verification for this branch passed
+with `./gradlew build` and `./gradlew test`.
