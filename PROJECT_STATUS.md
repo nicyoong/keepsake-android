@@ -89,9 +89,13 @@
   download atomically and updates the document row. A WorkManager worker and scheduler
   run transfers on a connected network.
 - **Not implemented.** No S3 or MinIO provider, no MinIO integration test, no Android
-  transfer user interface, no Android Keystore document key, no orphan object scanner,
-  no version retention deletion and no upload rate limit. See
-  `docs/PROMPT_15_REPORT.md` for the full limitation list.
+  transfer screen with progress, retry, cancel, storage display or version history,
+  no Android Keystore document key and no end to end encryption, no key rotation or
+  recovery for a lost key, no orphan object scanner, no version retention deletion,
+  no upload or download rate limit and no automatic download from the change feed.
+  No server restart test during upload and no large file throughput measurement were
+  run. Downloads use the current version only. Historical versions are available
+  only through the API.
 
 ## Prompt 16: cross document reconciliation
 
@@ -109,8 +113,8 @@
 - **Document detail.** The detail screen shows related findings with the kind, message,
   both values and the other document title, and an honest empty state.
 - **Not implemented.** No UI to resolve a finding, no deletion of stale findings after a
-  re-analysis, no cross document findings list across the whole library, no evidence
-  columns copied into the finding row and no device run. See `docs/PROMPT_16_REPORT.md`.
+  re-analysis, no cross document findings list across the whole library and no evidence
+  columns copied into the finding row. No performance benchmark was run.
 
 ## Prompt 16 verification
 
@@ -606,10 +610,10 @@
 6. A notification only opens the event. There is no inline complete action.
 7. Reconciliation runs at startup and on platform broadcasts, not continuously.
 
-## Next milestone
+## Delivery status
 
-Prompt 17 per the project plan. Prompts 15 and 16 are complete on Android and the
-backend; see their reports for the remaining limits.
+The planned milestones are complete on Android and the backend. Limitations are
+recorded in the sections above and in the feature guides under `docs/`.
 
 ## Search verification (Prompt 10)
 
@@ -757,5 +761,12 @@ backend; see their reports for the remaining limits.
   conversation after force stop, and the privacy settings panel rendered. Logcat
   showed no crash. This covers one emulator and one synthetic file, not a physical
   phone or large files.
+- **Known limits.** Synthetic evaluation covers five cases only. Local semantic
+  retrieval uses lightweight hashing embeddings. Remote provider tests use fake
+  providers only. Assistant history stays on the device. Privacy and provider guards
+  use deterministic checks, not a formal security audit. Latency was measured only
+  in the JVM evaluation.
 - **Rule exceptions.** Eight commits exceed 99 changed lines and history was not
-  rewritten. See `docs/PROMPT_17_REPORT.md` for the exact list and limitations.
+  rewritten: `6d84bac0` (104 lines), `eaa74f0a` (100), `d7fec868` (101),
+  `be1bdace` (104), `46a475f4` (170), `80eb095a` (227), `2b36f392` (102) and
+  `d0f7841d` (101).

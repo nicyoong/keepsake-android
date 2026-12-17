@@ -5,7 +5,7 @@
 Keepsake is an offline first Android app with a separate Spring Boot metadata
 backend. Documents, extracted text, fields, events, entities, graph rows and local
 assistant data stay on the device. The backend stores account and metadata records
-and is unchanged by Prompt 17.
+and is unchanged by the assistant work.
 
 ## 2. Android layers
 
@@ -56,4 +56,3 @@ Secrets and sensitive content are not logged. See `AI_PROVIDER_POLICY.md`,
 - `RAG_PIPELINE.md`: grounding pipeline.
 - `CITATION_AND_EVIDENCE.md`: evidence rules and validation.
 - `DATABASE.md`: Room tables and migrations.
-- `PROMPT_17_REPORT.md`: results, tests, commit list and limitations.
