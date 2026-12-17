@@ -13,39 +13,39 @@
   `KeepsakeTheme`, and the full reusable component set (foundation, input,
   content, and feedback) with Compose previews and a developer showcase screen.
   Token, contrast, and Compose UI unit tests pass.
-- **Prompt 04** Application shell and navigation: type safe Navigation Compose
+- **Application shell and navigation**: type safe Navigation Compose
   routes, a reusable `KeepsakeShell`, the five primary destinations, a home
   screen with honest empty states, and placeholder screens for the remaining
   four destinations.
-- **Prompt 05** Local persistence: Room at version 1 with 11 tables and 10 DAOs,
+- **Local persistence**: Room at version 1 with 11 tables and 10 DAOs,
   document, tag, processing job and sync outbox repositories over `:domain`
   interfaces, document and processing use cases, Hilt wiring, and a tested
   `docs/DATABASE.md`.
-- **Prompt 06** Document library: a database backed library screen with search,
+- **Document library**: a database backed library screen with search,
   the six sort orders, composable type, status and date filters, list and grid
   views, selection with confirmed bulk delete, a typed document detail destination
   and the tests that cover each layer.
-- **Prompt 07** Document ingestion: PDF, PNG and JPEG import through the system
+- **Document ingestion**: PDF, PNG and JPEG import through the system
   picker, private storage with streamed SHA-256, duplicate rejection, a WorkManager
   validation stage with retry and unique work, startup reconciliation and a per-file
   import sheet shared by the library, the home quick action and share intents.
-- **Prompt 08** Document processing: a domain pipeline that normalizes pages, chunks
+- **Document processing**: a domain pipeline that normalizes pages, chunks
   text with page-local offsets and records a validated state machine, PDFBox embedded
   text with per-page ML Kit OCR for scanned pages and images, a unique WorkManager
   worker with retry and startup reconciliation, and a detail screen that shows the real
   extracted text, the processing status, errors and a retry.
-- **Prompt 09** Document intelligence: a local evidence backed classifier and metadata
+- **Document intelligence**: a local evidence backed classifier and metadata
   extractor for 14 categories, exact values with source spans and field confidence,
   date and amount parsing, conservative entity recognition, schema versions 4 to 7,
   atomic publication that preserves user review across reprocessing, and a detail
   intelligence section with evidence and review actions.
-- **Prompt 10** Full text search: SQLite FTS5 through a bundled SQLite driver because
+- **Full text search**: SQLite FTS5 through a bundled SQLite driver because
   the platform build has no FTS5, a derived index of document text and metadata, a safe
   query parser with phrases, prefixes and exclusions, BM25 ranking with bounded
   snippets, SQL filters, keyset pagination, query history, index maintenance on every
   content change, a debounced search screen, and navigation to the matching page with
   a highlighted phrase.
-- **Prompt 11** Timeline and event intelligence: a read model that aggregates the
+- **Timeline and event intelligence**: a read model that aggregates the
   events of several documents in a bounded window, four distinct timing shapes so a
   date only event never becomes an instant, temporal SQL queries, a month calendar and
   event list with detail, editor, filter and settings sheets, persisted reminders with
@@ -53,28 +53,28 @@
   that hide details by default, reconciliation at startup, boot, time and time zone
   changes, schema version 10, migration 9 to 10, and tests at every layer.
 
-- **Prompt 12** Local knowledge graph: a domain model that reuses entities, documents
+- **Local knowledge graph**: a domain model that reuses entities, documents
   and events, typed directed relationships with endpoint types and provenance, evidence
   backed extraction from published fields and events, conservative resolution with
   aliases and reversible audited merges, bounded cycle safe traversal, node profiles
   and explained related documents, a Compose canvas with a synchronized accessible
   relationship list, search filters by entity and relationship type, timeline cross
   links, schema version 11 and migration 10 to 11, and a host benchmark.
-- **Prompt 14** Offline first synchronization: a transactional Room outbox with
+- **Offline first synchronization**: a transactional Room outbox with
   coalescing, a globally ordered PostgreSQL change feed, HMAC signed account scoped
   cursors, idempotent batched push, optimistic concurrency, tombstone deletes,
   dependency retries, device registration, a WorkManager worker with unique manual and
   periodic jobs, a status and conflict review screen, and document capture and pull on
   Android. The backend handles documents, entities, events and relationships; the
   Android engine currently captures and applies documents only.
-- **Prompt 13** Backend foundation and Android API client: a Kotlin and Spring Boot
+- **Backend foundation and Android API client**: a Kotlin and Spring Boot
   modular monolith with a Flyway owned PostgreSQL schema, Argon2id passwords, HS256
   access tokens, hashed and rotating refresh tokens, account scoped authorization,
   document, entity, event and relationship APIs under `/api/v1`, one error body with a
   correlation id, OpenAPI, a Docker Compose stack and an inert Retrofit client in
   `core:network` plus the Android to backend mapping.
 
-## Prompt 15: secure document storage and transfer
+## Secure document storage and transfer
 
 - **Implemented.** A storage provider seam with a durable filesystem provider, server
   generated account scoped object keys, resumable multipart upload sessions with per part
@@ -97,7 +97,7 @@
   run. Downloads use the current version only. Historical versions are available
   only through the API.
 
-## Prompt 16: cross document reconciliation
+## Cross document reconciliation
 
 - **Implemented.** A pure domain comparison reports shared identifiers, conflicting
   amounts in the same currency and conflicting dates across two analyzed documents. Both
@@ -116,7 +116,7 @@
   re-analysis, no cross document findings list across the whole library and no evidence
   columns copied into the finding row. No performance benchmark was run.
 
-## Prompt 16 verification
+## Cross document reconciliation verification
 
 - **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 403 tests, 0
   failures, including the reconciliation models, comparison rules, pair use case, pair
@@ -141,7 +141,7 @@
   `index_extraction_runs_documentId` index. A schema 13 database upgraded to 15 on the
   emulator. Upgrades from before schema 13 still fail validation on `sync_operations.syncId`.
 
-## Backend decisions (Prompt 13)
+## Backend decisions
 
 - **Modular monolith, feature packages.** Six Gradle modules keep the dependency rule
   enforceable and packages group each feature by API, service, domain and persistence.
@@ -165,7 +165,7 @@
 - **Android stays offline first.** `core:network` is provided by Hilt but no feature
   calls it. Room repositories are unchanged and no sync is triggered.
 
-## Prompt 13 verification
+## Backend verification
 
 - **Backend build: PASS on JDK 17.** `./gradlew build` builds every module and the
   boot jar, and runs all tests.
@@ -186,7 +186,7 @@
 - **Docker Compose: NOT EXECUTED.** Docker is absent on this host. The compose file
   parses and defines the database and backend services, and the Dockerfile is present.
 
-## Prompt 13 limitations
+## Backend limitations
 
 1. No synchronization, no upload and no download exist yet. The server stores metadata
    only and the Android client is not called by any feature.
@@ -200,7 +200,7 @@
 7. Swagger UI is permitted by the security chain and only disabled by the production
    profile.
 
-## Knowledge graph decisions (Prompt 12)
+## Knowledge graph decisions
 
 - **The graph is a view, not a store.** Entities, documents and events keep their rows
   and ids; only relationship and audit tables are new. This keeps the existing entity
@@ -226,7 +226,7 @@
 - **The graph stays local.** No graph database, no cloud processing, no model generated
   explanation and no sync payload in this milestone.
 
-## Search decisions (Prompt 10)
+## Search decisions
 
 - **Bundled SQLite is the only way to get FTS5.** The Android platform SQLite build
   rejects `USING fts5`, which was confirmed against the provider. Room 2.7.1 opens the
@@ -252,7 +252,7 @@
 - **Room stays at 2.7.1.** Room 2.8.5 crashes its KSP processor under Kotlin 2.0.20 and
   KSP 1.0.25, so upgrading Room is a separate task, not part of this milestone.
 
-## Timeline decisions (Prompt 11)
+## Timeline decisions
 
 - **Aggregation is a read model.** `events` keeps one row per document event. The
   aggregator merges rows by category, local day, local time and normalized title over a
@@ -281,7 +281,7 @@
   `NotificationPreferences`, the collapsed text only says a reminder is due, and the
   pending intent is immutable and explicit.
 
-## Prompt 10 limitations
+## Search limitations
 
 1. Ranking is BM25 only. There is no recency boost, personalization or semantic search.
 2. A document edited between two pages can shift its score, so a page boundary can skip
@@ -295,14 +295,14 @@
    are covered by Robolectric Compose tests and a debug build, not by an on-device run.
 7. The bundled SQLite library adds several megabytes to the APK.
 
-## Persistence decisions (Prompt 05)
+## Persistence decisions
 
 - **Schema replaced in place.** The pre-release scaffold database was still version 1
   and no build had shipped it, so the schema was replaced at version 1 rather than
   adding migrations for tables no user has. `fallbackToDestructiveMigration` is gone:
   a breaking change now needs a real migration. A development device keeps the old
   file, so uninstall the app before installing this build.
-- **ERD names win.** Where `docs/05-database-erd.md` and the prompt disagreed, the
+- **ERD names win.** Where `docs/05-database-erd.md` and the early notes disagreed, the
   ERD names are kept and mapped at the entity boundary: `name` is the original file
   name, `type` is `DocType`, `state` is `IngestState`. `title` is added as the user
   facing title and defaults to the file name.
@@ -323,7 +323,7 @@
   Domain code depends only on `:domain` interfaces, so domain tests use fakes and
   Room tests use in-memory databases.
 
-## Library decisions (Prompt 06)
+## Library decisions
 
 - **Categories are the type filter.** `DocType` is the only category the schema
   stores, so the category chips and the type filter are one dimension. File format
@@ -342,7 +342,7 @@
   view mode and selection, and `LibraryUiEvent` carries outcomes that must be shown
   once. Compose reads a single immutable value.
 
-## Intelligence decisions (Prompt 09)
+## Document intelligence decisions
 
 - **Pure domain engine.** Classification, extraction, validation, events and entity
   recognition live in `:domain` with no Android dependency. Room mapping and
@@ -367,7 +367,7 @@
 - **Failures keep history.** A failed analysis appends an `extraction_runs` row with a
   stable error code and leaves the previous published result untouched.
 
-## Prompt 09 limitations
+## Document intelligence limitations
 
 1. Classification and extraction are deterministic heuristics. There is no trained or
    downloaded model, and the provider seam is not connected to a provider.
@@ -380,7 +380,7 @@
 5. Analysis runs on the device after text extraction. A very large document increases
    the worker duration because no incremental or background-only analysis queue exists.
 
-## Ingestion decisions (Prompt 07)
+## Ingestion decisions
 
 - **No schema change.** The version 1 tables already carry the content hash, private
   path, type, state and processing job the pipeline needs, so the schema stays at
@@ -401,7 +401,7 @@
   in the same `ImportViewModel` and engine. The home action only opens the library
   with the picker requested.
 
-## Prompt 07 limitations
+## Ingestion limitations
 
 1. Only PDF, PNG and JPEG are accepted. DOCX, XLSX, PPTX, TXT, Markdown and CSV have
    `DocType` values but no importer yet.
@@ -414,7 +414,7 @@
 5. The import limit is a fixed 100 MiB per app build. It is configurable in
    `ImportRules` but there is no settings screen.
 
-## Prompt 06 limitations
+## Library limitations
 
 1. The library shows a page at a time; there is no windowed list that keeps scroll
    position across a query change.
@@ -452,7 +452,7 @@
 - **Showcase.** `DesignSystemShowcase` is an internal developer screen, currently
   wired into `MainActivity` for review. It is not a product screen.
 
-## Application shell decisions (Prompt 04)
+## Application shell decisions
 
 - **Navigation.** Navigation Compose 2.8.5 with `@Serializable` route objects in
   `Routes.kt` and a `TopDestination` catalog that pairs each route with a label
@@ -562,17 +562,17 @@
 - **Debug build: PASS on JDK 17.** `gradlew :app:assembleDebug` succeeds with
   `-x checkDebugAarMetadata -x checkReleaseAarMetadata` because of the host SDK
   folder naming issue above.
-- **Visual verification: PASS for Prompt 04.** The app was installed on the
+- **Visual verification: PASS for the application shell.** The app was installed on the
   `Medium_Phone_API_37.0` AVD. All five destinations, tab switching, the home
   screen, and system back were checked in light theme, and the home screen was
   checked in dark theme. No overflow, clipping, or system bar overlap appeared.
-  The Prompt 03 showcase pass was not re-run.
+  The design system showcase pass was not re-run.
 - **Persistence tests: PASS on JDK 17.** `:core:database` runs 55 tests, `:domain` 8,
   `:core:model` 9 and `:app` 31, all with 0 failures. They cover DAO queries, cascade
   deletes, unique constraints, repository mapping, use cases and the docs guard.
 - **Debug build: PASS on JDK 17.** `gradlew :app:assembleDebug` succeeds with the AAR
   metadata excludes recorded above.
-- **Install and launch: PASS for Prompt 05.** The app was uninstalled, because the
+- **Install and launch: PASS for local persistence.** The app was uninstalled, because the
   version 1 schema changed, then installed on `Medium_Phone_API_37.0`. `MainActivity`
   resumed with no crash in logcat.
 
@@ -597,7 +597,7 @@
    levels below 37. `android.suppressUnsupportedCompileSdk=37` keeps the warning out
    of builds while the host SDK platform is normalized. Remove it after upgrading AGP.
 
-## Prompt 11 limitations
+## Timeline limitations
 
 1. There is no emulator or device on this host. Notification delivery, reboot, time
    zone change and permission revocation are covered by unit tests over the WorkManager
@@ -615,7 +615,7 @@
 The planned milestones are complete on Android and the backend. Limitations are
 recorded in the sections above and in the feature guides under `docs/`.
 
-## Search verification (Prompt 10)
+## Search verification
 
 - **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 303 tests, 0
   failures, including the parser, snippet parser, filter, request and use case suites.
@@ -634,7 +634,7 @@ recorded in the sections above and in the feature guides under `docs/`.
 - **Not verified on a device.** No emulator was available, so search was not tapped
   through on a phone and the benchmark is a host number.
 
-## Prompt 05 limitations
+## Persistence limitations
 
 1. **No migration from the scaffold schema.** Version 1 was replaced in place, so a
    development database file from an earlier build cannot be opened and the app is
@@ -647,7 +647,7 @@ recorded in the sections above and in the feature guides under `docs/`.
 4. **Device coverage.** Persistence was checked with Robolectric tests and one phone
    AVD launch. Large corpus performance and a real device database were not measured.
 
-## Prompt 04 limitations
+## Application shell limitations
 
 1. **Device coverage.** Visual checks ran on one phone AVD only. Small screens,
    tablets, landscape, and maximum font scaling were not exercised on a device.
@@ -657,7 +657,7 @@ recorded in the sections above and in the feature guides under `docs/`.
 3. **Quick actions.** Import and Capture are intentionally disabled until the
    capture milestone; the settings action is likewise marked coming soon.
 
-## Prompt 12 verification
+## Knowledge graph verification
 
 - **Domain tests: PASS on JDK 17.** `:domain:testDebugUnitTest` runs 390 tests, 0
   failures, including the graph model, traversal, extraction, resolution, profile,
@@ -679,7 +679,7 @@ recorded in the sections above and in the feature guides under `docs/`.
 - **Not verified on a device.** No emulator was available, so the canvas was not tapped
   through and the benchmark is a host number.
 
-## Prompt 14 verification
+## Synchronization verification
 
 - **Backend build: PASS on JDK 17 with embedded PostgreSQL.**
   `./gradlew build` completes, including Flyway V1 to V5, Hibernate validation, the
@@ -700,7 +700,7 @@ recorded in the sections above and in the feature guides under `docs/`.
 - **Not verified on a device.** No emulator is available. The sync screen was not
   viewed, manual sync was not tapped on a phone, and no real two device run happened.
 
-## Prompt 14 limitations
+## Synchronization limitations
 
 1. **Documents only on Android.** Entity, event and relationship sync exists on the
    backend and in the wire models, but the Android recorder and pull application only
@@ -716,7 +716,7 @@ recorded in the sections above and in the feature guides under `docs/`.
 6. **Several commits exceed 99 lines.** The permanent rule is enforced by review, not a
    hook. The repository history contains the exceptions and they are not rewritten.
 
-## Prompt 12 limitations
+## Knowledge graph limitations
 
 1. **No device run.** The canvas, touch targets, frame time and the relationship
    actions were verified by Robolectric Compose tests and a debug build only.
@@ -733,7 +733,7 @@ recorded in the sections above and in the feature guides under `docs/`.
 6. **Local only.** Relationships, aliases, merges and audits are not synced or shared.
 7. **Search uses the graph as a filter only.** There is no ranking by graph distance
    and no graph wide query language.
-## Prompt 17: intelligent assistant
+## Intelligent assistant
 
 - **Completed on branch `feature/intelligent-assistant`.** Grounded natural language
   assistant over local documents with typed query understanding, explicit retrieval
