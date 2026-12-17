@@ -6,7 +6,6 @@ import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.assistant.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -29,7 +28,6 @@ class AssistantViewModel @Inject constructor(
     private var accountId: String = "local"
     private var assistantMessageId: String? = null
     private var lastQuestion: String? = null
-    private var activeTurnJob: Job? = null
     init {
         viewModelScope.launch {
             accountId = accountProvider.activeAccountId()
@@ -87,7 +85,7 @@ class AssistantViewModel @Inject constructor(
         assistantMessageId = null
         _uiState.update { it.copy(input = "", isStreaming = true, streamingText = "", retrievalStatus = "Planning retrieval", errorMessage = null, canRetry = false) }
         val clientId = UUID.randomUUID().toString()
-        activeTurnJob = viewModelScope.launch {
+        viewModelScope.launch {
             try {
                 runner.ask(accountId, _uiState.value.activeConversationId, question, clientId).collect { event ->
                     when (event) {
@@ -106,7 +104,6 @@ class AssistantViewModel @Inject constructor(
         }
     }
     private fun finishTurn() {
-        activeTurnJob = null
         assistantMessageId = null
         _uiState.update { it.copy(isStreaming = false, streamingText = "", retrievalStatus = null, errorMessage = null, canRetry = false) }
     }

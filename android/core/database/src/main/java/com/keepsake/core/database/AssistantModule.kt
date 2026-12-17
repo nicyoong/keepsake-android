@@ -63,13 +63,10 @@ object AssistantModule {
         AssistantEmbeddingIndexer(db)
     @Provides
     @Singleton
-    fun provideAssistantOrchestrator(
+    fun provideAssistantRunner(
         conversations: ConversationManager,
         repository: AssistantRepository,
         retriever: HybridRetriever,
         policies: PolicyGuard,
-    ): AssistantOrchestrator = AssistantOrchestrator(conversations, repository, retriever, policies = policies)
-    @Provides
-    @Singleton
-    fun provideAssistantRunner(orchestrator: AssistantOrchestrator): AssistantRunner = orchestrator
+    ): AssistantRunner = AssistantOrchestrator(conversations, repository, retriever, policies = policies)
 }
