@@ -729,3 +729,30 @@ backend; see their reports for the remaining limits.
 6. **Local only.** Relationships, aliases, merges and audits are not synced or shared.
 7. **Search uses the graph as a filter only.** There is no ranking by graph distance
    and no graph wide query language.
+## Prompt 17: intelligent assistant
+
+- **Completed on branch `feature/intelligent-assistant`.** Grounded natural language
+  assistant over local documents with typed query understanding, explicit retrieval
+  planning, structured evidence, FTS keyword search, versioned hashing embeddings,
+  graph and timeline evidence, conflict detection, deterministic grounded answers,
+  citation validation, conversation persistence, streaming events, optional provider
+  seam, privacy controls, Compose UI and navigation wiring.
+- **Room schema.** Version 17 adds assistant conversation, message, citation,
+  feedback, execution, policy and embedding tables with migrations 15 to 16 and
+  16 to 17 and migration and DAO tests.
+- **Tests observed.** Android targeted suites passed: domain assistant 80 tests,
+  features answer 11 tests, database assistant and indexer 12 tests, search suites
+  passed, full app unit tests 33 tests passed, `:app:assembleDebug` passed. Backend
+  `./gradlew test` passed with 407 tests and 2 skipped; `./gradlew build` passed.
+  Database and app test tasks used exclusions for the local AAR metadata compileSdk
+  mismatch in this environment.
+- **Evaluation observed.** Synthetic five case corpus measured answer correctness
+  1.0, evidence recall 1.0, citation precision 1.0, unsupported claim rate 0.0,
+  conflict detection accuracy 1.0, follow up resolution accuracy 1.0 and about
+  17 ms average pipeline latency in the latest run. These numbers describe only the
+  synthetic corpus and are not a claim about real document accuracy.
+- **Not verified.** No emulator or physical device run was available. The Compose
+  assistant screens were verified by Robolectric Compose tests and a debug build
+  only; a person did not view or tap the running app on a phone.
+- **Rule exceptions.** Eight commits exceed 99 changed lines and history was not
+  rewritten. See `docs/PROMPT_17_REPORT.md` for the exact list and limitations.
