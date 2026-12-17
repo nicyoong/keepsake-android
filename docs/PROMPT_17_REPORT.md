@@ -179,14 +179,20 @@ suite, not a substitute for evaluation on real user documents.
 
 The database and app test/build commands used AAR metadata task exclusions because
 this environment reports a compileSdk metadata mismatch. This is an environment
-workflow detail, not a skipped product test. No physical device or emulator run was
-available, so the running app was not visually reviewed or tapped on a phone.
+workflow detail, not a skipped product test.
+
+The debug APK was run on a headless `Medium_Phone_API_37.0` emulator. A synthetic
+PDF was imported through the system document picker. The question "When does my
+insurance expire" returned the grounded answer with the expected expiration date
+and one citation. The citation opened the evidence panel, and "Open document"
+opened the document detail with the highlighted snippet. The conversation remained
+in Chats after a force stop and app restart. The privacy settings panel rendered.
+No crash appeared in logcat during the check.
 
 ## Known limitations
 
-1. No physical device or emulator verification. Compose screens are covered by
-   Robolectric tests and the debug build compiles, but the UI was not viewed on a
-   device and screenshots were not taken.
+1. Device verification used one emulator and one small synthetic PDF. The flow was
+   not tried on a physical phone, other Android releases, images or large files.
 2. The evaluation corpus is small and synthetic. Reported metrics do not represent
    accuracy on real personal documents.
 3. Local semantic retrieval uses versioned hashing embeddings. It is lexical and
@@ -320,3 +326,9 @@ was not started.
 | `210e0710` | Document evaluation metrics, test results, limitations and rule exceptions | Record observed synthetic metrics, verification outcomes and honest limits of the milestone. | 83 |
 
 The table lists commits before the report table commit itself.
+
+The branch review after the table removed the obsolete assistant placeholder screen
+(`f1f555bd`), removed the unused placeholder screen component (`eb90d832`) and
+simplified assistant runner wiring and view model state (`0df5c011`). Each cleanup
+commit stayed under 100 changed lines, and the targeted tests and debug build passed
+after the cleanup. The emulator check is recorded in the test results above.

@@ -751,8 +751,11 @@ backend; see their reports for the remaining limits.
   conflict detection accuracy 1.0, follow up resolution accuracy 1.0 and about
   17 ms average pipeline latency in the latest run. These numbers describe only the
   synthetic corpus and are not a claim about real document accuracy.
-- **Not verified.** No emulator or physical device run was available. The Compose
-  assistant screens were verified by Robolectric Compose tests and a debug build
-  only; a person did not view or tap the running app on a phone.
+- **Emulator check.** The debug APK ran on headless `Medium_Phone_API_37.0`. A
+  synthetic PDF was imported, a question returned a grounded answer with one
+  citation, the evidence panel opened the cited document detail, Chats kept the
+  conversation after force stop, and the privacy settings panel rendered. Logcat
+  showed no crash. This covers one emulator and one synthetic file, not a physical
+  phone or large files.
 - **Rule exceptions.** Eight commits exceed 99 changed lines and history was not
   rewritten. See `docs/PROMPT_17_REPORT.md` for the exact list and limitations.
