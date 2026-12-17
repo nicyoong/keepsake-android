@@ -64,3 +64,77 @@ Compose UI, Room persistence, evaluation metrics and documentation.
   each document value and a deterministic difference summary.
 - Every structured result keeps its evidence id, document version and source page or
   field identity.
+
+## Evidence and citation validation
+
+- Every evidence item carries document id, version, title, kind, snippet, source
+  type, confidence, verification flag, strategy and optional page, chunk, field,
+  value, currency and date fields.
+- `CitationSet` assigns stable citation ids in order of first use.
+- `GroundedAnswerValidator` checks that each citation matches a retrieved item by
+  document id, version, page, field and snippet text. Fabricated citations, wrong
+  pages and claims without valid citations are rejected.
+- Final persisted answers carry validated citations, claims, gaps, contradictions
+  and follow up suggestions. A complete assistant message always carries an answer.
+- Provider answers pass through the same parser and validator before delivery.
+
+## Multi document reasoning
+
+- Comparison uses structured fields per document and reports differences without
+  hiding either side.
+- Aggregation groups amounts by currency and excludes duplicates by document and
+  evidence identity.
+- Latest only queries keep evidence from the newest document.
+- Multi document reasoning keeps document titles and citations beside each claim so a
+  user can inspect the source.
+
+## Conflict handling
+
+- `ConflictDetector` compares dates, amounts and identifiers across different
+  documents. Currency must match for amount conflicts.
+- A conflict keeps both sides visible and prefers neither value. The answer explains
+  the disagreement and cites both sources.
+- Conflict answers are verified as contradictory rather than silently flattened into
+  one fact.
+
+## Conversations
+
+- Conversations, messages, citations and feedback persist in Room by account id.
+- Conversation manager creates bounded titles, renames, deletes and clears context
+  without deleting history.
+- Follow up context is bounded to recent validated turns and last cited document ids.
+- Retention cleanup runs on view model start with the account policy retention days.
+- View model loads saved conversations offline and shows an offline notice when the
+  network is unavailable.
+
+## Streaming
+
+- `AssistantRunner.ask` emits started, retrieval progress, provisional partial text,
+  citations, completed, failed and cancelled events.
+- Duplicate turns are prevented by client message id. Cancellation is checked between
+  stages and persisted as cancelled or failed state.
+- The UI marks partial text as provisional until validation finishes. It offers
+  cancel, retry after retryable failure and error dismissal.
+- Conversation and retrieval state survives screen recreation through Room observables.
+
+## Provider integration
+
+- `AiChatProvider` and `ProviderGateway` define a replaceable provider seam.
+- Remote processing is off by default. Policy checks allowlist, budget, rate limit,
+  timeout and retry rules before a call.
+- Provider output is parsed as structured data and validated. Invalid output falls
+  back to the deterministic local answer path or a clear failure.
+- Tests cover provider policy, gateway, parser and orchestrator fallback.
+
+## Security and privacy
+
+- Local deterministic answers are the default path.
+- `PolicyGuard` filters excluded documents and sensitive categories before evidence
+  reaches generation or a provider.
+- Account scope checks run on repository and retrieval calls. Cross account rows are
+  not returned.
+- Prompt injection phrases in document text are marked as untrusted data and never
+  executed. `PromptBoundary` separates instructions from evidence.
+- Telemetry records counts, latency and status values without document text.
+- Remote processing shows a clear disclosure that snippets are sent to the selected
+  provider and are not end to end encrypted.
