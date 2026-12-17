@@ -1,6 +1,8 @@
 package com.keepsake.server.app
 
 import com.keepsake.server.domain.account.AccountService
+import com.keepsake.server.domain.automation.AutomationRepository
+import com.keepsake.server.domain.automation.AutomationService
 import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.UserRepository
 import com.keepsake.server.domain.documents.DocumentRepository
@@ -29,6 +31,10 @@ import org.springframework.context.annotation.Configuration
  */
 @Configuration(proxyBeanMethods = false)
 class ServiceConfig {
+
+    @Bean
+    fun automationService(repository: AutomationRepository, clock: Clock): AutomationService =
+        AutomationService(repository, clock = { clock.millis() })
 
     @Bean
     fun accountService(users: UserRepository, refreshTokens: RefreshTokenRepository): AccountService =
