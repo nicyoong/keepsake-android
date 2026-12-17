@@ -21,16 +21,16 @@ class LibraryDocsTest {
     @Test
     fun `the architecture document describes the library feature`() {
         assertTrue(
-            architecture.readText().contains("### 9.2 Library feature as built (Prompt 06)"),
+            architecture.readText().contains("### 9.2 Library feature as built"),
         )
     }
 
     @Test
     fun `the project status records the library milestone`() {
         val text = status.readText()
-        assertTrue(text.contains("**Prompt 06** Document library"))
-        assertTrue(text.contains("## Library decisions (Prompt 06)"))
-        assertTrue(text.contains("## Prompt 06 limitations"))
+        assertTrue(text.contains("**Document library**:"))
+        assertTrue(text.contains("## Library decisions"))
+        assertTrue(text.contains("## Library limitations"))
     }
 
     @Test
