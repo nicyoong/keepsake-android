@@ -1,6 +1,6 @@
 # Timeline and event intelligence
 
-This document describes the timeline subsystem added by Prompt 11: what an event is,
+This document describes the timeline subsystem: what an event is,
 how events from several documents become one timeline row, how dates and times are
 kept honest, how reminders are planned and delivered, and what the app does when the
 platform or the user changes its mind.
@@ -150,7 +150,7 @@ the instant that was enqueued earlier.
 - A deleted document cascades to its event links, so the timeline loses a source and
   keeps the event if another document supports it.
 
-## Graph links (Prompt 12)
+## Graph links
 
 Events are graph nodes with the id `event:<eventId>` and edges to their documents and
 participants. The graph screen opens an event with `TimelineRoute(openEventId)`, which

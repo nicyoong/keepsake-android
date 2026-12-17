@@ -1,6 +1,6 @@
 # Document storage architecture
 
-Prompt 15 adds binary document storage next to the existing metadata. Metadata stays in
+Binary document storage sits next to the existing metadata. Metadata stays in
 PostgreSQL. Bytes stay in an object store. A document row can therefore exist with no
 binary, and a device learns that a binary is available before it downloads it. The
 Android app stays offline first: a failed upload never removes the local file.

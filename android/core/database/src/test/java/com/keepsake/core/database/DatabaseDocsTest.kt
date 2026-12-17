@@ -25,10 +25,10 @@ class DatabaseDocsTest {
             assertTrue("docs/DATABASE.md is missing $section", text.contains(section))
         }
         assertTrue(text.contains("Version 11"))
-        assertTrue(text.contains("## Document intelligence (Prompt 09)"))
-        assertTrue(text.contains("## Search index (Prompt 10)"))
-        assertTrue(text.contains("## Timeline and reminders (Prompt 11)"))
-        assertTrue(text.contains("## Knowledge graph (Prompt 12)"))
+        assertTrue(text.contains("## Document intelligence"))
+        assertTrue(text.contains("## Search index"))
+        assertTrue(text.contains("## Timeline and reminders"))
+        assertTrue(text.contains("## Knowledge graph"))
         assertTrue(File("../../../docs/KNOWLEDGE_GRAPH.md").readText().contains("## Principles"))
     }
 
@@ -42,18 +42,18 @@ class DatabaseDocsTest {
     @Test
     fun `the project status records the persistence milestone`() {
         val text = File("../../../PROJECT_STATUS.md").readText()
-        assertTrue(text.contains("**Prompt 05** Local persistence"))
-        assertTrue(text.contains("## Persistence decisions (Prompt 05)"))
+        assertTrue(text.contains("**Local persistence**:"))
+        assertTrue(text.contains("## Persistence decisions"))
     }
 
     @Test
     fun `the project status records the next milestone and the limitations`() {
         val text = File("../../../PROJECT_STATUS.md").readText()
-        assertTrue(text.contains("## Knowledge graph decisions (Prompt 12)"))
-        assertTrue(text.contains("## Prompt 12 limitations"))
-        assertTrue(text.contains("## Prompt 11 limitations"))
-        assertTrue(text.contains("## Prompt 05 limitations"))
-        assertTrue(text.contains("## Prompt 09 limitations"))
+        assertTrue(text.contains("## Knowledge graph decisions"))
+        assertTrue(text.contains("## Knowledge graph limitations"))
+        assertTrue(text.contains("## Timeline limitations"))
+        assertTrue(text.contains("## Persistence limitations"))
+        assertTrue(text.contains("## Document intelligence limitations"))
     }
 
     @Test

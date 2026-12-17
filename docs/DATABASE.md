@@ -110,7 +110,7 @@ index changed in this milestone.
 ## Ingestion records
 
 Import writes the existing `documents` row and one `processing_jobs` row, so the schema
-stays at version 1. No column was added in Prompt 07.
+stays at version 1. No column was added during ingestion.
 
 - `storagePath` is relative to the app files directory, for example
   `keepsake/documents/{id}/original.pdf`. An absolute path is never stored or shown.
@@ -127,7 +127,7 @@ The `contentHash` index is not unique, so deduplication is a repository rule: th
 import engine looks up an active document by hash before it promotes the copy. A soft
 deleted document therefore does not block a fresh import of the same file.
 
-## Document intelligence (Prompt 09)
+## Document intelligence
 
 - `document_analysis` stores one published result per document: the 14 category enum,
   category confidence and method, the user or machine status, whether review is
@@ -152,7 +152,7 @@ deleted document therefore does not block a fresh import of the same file.
   kind and normalized name is reused; a similar but different name creates a new
   record. No duplicate entity table exists.
 
-## Search index (Prompt 10)
+## Search index
 
 - `search_index` is a regular FTS5 table, not an external content table, because
   `snippet` needs the column values. It stores one `body` row per `text_chunks` row
@@ -185,7 +185,7 @@ deleted document therefore does not block a fresh import of the same file.
   transaction, so a failure leaves version 10 intact. The old table is the only thing
   this migration removes, and its rows are copied first.
 
-## Timeline and reminders (Prompt 11)
+## Timeline and reminders
 
 - `events` keeps one row per extracted event. It gained `category`, `ends_on`, `end_at`,
   `all_day`, `event_timezone`, `completed_at`, `dismissed_at`, `user_created` and
@@ -236,7 +236,7 @@ deleted document therefore does not block a fresh import of the same file.
 10. There is no schema for recurring events. The columns describe one occurrence; a
    recurrence rule would need its own table.
 
-## Processing output (Prompt 08)
+## Processing output
 
 - `processing_jobs` gained `stage`, `startedAt`, `completedAt`, `errorCategory` and
   `recoverable` in version 2. The stage is the processing state machine value, the
@@ -252,7 +252,7 @@ deleted document therefore does not block a fresh import of the same file.
   are updated after it commits. A failed run therefore never leaves half of the output
   behind, and a retry produces the same chunk ids for the same text.
 
-## Knowledge graph (Prompt 12)
+## Knowledge graph
 
 - `graph_relationships` replaces `relationships` and stores endpoints by node id and
   node type. A document or event endpoint is its prefixed id, an entity endpoint is the
@@ -276,13 +276,13 @@ deleted document therefore does not block a fresh import of the same file.
 - The schema stays local. Relationships, aliases, merges and audits are not part of the
   sync payload in this milestone.
 
-## Server database (Prompt 13)
+## Server database
 
 PostgreSQL 16 is the server database. Flyway owns the schema in
 `server/persistence/src/main/resources/db/migration`. Hibernate runs with
 `ddl-auto: validate` and never changes a table. The migration is version 1 because no
 server schema shipped before this milestone; the earlier scaffold tables were replaced
-in place, like the Android version 1 schema in Prompt 05.
+in place, like the Android version 1 schema from local persistence.
 
 | Table | Purpose |
 |---|---|
@@ -323,7 +323,7 @@ Differences from Room:
 - Network edges are a directed row with a type string and two polymorphic endpoints;
   `docs/BACKEND_ARCHITECTURE.md` maps the Android node ids to that row.
 
-## Sync schema (Prompt 14)
+## Sync schema
 
 Room version 13 adds `syncId` and `serverVersion` to documents, entities, events and
 graph relationships, plus `sync_state`, `sync_conflicts` and `device_registrations`.
@@ -337,7 +337,7 @@ PostgreSQL Flyway migrations V2 to V5 add `devices`, `processed_operations`,
 key and the incremental cursor boundary. `processed_operations` is keyed by account and
 operation id. No destructive migration is used.
 
-## Server binary storage (Prompt 15)
+## Server binary storage
 
 Flyway `V6__document_storage.sql` adds seven tables. No earlier table is changed and no
 row is deleted.
@@ -371,7 +371,7 @@ checksum, part size, part count, bytes transferred, attempts and error category.
 the durable resume record. `transfer_parts` stores each completed part checksum and ETag
 with a composite primary key. Both tables are additive.
 
-## Cross document reconciliation (Prompt 16)
+## Cross document reconciliation
 
 Room version 15 adds `reconciliation_findings` through migration 14 to 15. Each row is one
 finding between two documents: kind (`SHARED_IDENTIFIER`, `CONFLICTING_AMOUNT` or
@@ -383,3 +383,27 @@ removed document also removes its findings. Indexes on `leftDocumentId` and
 `rightDocumentId` serve the per document query. The `fieldId` on each side references the
 stored extracted field, which owns the evidence, so a finding never copies or edits a
 field. Findings are upserted, and recording one never changes a source document.
+## 17. Assistant tables
+
+Database version 17 keeps all assistant state on the device. `MIGRATION_15_16`
+creates the conversation, message, citation and feedback tables.
+`MIGRATION_16_17` creates execution, policy and embedding tables.
+
+- `assistant_conversations`: account scoped conversation title, timestamps, summary
+  and optional context clear time.
+- `assistant_messages`: conversation messages with role, status, client message id
+  and validated answer JSON. Deleting a conversation cascades.
+- `assistant_citations`: citation rows linked to a message with document id,
+  version, page, field, evidence id, snippet, source type and verification flag.
+- `assistant_feedback`: one rating per message and account.
+- `assistant_executions`: bounded telemetry fields such as intent, provider id,
+  counts, latency and validity scores. It stores no document text.
+- `assistant_policies`: account policy with remote processing flag, provider id,
+  retention days, excluded document ids and sensitive categories.
+- `assistant_embeddings`: chunk vectors keyed by chunk id and model id with account
+  and document indices.
+
+`SearchIndexWriter` refreshes local chunk embeddings with `AssistantEmbeddingIndexer`
+after indexing a document and removes vectors when a document is deleted, tombstoned
+or in a sensitive category. Account queries use the active account from
+`SyncStateDao`. Schema tests cover both migrations and Room DAO behavior.

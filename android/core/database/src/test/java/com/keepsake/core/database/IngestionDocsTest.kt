@@ -21,21 +21,21 @@ class IngestionDocsTest {
 
     @Test
     fun `the architecture document describes ingestion as built`() {
-        assertTrue(architecture.contains("### 9.3 Ingestion as built (Prompt 07)"))
+        assertTrue(architecture.contains("### 9.3 Ingestion as built"))
         assertTrue(architecture.contains("PrivateDocumentStorage"))
         assertTrue(architecture.contains("ReconcileIngestion"))
     }
 
     @Test
     fun `the project status records the ingestion milestone and its limits`() {
-        assertTrue(status.contains("**Prompt 07** Document ingestion"))
-        assertTrue(status.contains("## Ingestion decisions (Prompt 07)"))
-        assertTrue(status.contains("## Prompt 07 limitations"))
+        assertTrue(status.contains("**Document ingestion**:"))
+        assertTrue(status.contains("## Ingestion decisions"))
+        assertTrue(status.contains("## Ingestion limitations"))
     }
 
     @Test
     fun `the ingestion sections use no en or em dashes`() {
-        val section = architecture.substringAfter("### 9.3 Ingestion as built (Prompt 07)")
+        val section = architecture.substringAfter("### 9.3 Ingestion as built")
             .substringBefore("## 10.")
         assertFalse(section.any { it == '\u2013' || it == '\u2014' })
         assertFalse(database.substringAfter("## Ingestion records").any { it == '\u2013' || it == '\u2014' })

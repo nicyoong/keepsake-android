@@ -1,6 +1,6 @@
 # Keepsake backend architecture as built
 
-This document describes the server foundation of Prompt 13. It is a modular monolith:
+This document describes the server foundation. It is a modular monolith:
 one deployable jar, explicit internal modules and no microservices. The Android app
 remains the source of truth for every local workflow. The server stores account and
 record metadata for a future synchronization milestone.
@@ -117,7 +117,7 @@ must not be reused in production.
 5. Entity and event client ids are not mapped yet.
 6. The API supports page and size pagination, not a keyset cursor.
 
-## 8. Synchronization as built (Prompt 14)
+## 8. Synchronization as built
 
 `server:domain` owns the protocol: operation and batch models, payload validation,
 cursor codec, device service, sync service and outcome factory. `server:persistence`
@@ -130,7 +130,7 @@ idempotency row commit together. The change feed uses a global sequence, not a
 timestamp. Cursors are signed with HMAC-SHA256 and scoped to the account. The embedded
 PostgreSQL integration test covers idempotent push, conflicts, tombstones and pull.
 
-## 12. Storage subsystem (Prompt 15)
+## 12. Storage subsystem
 
 - `server/domain/.../storage` owns the provider contract, the state machine, object key
   generation, content policy, AES-256-GCM part encryption, upload and download

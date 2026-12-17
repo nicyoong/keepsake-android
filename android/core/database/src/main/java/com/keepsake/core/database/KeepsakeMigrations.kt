@@ -21,7 +21,7 @@ object KeepsakeMigrations {
         final override fun migrate(connection: SQLiteConnection) = statements { connection.execSQL(it) }
     }
 
-    /** Prompt 08 adds the processing stage, timings, error category and recoverability. */
+    /** adds the processing stage, timings, error category and recoverability. */
     val MIGRATION_1_2: Migration = object : SqlMigration(1, 2) {
         override fun statements(exec: (String) -> Unit) {
             exec("ALTER TABLE processing_jobs ADD COLUMN stage TEXT")
@@ -32,7 +32,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 08 stores page level extraction output next to the chunks. */
+    /** stores page level extraction output next to the chunks. */
     val MIGRATION_2_3: Migration = object : SqlMigration(2, 3) {
         override fun statements(exec: (String) -> Unit) {
             exec(
@@ -51,7 +51,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 09 stores the document classification and its review state. */
+    /** stores the document classification and its review state. */
     val MIGRATION_3_4: Migration = object : SqlMigration(3, 4) {
         override fun statements(exec: (String) -> Unit) {
             exec(
@@ -67,7 +67,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 09 stores one reviewed field per document, name and occurrence. */
+    /** stores one reviewed field per document, name and occurrence. */
     val MIGRATION_4_5: Migration = object : SqlMigration(4, 5) {
         override fun statements(exec: (String) -> Unit) {
             exec(
@@ -90,7 +90,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 09 records every analysis attempt with its versions and counts. */
+    /** records every analysis attempt with its versions and counts. */
     val MIGRATION_5_6: Migration = object : SqlMigration(5, 6) {
         override fun statements(exec: (String) -> Unit) {
             exec(
@@ -115,7 +115,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 09 gives events their meaning, confidence and evidence. */
+    /** gives events their meaning, confidence and evidence. */
     val MIGRATION_6_7: Migration = object : SqlMigration(6, 7) {
         override fun statements(exec: (String) -> Unit) {
             exec("ALTER TABLE events ADD COLUMN eventType TEXT")
@@ -130,7 +130,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 10 adds the FTS5 search index and fills it from stored text. */
+    /** adds the FTS5 search index and fills it from stored text. */
     val MIGRATION_7_8 = object : Migration(7, 8) {
         override fun migrate(db: SupportSQLiteDatabase) {
             SearchIndexSchema.createAndPopulate(db)
@@ -141,7 +141,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 10 adds the local, bounded search history table. */
+    /** adds the local, bounded search history table. */
     val MIGRATION_8_9 = object : Migration(8, 9) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -170,7 +170,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 11 adds event sources, reminders and per category reminder policy. */
+    /** adds event sources, reminders and per category reminder policy. */
     val MIGRATION_9_10: Migration = object : SqlMigration(9, 10) {
         override fun statements(exec: (String) -> Unit) {
             exec("ALTER TABLE events ADD COLUMN category TEXT")
@@ -224,7 +224,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 12 replaces the entity only relation table with a graph relationship table. */
+    /** replaces the entity only relation table with a graph relationship table. */
     val MIGRATION_10_11: Migration = object : SqlMigration(10, 11) {
         override fun statements(exec: (String) -> Unit) {
             exec(
@@ -328,7 +328,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 14 adds the sync state, conflict review and device registration tables. */
+    /** adds the sync state, conflict review and device registration tables. */
     val MIGRATION_11_12: Migration = object : SqlMigration(11, 12) {
         override fun statements(exec: (String) -> Unit) {
             exec(
@@ -360,7 +360,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 14 adds a stable server identity and a base version to every synced row. */
+    /** adds a stable server identity and a base version to every synced row. */
     val MIGRATION_12_13: Migration = object : SqlMigration(12, 13) {
         override fun statements(exec: (String) -> Unit) {
             listOf("documents", "entities", "events", "graph_relationships").forEach { table ->
@@ -376,7 +376,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 15 adds the durable binary transfer and completed part tables. */
+    /** adds the durable binary transfer and completed part tables. */
     val MIGRATION_13_14: Migration = object : SqlMigration(13, 14) {
         override fun statements(exec: (String) -> Unit) {
             exec(
@@ -410,7 +410,7 @@ object KeepsakeMigrations {
         }
     }
 
-    /** Prompt 16 stores cross document findings with both sides of every conflict. */
+    /** stores cross document findings with both sides of every conflict. */
     val MIGRATION_14_15: Migration = object : SqlMigration(14, 15) {
         override fun statements(exec: (String) -> Unit) = createFindings(exec)
     }
@@ -436,6 +436,35 @@ object KeepsakeMigrations {
         }
     }
 
+    /** adds account scoped assistant conversations, messages, citations and feedback. */
+    val MIGRATION_15_16: Migration = object : SqlMigration(15, 16) {
+        override fun statements(exec: (String) -> Unit) {
+            exec("CREATE TABLE IF NOT EXISTS `assistant_conversations` (`id` TEXT NOT NULL, `accountId` TEXT NOT NULL, `title` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `summary` TEXT, `contextClearedAt` INTEGER, PRIMARY KEY(`id`))")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_conversations_accountId` ON `assistant_conversations` (`accountId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_messages` (`id` TEXT NOT NULL, `conversationId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `role` TEXT NOT NULL, `text` TEXT NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `clientMessageId` TEXT, `answerJson` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`conversationId`) REFERENCES `assistant_conversations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_messages_conversationId` ON `assistant_messages` (`conversationId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_messages_accountId` ON `assistant_messages` (`accountId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_messages_conversationId_clientMessageId` ON `assistant_messages` (`conversationId`, `clientMessageId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_citations` (`id` TEXT NOT NULL, `messageId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `documentId` TEXT NOT NULL, `documentVersion` INTEGER NOT NULL, `pageNumber` INTEGER, `fieldId` TEXT, `evidenceId` TEXT, `snippet` TEXT NOT NULL, `sourceType` TEXT NOT NULL, `sourceVerified` INTEGER NOT NULL, `documentTitle` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`messageId`) REFERENCES `assistant_messages`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_citations_messageId` ON `assistant_citations` (`messageId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_citations_accountId` ON `assistant_citations` (`accountId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_feedback` (`messageId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `rating` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`messageId`, `accountId`))")
+        }
+    }
+
+    /** adds privacy policies, execution metrics and versioned embeddings. */
+    val MIGRATION_16_17: Migration = object : SqlMigration(16, 17) {
+        override fun statements(exec: (String) -> Unit) {
+            exec("CREATE TABLE IF NOT EXISTS `assistant_executions` (`id` TEXT NOT NULL, `accountId` TEXT NOT NULL, `conversationId` TEXT NOT NULL, `messageId` TEXT NOT NULL, `intent` TEXT NOT NULL, `providerId` TEXT NOT NULL, `retrievedCount` INTEGER NOT NULL, `evidenceCoverage` REAL NOT NULL, `citationValidity` REAL NOT NULL, `retrievalLatencyMs` INTEGER NOT NULL, `providerLatencyMs` INTEGER NOT NULL, `totalLatencyMs` INTEGER NOT NULL, `inputTokens` INTEGER NOT NULL, `completionTokens` INTEGER NOT NULL, `failedRetrievals` INTEGER NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_executions_accountId` ON `assistant_executions` (`accountId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_executions_conversationId` ON `assistant_executions` (`conversationId`)")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_policies` (`accountId` TEXT NOT NULL, `allowRemoteProcessing` INTEGER NOT NULL, `providerId` TEXT NOT NULL, `retentionDays` INTEGER NOT NULL, `excludedDocumentIds` TEXT NOT NULL, `sensitiveCategories` TEXT NOT NULL, PRIMARY KEY(`accountId`))")
+            exec("CREATE TABLE IF NOT EXISTS `assistant_embeddings` (`chunkId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `documentId` TEXT NOT NULL, `modelId` TEXT NOT NULL, `dimensions` INTEGER NOT NULL, `vectorJson` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`chunkId`, `modelId`))")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_embeddings_accountId` ON `assistant_embeddings` (`accountId`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_assistant_embeddings_documentId` ON `assistant_embeddings` (`documentId`)")
+        }
+    }
+
     private const val SYNC_UUID =
         "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || " +
             "substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1,1) || " +
@@ -444,6 +473,6 @@ object KeepsakeMigrations {
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
         MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
-        MIGRATION_13_14, MIGRATION_14_15,
+        MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
     )
 }

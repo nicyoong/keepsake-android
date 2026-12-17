@@ -13,10 +13,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.keepsake.app.home.HomeEntry
+import com.keepsake.feature.answer.AssistantEntry
 import com.keepsake.feature.graph.GraphEntry
 import com.keepsake.feature.library.LibraryEntry
 import com.keepsake.feature.library.detail.DocumentDetailEntry
-import com.keepsake.app.screens.AssistantScreen
 import com.keepsake.feature.search.SearchEntry
 import com.keepsake.feature.sync.SyncScreen
 import com.keepsake.feature.timeline.TimelineEntry
@@ -52,6 +52,9 @@ fun KeepsakeNavHost(
     },
     timeline: @Composable (openEventId: String?, onOpenDocument: (String) -> Unit) -> Unit =
         { openEventId, open -> TimelineEntry(openEventId = openEventId, onOpenDocument = open) },
+    assistant: @Composable (onOpenDocument: (String, Int?, String?, String?) -> Unit) -> Unit = { open ->
+        AssistantEntry(onOpenDocument = open)
+    },
     openEventId: String? = null,
     openDocumentId: String? = null,
 ) {
@@ -112,7 +115,11 @@ fun KeepsakeNavHost(
                     navController.navigate(DocumentDetailRoute(documentId))
                 }
             }
-            composable<AssistantRoute> { AssistantScreen() }
+            composable<AssistantRoute> {
+                assistant { documentId, page, chunkId, highlight ->
+                    navController.navigate(DocumentDetailRoute(documentId, page, chunkId, highlight))
+                }
+            }
             composable<SyncRoute> { SyncScreen() }
         }
     }

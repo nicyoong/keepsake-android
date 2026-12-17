@@ -118,7 +118,7 @@ reports per-document
 Room entities mirror the shared `core:model` types. `DATABASE.md` describes the
 database as built: tables, indexes, sync metadata and the migration policy.
 
-### 9.1 Data layer as built (Prompt 05)
+### 9.1 Data layer as built
 
 - `:core:database` owns `AppDatabase` at version 1 with 11 entities, 10 DAOs, the
   `KeepsakeConverters` date converter and the migration registry.
@@ -157,7 +157,7 @@ database as built: tables, indexes, sync metadata and the migration policy.
   the four states render.
 - See `10-testing-strategy.md` for the full matrix.
 
-### 9.2 Library feature as built (Prompt 06)
+### 9.2 Library feature as built
 
 - `:features:library` owns the destination: `LibraryScreen` renders an immutable
   `LibraryUiState`, `LibraryViewModel` owns the query, and `LibraryEntry` collects the
@@ -177,7 +177,7 @@ database as built: tables, indexes, sync metadata and the migration policy.
 - `DocumentDetailScreen` shows one document with its tags, its metadata and an
   explicit notice when the stored file is not on the device.
 
-### 9.3 Ingestion as built (Prompt 07)
+### 9.3 Ingestion as built
 
 - `:domain` owns the pipeline: `FileSignature` detects PDF, PNG and JPEG from leading
   bytes, `ImportRules` applies the size limit and MIME agreement, `IngestDocument`
@@ -201,7 +201,7 @@ database as built: tables, indexes, sync metadata and the migration policy.
   picker open, and shared content is queued by `MainActivity` and imported by the
   same view model.
 
-### 9.4 Text processing as built (Prompt 08)
+### 9.4 Text processing as built
 
 - `:domain` owns the pipeline and knows nothing about Android: `DocumentTextExtractor`
   produces an `ExtractedDocument` of pages, `TextNormalizer` cleans each page,
@@ -247,7 +247,7 @@ database as built: tables, indexes, sync metadata and the migration policy.
   by JVM tests; OCR runs one page at a time, up to 200 OCR pages and 500 pages per
   document, with a 1600 px render width and a 40 megapixel image cap.
 
-### 9.5 Document intelligence as built (Prompt 09)
+### 9.5 Document intelligence as built
 
 - The whole engine is pure Kotlin in `:domain` under `com.keepsake.domain.intelligence`
   and uses no Android API. `RuleBasedClassifier` scores 14 categories from weighted
@@ -286,7 +286,7 @@ database as built: tables, indexes, sync metadata and the migration policy.
 trained model, entity evidence is not stored per entity, and the UI does not filter
 or search extracted fields yet.
 
-### 9.6 Full text search as built (Prompt 10)
+### 9.6 Full text search as built
 
 - Search contracts live in `com.keepsake.domain.search` with no Android dependency:
   `SearchQueryParser` and `SearchTokenizer` build a `ParsedSearchQuery`, `SearchFilter`
@@ -319,7 +319,7 @@ or search extracted fields yet.
   when the index changes, the candidate window is bounded, and no device measurement
   exists. The benchmark and its numbers are recorded in `docs/SEARCH.md`.
 
-### 9.7 Timeline and reminders as built (Prompt 11)
+### 9.7 Timeline and reminders as built
 
 - **Two new modules.** `:core:reminders` holds the Android delivery layer and
   `:features:timeline` holds the screen and its ViewModel. `:domain` owns the timeline
@@ -346,7 +346,7 @@ or search extracted fields yet.
 - The full subsystem is described in `docs/TIMELINE.md`; its tables are in
   `docs/DATABASE.md`.
 
-### 9.8 Knowledge graph as built (Prompt 12)
+### 9.8 Knowledge graph as built
 
 - **No graph store.** `:domain/graph` defines the node and relationship model, and
   `:core:database` maps it onto the existing entity, document and event rows plus four
@@ -383,7 +383,7 @@ or search extracted fields yet.
 - The full subsystem, its benchmark numbers and its limits are recorded in
   `docs/KNOWLEDGE_GRAPH.md`; its tables are in `docs/DATABASE.md`.
 
-### 9.9 Android networking foundation as built (Prompt 13)
+### 9.9 Android networking foundation as built
 
 - **`core:network` is opt in.** The module builds a Retrofit client with OkHttp, Kotlin
   serialization and an `AuthInterceptor`. The Hilt module provides the client but no
@@ -407,7 +407,7 @@ or search extracted fields yet.
 - The server contract is in `docs/API.md`. Its build and test results are in
   `PROJECT_STATUS.md`.
 
-## Binary transfers (Prompt 15)
+## Binary transfers
 
 - Room version 14 adds `local_transfers` and `transfer_parts`. A transfer row is the
   durable unit of work: direction, state, remote document id, session id, expected size,
@@ -425,7 +425,7 @@ or search extracted fields yet.
 - The transfer engine does not change metadata or delete a local file when a transfer
   fails. Offline document browsing is unchanged.
 
-## Cross document reconciliation (Prompt 16)
+## Cross document reconciliation
 
 - **Findings are observations, not edits.** `ReconcileDocuments` compares two
   `DocumentIntelligence` results and returns `ReconciliationFinding` values for shared

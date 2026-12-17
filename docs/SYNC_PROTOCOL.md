@@ -1,6 +1,6 @@
 # Sync protocol
 
-This document describes the synchronization protocol implemented in Prompt 14. The
+This document describes the implemented synchronization protocol. The
 protocol is account scoped, versioned and idempotent. It transfers metadata only. Binary
 document upload and download are out of scope.
 

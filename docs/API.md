@@ -201,7 +201,7 @@ Register and create a document:
       -H 'Content-Type: application/json' \
       -d '{"title":"Lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}'
 
-## 10. Synchronization and devices (Prompt 14)
+## 10. Synchronization and devices
 
 All routes require the bearer access token and are scoped to its account.
 
@@ -218,7 +218,7 @@ Push outcomes are `ACCEPTED`, `ALREADY_APPLIED`, `CONFLICT`, `VALIDATION_REJECTE
 `UNAUTHORIZED` and `RETRYABLE_FAILURE`. The cursor is opaque, HMAC signed and account
 scoped. `docs/SYNC_PROTOCOL.md` has the envelopes, limits and cursor rules.
 
-## 11. Document binaries (Prompt 15)
+## 11. Document binaries
 
 All routes need the bearer access token and are scoped to its account. A foreign
 document or upload id returns 404.
@@ -265,3 +265,26 @@ Stable storage error codes: `UNSUPPORTED_MEDIA_TYPE`, `INVALID_CHECKSUM`,
 `UPLOAD_INCOMPLETE`, `UPLOAD_NOT_ACTIVE`, `UPLOAD_EXPIRED`, `UPLOAD_COMPLETED`,
 `QUOTA_EXCEEDED`, `DOCUMENT_NOT_AVAILABLE`, `DOWNLOAD_NOT_FOUND`, `DOWNLOAD_EXPIRED`,
 `INVALID_RANGE`, `STORAGE_UNAVAILABLE`.
+## Assistant interfaces (device local)
+
+The assistant adds no backend route and changes no REST contract. The backend remains a
+metadata API. Assistant conversation, retrieval, policy and embedding data stay in
+Room on the Android device.
+
+Android domain contracts:
+
+- `AssistantRunner.ask(...)` returns `Flow<AssistantStreamEvent>` with `Started`,
+  `RetrievalProgress`, `PartialAnswer`, `Citations`, `Completed`, `Failed` and
+  `Cancelled` events. `cancel(assistantMessageId)` requests cancellation.
+- `AssistantRetrievalRepository` has bounded methods for fields, keyword, semantic,
+  timeline, entities, conflicts and documents. Every call takes `accountId` and
+  excluded document ids.
+- `AnswerGenerator.generate(GenerationInput)` is the deterministic answer seam.
+- `AiChatProvider` and `ProviderGateway` define the optional remote AI boundary.
+  Provider output is validated as structured data before use.
+- `AssistantRepository` and `AssistantPolicyRepository` persist conversations,
+  messages, citations, feedback, executions and policy by account.
+
+Local conversation screens use these interfaces through `AssistantViewModel` and
+`AssistantOrchestrator`. Backend build and test verification for this branch passed
+with `./gradlew build` and `./gradlew test`.

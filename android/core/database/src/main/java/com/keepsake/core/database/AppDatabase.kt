@@ -35,6 +35,9 @@ import androidx.room.TypeConverters
         LocalTransferEntity::class,
         TransferPartEntity::class,
         ReconciliationFindingEntity::class,
+        AssistantConversationEntity::class, AssistantMessageEntity::class, AssistantCitationEntity::class,
+        AssistantFeedbackEntity::class, AssistantExecutionEntity::class, AssistantPolicyEntity::class,
+        AssistantEmbeddingEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -71,11 +74,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun deviceRegistrationDao(): DeviceRegistrationDao
 
     abstract fun localTransferDao(): LocalTransferDao
+    abstract fun assistantDao(): AssistantDao
+    abstract fun assistantRetrievalDao(): AssistantRetrievalDao
+    abstract fun assistantGraphDao(): AssistantGraphDao
 
     companion object {
         const val NAME = "keepsake.db"
 
         /** Schema version written by this build. */
-        const val VERSION = 15
+        const val VERSION = 17
     }
 }

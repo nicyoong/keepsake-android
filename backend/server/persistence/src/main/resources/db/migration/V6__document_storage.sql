@@ -1,4 +1,4 @@
--- Prompt 15: binary metadata, multipart upload state, downloads and quotas.
+-- Document storage: binary metadata, multipart upload state, downloads and quotas.
 
 CREATE TABLE stored_document (
     document_id        UUID PRIMARY KEY REFERENCES documents (id) ON DELETE CASCADE,
