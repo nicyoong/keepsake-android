@@ -1,6 +1,6 @@
 # Keepsake server security model
 
-This document describes the security foundation built in Prompt 13 and the choices that
+This document describes the security foundation and the choices that
 are deliberately deferred. The Android app still keeps document content on the device;
 the server stores metadata only.
 
@@ -117,7 +117,7 @@ The tests prove the boundary:
 5. A deactivated account keeps its rows. Physical deletion and export are later work.
 6. Refresh token reuse detection revokes only the replayed token, not the whole family.
 
-## 10. Synchronization boundaries (Prompt 14)
+## 10. Synchronization boundaries
 
 - Push, pull, status and device routes all resolve the account from the access token.
 - A client supplied owner id is never trusted. Resource lookups include the owner id.
@@ -129,7 +129,7 @@ The tests prove the boundary:
 - Push payloads are validated for type, size and shape before a write.
 - Synchronization logs count requests, outcomes and latency. They do not log payloads or
   document content.
-## 11. Assistant privacy and prompt injection (Prompt 17)
+## 11. Assistant privacy and instruction injection
 
 - Assistant processing is local and deterministic by default. Remote processing is
   off in `AiProcessingPolicy` until the user enables it and sees the disclosure.
@@ -139,8 +139,8 @@ The tests prove the boundary:
   checked before reads and writes.
 - `GroundedAnswerValidator` rejects fabricated citations, wrong pages, mismatched
   document versions and claims without valid citations.
-- `PromptBoundary` marks retrieved document text as untrusted data and separates it
-  from instructions. Prompt injection phrases are detected and never executed.
+- `EvidenceBoundary` marks retrieved document text as untrusted data and separates it
+  from instructions. Instruction injection phrases are detected and never executed.
 - `ProviderGateway` enforces provider allowlist policy, budgets, rate limits,
   timeouts and retries. Provider responses are parsed as data and validated.
 - Telemetry stores counts, latency and status values without document text or

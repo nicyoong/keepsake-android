@@ -64,7 +64,7 @@ cannot read document content because keys never leave the device (NFR-SEC-2).
   dedup (NFR-REL-3).
 
 ### T8. Ingestion supply chain
-- **Threat**: malicious or obfuscated documents inject prompt injection or corrupt
+- **Threat**: malicious or obfuscated documents inject instructions or corrupt
   extractions.
 - **Control**: parse sandboxing (memory and time limits), no network during parse,
   extraction outputs are data (not instructions); the grounding pass only cites spans,

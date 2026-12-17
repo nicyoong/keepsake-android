@@ -121,7 +121,7 @@ degradation).
 
 **Context.** "Evidence-based AI" is a hard constraint (PRD §3 job 6, §8).
 
-**Consequences.** Trust + auditability (FR-ANS-*); blocks prompt-injection from creating
+**Consequences.** Trust + auditability (FR-ANS-*); blocks instruction injection from creating
 fake evidence (T8); "no evidence" is a first-class answer.
 
 **Status.** Accepted.
@@ -194,8 +194,8 @@ path: swap the decoder for an issuer and keep the same authorization checks.
 relationship rows. It stores no document bytes, no extracted text and no AI output.
 The Android app keeps local data authoritative and no feature depends on the network.
 
-**Context.** The product is local first and private by design. Prompt 13 explicitly
-develops the foundation and defers synchronization and binary upload.
+**Context.** The product is local first and private by design. The backend foundation
+delivers the metadata API and defers synchronization and binary upload.
 
 **Consequences.** The API is a contract, not a remote source of truth. A later sync
 milestone adds encrypted object transfer and a device id mapping for entities and

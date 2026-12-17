@@ -45,9 +45,9 @@ and is unchanged by the assistant work.
 
 The local deterministic path is the default. Remote processing is off by default in
 `AiProcessingPolicy`. When enabled, only selected evidence snippets pass
-`ProviderGateway` and `PromptBoundary`; provider output is untrusted structured data.
+`ProviderGateway` and `EvidenceBoundary`; provider output is untrusted structured data.
 Secrets and sensitive content are not logged. See `AI_PROVIDER_POLICY.md`,
-`PROMPT_INJECTION_SECURITY.md`, `CONVERSATION_MODEL.md` and `SECURITY.md`.
+`INJECTION_SECURITY.md`, `CONVERSATION_MODEL.md` and `SECURITY.md`.
 
 ## 5. More detail
 
