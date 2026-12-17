@@ -12,7 +12,7 @@ This document is the index for the complete blueprint. Every decision below is
 **explicit, internally consistent, and implementable by one advanced developer** without
 hidden assumptions.
 
-## Repository inspection result (Prompt 01, Step A)
+## Repository inspection result
 
 | Finding | Detail |
 |---|---|

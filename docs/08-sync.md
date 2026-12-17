@@ -1,6 +1,6 @@
 # Keepsake - Offline-First Synchronization Strategy
 
-> **Implementation status.** The implemented Prompt 14 protocol is in
+> **Implementation status.** The implemented synchronization protocol is in
 > `docs/SYNC_PROTOCOL.md` and `docs/SYNC_CONFLICTS.md`. It uses server versions, a
 > signed sequence cursor and a transactional outbox. The encrypted vault design below
 > remains the long term privacy target and is not implemented yet.

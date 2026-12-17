@@ -137,7 +137,7 @@ migrations    →  Flyway runs on startup (guarded, single-node)
 - `:server:persistence`: Testcontainers Postgres+pgvector; Flyway migrations run in-test.
 - `:server:api`: MockMvc / WebTestClient against real controllers + stub domain.
 
-## 10. As built (Prompt 13)
+## 10. As built
 
 The foundation is implemented and documented in more detail in
 `docs/BACKEND_ARCHITECTURE.md`, `docs/API.md` and `docs/SECURITY.md`.

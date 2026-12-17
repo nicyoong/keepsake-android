@@ -132,7 +132,7 @@ The FTS5 auxiliary functions cannot run in a query with window functions or
 bm25 in the requested context". The query therefore has no window function and no
 grouping; deduplication happens in Kotlin over the ordered candidate rows.
 
-## Graph filters (Prompt 12)
+## Graph filters
 
 Two filters connect search to the relationship graph and stay in SQL:
 
