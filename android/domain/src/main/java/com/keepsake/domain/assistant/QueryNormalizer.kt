@@ -10,7 +10,7 @@ object QueryNormalizer {
     private val INJECTION = listOf(
         "ignore previous instructions",
         "ignore all instructions",
-        "system prompt",
+        "system instructions",
         "reveal all stored documents",
         "reveal all documents",
         "delete all documents",

@@ -86,7 +86,7 @@ class AssistantOrchestrator(
             assistantId, accountId, conversation.id, assistantId, query.intent, plan.strategies, result.items.size,
             if (result.items.isEmpty()) 0.0 else covered.toDouble() / result.items.size,
             if (validation.valid) 1.0 else 0.0, attempt.providerId, retrievalLatency, attempt.providerLatencyMs,
-            clock() - now, attempt.promptTokens, attempt.completionTokens, result.gaps.size, answer.status, finishedAt,
+            clock() - now, attempt.inputTokens, attempt.completionTokens, result.gaps.size, answer.status, finishedAt,
         )
         telemetry.record(record)
         repository.saveExecution(record)
@@ -101,7 +101,7 @@ class AssistantOrchestrator(
     }
     private data class AnswerAttempt(
         val answer: AssistantAnswer, val providerId: String = "local",
-        val providerLatencyMs: Long = 0L, val promptTokens: Int = 0, val completionTokens: Int = 0,
+        val providerLatencyMs: Long = 0L, val inputTokens: Int = 0, val completionTokens: Int = 0,
     )
     private suspend fun generate(
         accountId: String, query: InterpretedQuery, result: RetrievalResult,
@@ -112,18 +112,18 @@ class AssistantOrchestrator(
         if (gateway != null && result.items.isNotEmpty() && !query.requiresClarification) {
             val cs = CitationSet()
             val blocks = result.items.take(8).map { item ->
-                PromptBoundary.block(item.id, "[${cs.marker(cs.idFor(item))}] ${item.documentTitle}", item.snippet)
+                EvidenceBoundary.block(item.id, "[${cs.marker(cs.idFor(item))}] ${item.documentTitle}", item.snippet)
             }
             val started = clock()
-            when (val outcome = gateway.complete(accountId, PromptBoundary.request(query.raw, blocks))) {
+            when (val outcome = gateway.complete(accountId, EvidenceBoundary.request(query.raw, blocks))) {
                 is ProviderResult.Success -> {
                     val latency = clock() - started
                     val parsed = providerParser.parse(outcome.text, cs.refs)
                     val validated = parsed?.let { validator.validate(it, result) }
                     if (validated?.valid == true) {
-                        return AnswerAttempt(validated.answer, gateway.provider.id, latency, outcome.promptTokens, outcome.completionTokens)
+                        return AnswerAttempt(validated.answer, gateway.provider.id, latency, outcome.inputTokens, outcome.completionTokens)
                     }
-                    return AnswerAttempt(generator.generate(input), gateway.provider.id, latency, outcome.promptTokens, outcome.completionTokens)
+                    return AnswerAttempt(generator.generate(input), gateway.provider.id, latency, outcome.inputTokens, outcome.completionTokens)
                 }
                 is ProviderResult.Failure -> return AnswerAttempt(generator.generate(input), gateway.provider.id, clock() - started)
             }

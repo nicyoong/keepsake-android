@@ -6,13 +6,13 @@ data class AssistantExecutionRecord(
     val intent: AssistantIntent, val strategies: List<RetrievalStrategy>, val retrievedCount: Int,
     val evidenceCoverage: Double, val citationValidity: Double, val providerId: String,
     val retrievalLatencyMs: Long, val providerLatencyMs: Long, val totalLatencyMs: Long,
-    val promptTokens: Int, val completionTokens: Int, val failedRetrievals: Int,
+    val inputTokens: Int, val completionTokens: Int, val failedRetrievals: Int,
     val status: AnswerStatus, val createdAt: Long,
 ) {
     init {
         require(id.isNotBlank() && accountId.isNotBlank() && conversationId.isNotBlank() && messageId.isNotBlank())
         require(evidenceCoverage in 0.0..1.0 && citationValidity in 0.0..1.0) { "ratios must be in range" }
-        require(retrievedCount >= 0 && failedRetrievals >= 0 && promptTokens >= 0 && completionTokens >= 0)
+        require(retrievedCount >= 0 && failedRetrievals >= 0 && inputTokens >= 0 && completionTokens >= 0)
         require(retrievalLatencyMs >= 0 && providerLatencyMs >= 0 && totalLatencyMs >= 0)
     }
 }
@@ -62,7 +62,7 @@ class AssistantTelemetry(private val sink: AssistantTelemetrySink? = null, priva
                 it.status == AnswerStatus.INSUFFICIENT_EVIDENCE || it.status == AnswerStatus.UNSUPPORTED
             } / count.toDouble(),
             userCorrectionRate = if (feedbackTotal == 0) 0.0 else corrections / feedbackTotal.toDouble(),
-            totalTokens = all.sumOf { it.promptTokens + it.completionTokens },
+            totalTokens = all.sumOf { it.inputTokens + it.completionTokens },
         )
     }
 }

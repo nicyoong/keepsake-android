@@ -12,7 +12,7 @@ class ProviderGatewayTest {
     private class FakeProvider(override val id: String, var result: ProviderResult, var calls: Int = 0) : AiChatProvider {
         override suspend fun complete(request: ChatRequest): ProviderResult { calls++; return result }
     }
-    private fun request(text: String = "Expires on 2026-06-30") = PromptBoundary.request("When does it expire?", listOf(PromptBoundary.block("e1", "Policy", text)))
+    private fun request(text: String = "Expires on 2026-06-30") = EvidenceBoundary.request("When does it expire?", listOf(EvidenceBoundary.block("e1", "Policy", text)))
     private val enabled = FixedPolicy(AiProcessingPolicy(allowRemoteProcessing = true, providerId = "remote"))
     @Test
     fun `policy and token budget block a remote request before the provider is called`() = runTest {
@@ -20,8 +20,8 @@ class ProviderGatewayTest {
         val disabled = ProviderGateway(provider, FixedPolicy(AiProcessingPolicy()))
         val blocked = disabled.complete("acct-a", request()) as ProviderResult.Failure
         assertEquals("POLICY_DISABLED", blocked.code)
-        val small = ProviderGateway(provider, enabled, ApproximateTokenCounter, maxPromptTokens = 5)
-        assertEquals("PROMPT_TOO_LARGE", (small.complete("acct-a", request()) as ProviderResult.Failure).code)
+        val small = ProviderGateway(provider, enabled, ApproximateTokenCounter, maxInputTokens = 5)
+        assertEquals("REQUEST_TOO_LARGE", (small.complete("acct-a", request()) as ProviderResult.Failure).code)
         assertEquals(0, provider.calls)
     }
     @Test

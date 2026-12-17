@@ -7,7 +7,7 @@ class AssistantTelemetryTest {
         id = "x1", accountId = "acct-a", conversationId = "c1", messageId = "m1", intent = AssistantIntent.FIELD_LOOKUP,
         strategies = listOf(RetrievalStrategy.STRUCTURED_FIELDS), retrievedCount = 2, evidenceCoverage = coverage,
         citationValidity = validity, providerId = "local", retrievalLatencyMs = 10, providerLatencyMs = 0,
-        totalLatencyMs = 20, promptTokens = 0, completionTokens = 0, failedRetrievals = 1, status = status, createdAt = 1L,
+        totalLatencyMs = 20, inputTokens = 0, completionTokens = 0, failedRetrievals = 1, status = status, createdAt = 1L,
     )
     @Test
     fun `telemetry computes operational metrics without storing personal content`() {
