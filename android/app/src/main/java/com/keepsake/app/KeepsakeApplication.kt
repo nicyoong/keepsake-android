@@ -3,6 +3,7 @@ package com.keepsake.app
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.keepsake.core.reminders.AutomationWorkScheduler
 import com.keepsake.domain.ingest.ReconcileIngestion
 import com.keepsake.domain.processing.ReconcileProcessing
 import com.keepsake.domain.timeline.ReconcileReminders
@@ -36,6 +37,9 @@ class KeepsakeApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var transferScheduler: TransferScheduler
 
+    @Inject
+    lateinit var automationScheduler: AutomationWorkScheduler
+
     private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -50,6 +54,7 @@ class KeepsakeApplication : Application(), Configuration.Provider {
         recoveryScope.launch { runCatching { reconcileProcessing() } }
         recoveryScope.launch { runCatching { reconcileReminders.reconcile() } }
         recoveryScope.launch { runCatching { syncScheduler.ensurePeriodic() } }
+        recoveryScope.launch { runCatching { automationScheduler.ensurePeriodic() } }
         recoveryScope.launch { runCatching { transferScheduler.ensurePeriodic() } }
     }
 }
