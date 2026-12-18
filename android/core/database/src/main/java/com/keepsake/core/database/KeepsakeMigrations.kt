@@ -465,6 +465,16 @@ object KeepsakeMigrations {
         }
     }
 
+    /** adds account scoped automation records with dedupe constraints. */
+    val MIGRATION_17_18: Migration = object : SqlMigration(17, 18) {
+        override fun statements(exec: (String) -> Unit) {
+            exec("CREATE TABLE IF NOT EXISTS `automation_records` (`accountId` TEXT NOT NULL, `kind` TEXT NOT NULL, `id` TEXT NOT NULL, `dedupeKey` TEXT NOT NULL, `status` TEXT NOT NULL, `dueAt` INTEGER, `processedAt` INTEGER, `nextAttemptAt` INTEGER, `attempts` INTEGER NOT NULL, `sortKey` TEXT NOT NULL, `payloadJson` TEXT NOT NULL, PRIMARY KEY(`accountId`, `kind`, `id`))")
+            exec("CREATE UNIQUE INDEX IF NOT EXISTS `index_automation_records_accountId_kind_dedupeKey` ON `automation_records` (`accountId`, `kind`, `dedupeKey`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_automation_records_accountId_kind_status` ON `automation_records` (`accountId`, `kind`, `status`)")
+            exec("CREATE INDEX IF NOT EXISTS `index_automation_records_kind_processedAt_nextAttemptAt` ON `automation_records` (`kind`, `processedAt`, `nextAttemptAt`)")
+        }
+    }
+
     private const val SYNC_UUID =
         "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || " +
             "substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1,1) || " +
@@ -473,6 +483,6 @@ object KeepsakeMigrations {
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
         MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
-        MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
+        MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
     )
 }
