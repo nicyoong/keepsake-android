@@ -25,6 +25,7 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onImport: () -> Unit = {},
     onSync: () -> Unit = {},
+    onAutomations: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -39,7 +40,7 @@ fun HomeScreen(
             HomeHeader(greeting = state.greeting)
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMd)) {
                 KeepsakeSectionHeader(title = "Quick actions")
-                HomeQuickActions(onSearch = onSearch, onImport = onImport, onSync = onSync)
+                HomeQuickActions(onSearch = onSearch, onImport = onImport, onSync = onSync, onAutomations = onAutomations)
             }
             HomeActivitySection(state)
             HomeOverview(state)
@@ -53,12 +54,13 @@ fun HomeEntry(
     onSearch: () -> Unit,
     onImport: () -> Unit = {},
     onSync: () -> Unit = {},
+    onAutomations: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
-        state = state, onSearch = onSearch, onImport = onImport, onSync = onSync,
+        state = state, onSearch = onSearch, onImport = onImport, onSync = onSync, onAutomations = onAutomations,
         modifier = modifier,
     )
 }

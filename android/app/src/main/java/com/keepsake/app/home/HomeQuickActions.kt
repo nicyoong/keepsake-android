@@ -17,6 +17,7 @@ fun HomeQuickActions(
     onSearch: () -> Unit,
     onImport: () -> Unit = {},
     onSync: () -> Unit = {},
+    onAutomations: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -31,10 +32,10 @@ fun HomeQuickActions(
             modifier = Modifier.weight(1f),
         )
         QuickActionTile(
-            icon = KeepsakeIcons.Camera,
-            title = "Capture",
-            enabled = false,
-            onClick = {},
+            icon = KeepsakeIcons.Timeline,
+            title = "Automate",
+            enabled = true,
+            onClick = onAutomations,
             modifier = Modifier.weight(1f),
         )
         QuickActionTile(
