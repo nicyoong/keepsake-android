@@ -770,3 +770,25 @@ recorded in the sections above and in the feature guides under `docs/`.
   rewritten: `6d84bac0` (104 lines), `eaa74f0a` (100), `d7fec868` (101),
   `be1bdace` (104), `46a475f4` (170), `80eb095a` (227), `2b36f392` (102) and
   `d0f7841d` (101).
+
+
+## Automation engine milestone
+
+- **Delivered.** Typed domain events and normalizer, rule models, validators, matcher,
+  templates, deterministic schedule calculation, reminder lifecycle, notification
+  privacy and delivery policy, workflow state machine with retry and audit, planner,
+  engine, manager, and assistant suggestion bridge on Android and backend. Android Room
+  version 18 persistence, WorkManager worker, notification channel, Compose automation
+  screen, and home entry. Backend Flyway migration V7, JDBC stores, REST controllers,
+  scheduled job, service wiring, and embedded PostgreSQL integration test.
+- **Checks observed.** Focused Android domain tests passed 53 tests. Focused backend
+  domain tests passed 27, persistence tests passed 5, API tests passed, and app job and
+  automation API integration tests passed. Android database migration and Room store
+  tests passed. Android automation UI test and notification test passed.
+- **Not checked.** No full Android debug build or install was run in this milestone.
+  No physical device or emulator run was done for the automation screen or worker.
+- **Known limits.** Notification delivery is best effort through WorkManager and is not
+  an exact alarm. Assistant suggestions are produced by the domain bridge from verified
+  evidence and wait for approval; the assistant screen does not yet create them
+  directly. Backend notification dispatch marks records dispatched without claiming
+  delivery.

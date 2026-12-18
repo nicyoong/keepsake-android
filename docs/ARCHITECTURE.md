@@ -56,3 +56,15 @@ Secrets and sensitive content are not logged. See `AI_PROVIDER_POLICY.md`,
 - `RAG_PIPELINE.md`: grounding pipeline.
 - `CITATION_AND_EVIDENCE.md`: evidence rules and validation.
 - `DATABASE.md`: Room tables and migrations.
+
+
+## 6. Automation
+
+Confirmed document facts and other record changes become durable domain events. A
+bounded worker evaluates validated rules against small fact snapshots. Matched rules run
+as idempotent workflows that plan reminders and notifications, with bounded retries and
+account scoped audit entries. Android runs the same domain engine on Room records through
+WorkManager; the backend runs it on PostgreSQL through a scheduled job and REST API.
+See `AUTOMATION_ARCHITECTURE.md`, `EVENT_DRIVEN_ARCHITECTURE.md`, `RULE_ENGINE.md`,
+`WORKFLOW_EXECUTION.md`, `SCHEDULING.md`, `REMINDERS.md`, `NOTIFICATION_ARCHITECTURE.md`
+and `ANDROID_BACKGROUND_EXECUTION.md`.

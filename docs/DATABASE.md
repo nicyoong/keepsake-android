@@ -407,3 +407,16 @@ creates the conversation, message, citation and feedback tables.
 after indexing a document and removes vectors when a document is deleted, tombstoned
 or in a sensitive category. Account queries use the active account from
 `SyncStateDao`. Schema tests cover both migrations and Room DAO behavior.
+
+
+## Automation tables (migration V7 and Room version 18)
+
+Backend migration `V7__automation_engine.sql` adds account scoped tables for events,
+rules, executions, reminders, notifications, suggestions, and audit entries. Every table
+references the owning user. Notifications and suggestions have unique owner and dedupe
+key constraints. Event and rule JSON is bounded and never stores document content.
+
+Android Room version 18 adds `automation_records` with a composite primary key of
+account, kind, and id, a unique account, kind, and dedupe key index, status, due and
+retry timestamps, attempts, sort key, and JSON payload. The migration adds the table and
+indexes without destructive steps.
