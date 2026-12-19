@@ -1,9 +1,7 @@
 package com.keepsake.app.home
 
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,13 +20,14 @@ class HomeQuickActionsTest {
     val compose = createComposeRule()
 
     @Test
-    fun captureIsExplicitlyUnavailable() {
+    fun implementedQuickActionsAreEnabled() {
         compose.setContent {
             KeepsakeTheme(darkTheme = false) { HomeQuickActions(onSearch = {}) }
         }
 
-        compose.onNodeWithText("Capture").assertIsNotEnabled()
-        compose.onAllNodesWithText("Coming soon").assertCountEquals(1)
+        listOf("Import", "Automate", "Search", "Sync").forEach {
+            compose.onNodeWithText(it).assertIsEnabled()
+        }
     }
 
     @Test
