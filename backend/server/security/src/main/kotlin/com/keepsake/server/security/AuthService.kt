@@ -139,6 +139,7 @@ class AuthService(
     }
     fun listSessions(userId: UUID): List<AuthSession> {
         val now = Instant.now(clock)
+        recordAudit("SESSIONS_LISTED", userId, "ACCOUNT", userId.toString())
         return sessions.findAllByUserId(userId).filter { it.isActive(now) }.sortedByDescending { it.lastUsedAt }
     }
     fun revokeSession(userId: UUID, sessionId: UUID) {

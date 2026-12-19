@@ -231,6 +231,8 @@ class AuthServiceTest {
         assertTrue(service.listSessions(first.user.id).isEmpty())
         service.revokeAllSessions(other.user.id)
         assertTrue(service.listSessions(other.user.id).isEmpty())
+        assertEquals(2, audited.events.count { it.action == "SESSIONS_LISTED" && it.accountId == first.user.id })
+        assertTrue(audited.events.any { it.action == "SESSIONS_LISTED" && it.accountId == other.user.id })
     }
 
     @Test
