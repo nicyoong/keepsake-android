@@ -828,11 +828,17 @@ recorded in the sections above and in the feature guides under `docs/`.
 ### Security verification
 
 - Backend `./gradlew build` passed after the final code commit.
-- Android app debug build, app unit tests, core database tests and core network tests
-  passed on this host with the AAR metadata check exclusions described below.
+- Android app debug build, full app unit tests, core database tests and core network tests
+  passed on this host with the AAR metadata check exclusions described below. The stale
+  `HomeQuickActionsTest` was updated to the four implemented tiles.
 - `scripts/check_dependency_hygiene.sh` passed.
-- Android Keystore code was compiled and its wrappers unit tested, but not executed on a
-  device or emulator.
+- `BackupRestoreIntegrationTest` passed with embedded PostgreSQL 14.15 and matching
+  PostgreSQL 14.15 `pg_dump` and `pg_restore`: database dump, object storage copy, restore
+  into a new server with a rotated key ring, login, document read, binary download and
+  audit row checks. This is a synthetic test, not a deployment restore.
+- `:app:connectedDebugAndroidTest` passed 2 of 2 tests on the headless
+  `Medium_Phone_API_37.0` emulator: Keystore token encryption and disabled backup. No
+  physical device test exists.
 
 ### Security limitations
 
@@ -840,7 +846,8 @@ recorded in the sections above and in the feature guides under `docs/`.
   implemented.
 - Android Room data is not encrypted with a separate application key.
 - No malware scanner, parser sandbox or antivirus exists for uploaded documents.
-- No backup job or restore test exists. `docs/BACKUP_AND_RECOVERY.md` is a procedure only.
+- No automated backup job, retention or point in time recovery exists. One synthetic
+  backup and restore integration test exists, but no deployment restore was run.
 - No CVE scanner, dependency lockfile, container scan or secret scanning service is wired.
 - No MFA, password reset, account recovery, OIDC provider or session management UI.
 - Audit coverage does not include every storage and key operation.

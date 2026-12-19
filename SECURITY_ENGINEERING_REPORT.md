@@ -96,7 +96,7 @@ No pen test or certification was performed.
   test verifies the flag and that backup is disabled.
 - `allowBackup=false`, `fullBackupContent=false` and data extraction rules exclude all
   app data domains from cloud backup and device transfer.
-- Not verified on a device or emulator: Keystore key use. Room encryption is not implemented. Details: `docs/ANDROID_SECURITY.md`.
+- Verified on the headless `Medium_Phone_API_37.0` emulator by `KeystoreTokenStoreTest`, 2 of 2 tests passed. Room encryption is not implemented. No physical device test exists. Details: `docs/ANDROID_SECURITY.md`.
 
 ## 9. Object storage security
 
@@ -156,8 +156,10 @@ No pen test or certification was performed.
   secrets), proposed schedules, RPO and RTO targets, integrity checks and restore steps.
 - Not implemented: backup job, retention automation, checksum manifest, point in time
   recovery configuration.
-- Not verified: no backup was created and no restore was executed. Recovery objectives
-  are targets only. Actual status: unverified.
+- Verified in a synthetic test: `BackupRestoreIntegrationTest` dumps embedded PostgreSQL
+  14.15 with matching `pg_dump` and `pg_restore` 14.15, copies storage files, restores
+  into a new server with a rotated key ring and checks login, document read, binary
+  download and audit rows. Recovery objectives stay targets. No deployment restore was run.
 
 ## 14. Audit logging
 
@@ -198,16 +200,16 @@ No pen test or certification was performed.
   :core:database:testDebugUnitTest :core:network:testDebugUnitTest` with the AAR metadata
   check exclusions described in `PROJECT_STATUS.md`. Result: debug APK assembled, core
   database and core network unit tests passed. `WindowSecurityTest` passed 2 of 2 tests.
-  `HomeQuickActionsTest.captureIsExplicitlyUnavailable` failed at line 30. The current
-  `HomeQuickActions` composable has four enabled tiles and no Capture tile, so this test
-  predates this milestone and its failure is unrelated to the security changes. It was
-  not changed.
+  The stale `HomeQuickActionsTest` was updated to the four implemented enabled tiles and
+  the full app unit suite passed.
 - `:core:network:testDebugUnitTest` passed including `EncryptedTokenStoreTest` and
   `SharedPreferencesTokenStorageTest`.
 - `bash scripts/check_dependency_hygiene.sh` passed. The workflow YAML parser accepted
   `.github/workflows/security.yml`.
-- Not run: instrumented tests on a device or emulator, Keystore execution, Android
-  database encryption tests (feature absent), screenshot UI checks.
+- `:app:connectedDebugAndroidTest` passed 2 of 2 tests on the headless `Medium_Phone_API_37.0`
+  emulator: Keystore token encryption and disabled backup.
+- Not run: physical device tests, Android database encryption tests (feature absent),
+  screenshot UI checks.
 
 ### End to end verification list
 
@@ -229,7 +231,8 @@ No pen test or certification was performed.
 13. Deleted documents leave active retrieval: soft delete and read exclusion tested.
     Verified.
 14. Account deletion lifecycle: tested. Verified.
-15. Backup restored in isolation: NOT DONE. Unverified.
+15. Backup restored in isolation: implemented and tested with embedded PostgreSQL and
+    matching client tools. Verified in a test environment only.
 16. Audit events for critical operations: tested. Verified for the listed actions.
 
 ## 17. Actual security limitations and outstanding risks
@@ -246,17 +249,18 @@ No pen test or certification was performed.
   invalidates all active tokens or cursors.
 - Single node in memory rate limiting and no general API quota.
 - No MFA, password reset, account recovery, email verification or OIDC provider.
-- No backup automation and no restore test. No backup retention or expiry.
+- No automated backup job, retention or expiry. One synthetic restore integration test
+  exists; no deployment restore was tested.
 - No CVE scanner, dependency lockfile, container scan or secret scanning service. CI
   workflow not executed.
 - Security audit does not cover storage download and upload, key rotation, session list or
   security setting changes. Audit retention and export do not exist.
 - A rooted or compromised device can read app memory, bypass FLAG_SECURE and read local
   unencrypted Room data. No attestation or root detection is claimed.
-- Android Keystore code is compiled and wrapper tested but not executed on a device.
+- Android Keystore code ran in an emulator instrumented test but not on a physical device.
 - Swagger and OpenAPI routes are public in the current configuration.
-- The full Android app unit suite has one pre-existing failing unrelated UI test, so it is
-  not green on `main`.
+- The Android app unit suite passes on this host after updating the stale quick actions
+  test.
 
 ## 18. Git commits
 
