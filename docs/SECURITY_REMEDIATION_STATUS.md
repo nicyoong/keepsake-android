@@ -16,12 +16,16 @@ This file records the follow-up fixes after the prompt 19 security work.
 - Restore script verifies checksums, restores PostgreSQL and unpacks objects into an empty root.
 - TLS reverse proxy, ModSecurity WAF rules and PostgreSQL WAL archiving settings have
   startup check scripts.
+- Authentication rate limits use shared PostgreSQL counters. A database backed per
+  account API quota returns 429 when exceeded.
+- Secret scanner script scans tracked files and runs in the security workflow.
+- Systemd backup service and daily timer config exist with config checks.
 
 ## Tests run
 
 - `cd backend && ./gradlew build --console=plain`: BUILD SUCCESSFUL.
-- `bash scripts/test_backup.sh`, `bash scripts/test_restore.sh` and
-  `bash scripts/test_deploy_config.sh`: passed.
+- `bash scripts/test_backup.sh`, `bash scripts/test_restore.sh`,
+  `bash scripts/test_deploy_config.sh` and `bash scripts/test_check_secrets.sh`: passed.
 
 ## Still open
 
@@ -29,13 +33,12 @@ This file records the follow-up fixes after the prompt 19 security work.
 - No application level encryption for metadata or audit rows.
 - No per account keys, per document keys, end to end encryption or key recovery.
 - No MFA, email verification, password reset, account recovery or OIDC.
-- No distributed rate limit or general API quota.
 - No encrypted Room database, remote wipe, biometric lock or session management screen.
 - No physical device test and no rooted device protection.
-- No automated backup schedule service or live point in time recovery run.
+- No installed or live scheduled backup job and no live point in time recovery run.
 - No live deployment restore.
 - Audit rows have no retention job. A database admin can still disable the audit trigger.
-- No CVE scanner, dependency lockfile, container scan or dedicated secret scanner in CI.
+- No CVE scanner, dependency lockfile or container scan exists.
 - The CI workflow was not run on a runner.
 - Documentation outside this file still needs an update for the fixed items.
 - The deploy configs were checked by text assertions only; nginx, ModSecurity and
