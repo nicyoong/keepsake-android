@@ -87,6 +87,28 @@ class FilterTest {
     }
 
     @Test
+    fun `api quota filter blocks an authenticated account after its quota`() {
+        val limiter = AuthRateLimiter(1)
+        val writer = mockk<SecurityErrorWriter>(relaxed = true)
+        val context = org.springframework.security.core.context.SecurityContextHolder.createEmptyContext()
+        context.authentication = org.springframework.security.authentication.UsernamePasswordAuthenticationToken("account-1", null, emptyList())
+        org.springframework.security.core.context.SecurityContextHolder.setContext(context)
+        try {
+            val request = MockHttpServletRequest().apply { method = "GET"; requestURI = "/api/v1/documents" }
+            val response = MockHttpServletResponse()
+            val chain: FilterChain = mockk()
+            every { chain.doFilter(request, response) } just runs
+            val filter = ApiQuotaFilter(limiter, writer)
+            filter.doFilter(request, response, chain)
+            filter.doFilter(request, response, chain)
+            verify { writer.write(response, 429, "API_QUOTA_EXCEEDED", "API request quota exceeded") }
+            verify(exactly = 1) { chain.doFilter(request, response) }
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext()
+        }
+    }
+
+    @Test
     fun `error writer writes the status and a json body`() {
         val mapper = ObjectMapper().registerModule(com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
         val writer = SecurityErrorWriter(mapper)

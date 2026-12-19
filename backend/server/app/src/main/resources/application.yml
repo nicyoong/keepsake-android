@@ -146,6 +146,7 @@ keepsake:
     refresh-token-ttl: 30d
     allowed-origins: ${KEEPSAKE_ALLOWED_ORIGINS}
     max-auth-attempts-per-minute: ${KEEPSAKE_AUTH_ATTEMPTS_PER_MINUTE:10}
+    max-api-requests-per-minute: ${KEEPSAKE_API_REQUESTS_PER_MINUTE:300}
   storage:
     root: ${KEEPSAKE_STORAGE_ROOT:/var/lib/keepsake/objects}
     encryption-key: ${KEEPSAKE_STORAGE_ENCRYPTION_KEY}

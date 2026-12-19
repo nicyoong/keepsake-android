@@ -11,6 +11,7 @@ import java.time.Clock
 import java.time.Duration
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -106,10 +107,18 @@ class SecurityConfig {
         JdbcRateLimiter(jdbc, properties.maxAuthAttemptsPerMinute, Duration.ofMinutes(1), clock)
 
     @Bean
+    fun apiRateLimiter(properties: SecurityProperties, jdbc: JdbcTemplate, clock: Clock): RateLimiter =
+        JdbcRateLimiter(jdbc, properties.maxApiRequestsPerMinute, Duration.ofMinutes(1), clock)
+
+    @Bean
+    fun apiQuotaFilter(@Qualifier("apiRateLimiter") limiter: RateLimiter, writer: SecurityErrorWriter): ApiQuotaFilter =
+        ApiQuotaFilter(limiter, writer)
+
+    @Bean
     fun correlationIdFilter(): CorrelationIdFilter = CorrelationIdFilter()
 
     @Bean
-    fun authRateLimitFilter(limiter: RateLimiter, writer: SecurityErrorWriter): AuthRateLimitFilter =
+    fun authRateLimitFilter(@Qualifier("authRateLimiter") limiter: RateLimiter, writer: SecurityErrorWriter): AuthRateLimitFilter =
         AuthRateLimitFilter(limiter, writer)
 
     @Bean
@@ -133,6 +142,7 @@ class SecurityConfig {
         rateLimitFilter: AuthRateLimitFilter,
         sizeLimitFilter: RequestSizeLimitFilter,
         sessionGuardFilter: SessionGuardFilter,
+        apiQuotaFilter: ApiQuotaFilter,
     ): SecurityFilterChain {
         http
             .csrf { it.disable() }
@@ -179,6 +189,7 @@ class SecurityConfig {
             .addFilterAfter(rateLimitFilter, CorrelationIdFilter::class.java)
             .addFilterAfter(sizeLimitFilter, AuthRateLimitFilter::class.java)
             .addFilterAfter(sessionGuardFilter, BearerTokenAuthenticationFilter::class.java)
+            .addFilterAfter(apiQuotaFilter, SessionGuardFilter::class.java)
         return http.build()
     }
 

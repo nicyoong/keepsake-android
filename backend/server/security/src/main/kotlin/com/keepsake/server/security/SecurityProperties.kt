@@ -18,6 +18,7 @@ data class SecurityProperties(
     val refreshTokenTtl: Duration = Duration.ofDays(30),
     val allowedOrigins: List<String> = emptyList(),
     val maxAuthAttemptsPerMinute: Int = 10,
+    val maxApiRequestsPerMinute: Int = 300,
     val maxJsonRequestBytes: Long = 1048576,
 ) {
     fun requireValidSecret() {
