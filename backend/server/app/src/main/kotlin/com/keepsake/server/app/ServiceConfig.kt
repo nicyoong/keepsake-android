@@ -88,7 +88,9 @@ class ServiceConfig {
     @Bean
     fun syncCursorCodec(
         @Value("\${keepsake.sync.cursor-secret:local-sync-cursor-secret-change-me}") secret: String,
-    ): SyncCursorCodec = SyncCursorCodec(secret)
+        @Value("\${keepsake.sync.cursor-key-id:1}") keyId: String,
+        @Value("\${keepsake.sync.previous-cursor-secrets:}") previous: String,
+    ): SyncCursorCodec = SyncCursorCodec(keyId, secret, previous)
 
     @Bean
     fun syncService(

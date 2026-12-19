@@ -138,6 +138,8 @@ keepsake:
     issuer: keepsake-server
   sync:
     cursor-secret: ${KEEPSAKE_SYNC_CURSOR_SECRET}
+    cursor-key-id: ${KEEPSAKE_SYNC_CURSOR_KEY_ID:1}
+    previous-cursor-secrets: ${KEEPSAKE_SYNC_PREVIOUS_CURSOR_SECRETS:}
     access-token-ttl: 15m
     refresh-token-ttl: 30d
     allowed-origins: ${KEEPSAKE_ALLOWED_ORIGINS}
