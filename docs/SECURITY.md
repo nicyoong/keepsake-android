@@ -124,7 +124,7 @@ The tests prove the boundary:
    implemented.
 8. Android Room data is not encrypted with a separate database key.
 9. No malware scanner or parser sandbox exists for uploaded documents.
-10. Backup and restore are documented only. No restore test was executed.
+10. A synthetic backup and restore test exists with embedded PostgreSQL, but no automated backup job or deployment restore exists.
 11. Dependency scanning and secret scanning are not enabled in CI.
 12. Security audit events do not cover every operation, such as storage downloads.
 

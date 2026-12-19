@@ -57,14 +57,18 @@ These are targets, not measured properties of this repository:
 
 - No automated backup job, snapshot script, checksum manifest or retention cleanup is
   implemented in this repository.
-- No PostgreSQL dump or object storage backup was created.
-- No restore test was executed in an isolated environment. Restore is documented as a
-  procedure only and is unverified.
-- Therefore no recovery objective is claimed as met, and disaster recovery readiness is
-  not asserted.
-- The storage encryption code has automated tests for decrypting legacy and rotated key
-  ids and for rejecting unknown key ids and tampered ciphertext, which supports the key
-  ring part of a future restore test.
+- `BackupRestoreIntegrationTest` runs a real backup and restore with embedded PostgreSQL
+  14.15 and matching `pg_dump` and `pg_restore` 14.15 client tools. It dumps the database,
+  copies the object storage files and key ring, restores them into a new embedded
+  PostgreSQL instance with a rotated key ring, and checks login, document access, binary
+  download and audit rows. The test needs PostgreSQL 14 client tools on `PATH` or in
+  `-Dkeepsake.pgBin` and is skipped when the tools are missing.
+- The test is a synthetic restore inside a test process. No production database or
+  production object storage restore was executed.
+- Therefore no recovery objective is claimed as met, and deployment disaster recovery
+  readiness is not asserted. The procedure above stays a manual runbook.
+- The storage encryption code also has automated tests for decrypting legacy and rotated
+  key ids and for rejecting unknown key ids and tampered ciphertext.
 
 ## 6. Recovery limits
 
