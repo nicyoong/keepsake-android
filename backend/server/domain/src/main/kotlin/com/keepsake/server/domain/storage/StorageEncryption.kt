@@ -59,6 +59,10 @@ class StorageEncryption private constructor(
             throw IntegrityException("Encrypted part failed authentication", failure)
         }
     }
+    /** Returns a stream that decrypts one part as it is read. */
+    fun decryptingStream(content: InputStream, associatedData: ByteArray): InputStream =
+        CipherInputStream(content, decryptCipher(content, associatedData))
+
     /** Decrypts one part into [out] and returns the plaintext byte count. */
     fun decryptTo(content: InputStream, associatedData: ByteArray, out: OutputStream): Long {
         val cipher = decryptCipher(content, associatedData)

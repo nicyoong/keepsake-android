@@ -34,12 +34,40 @@ class UploadServiceTest {
     @BeforeEach
     fun setUp() {
         storage = FileSystemStorageProvider(directory)
-        service = UploadService(
-            documents, repository, object : StorageTransactions { override fun <T> run(block: () -> T) = block() },
-            storage, StorageEncryption(StorageTestData.key()), policy,
-            BinaryVersionPublished { published += it }, clock,
-        )
+        service = serviceWith(NoopDocumentScanner)
         documentId = documents.add(owner).id
+    }
+
+    private fun serviceWith(scanner: DocumentScanner) = UploadService(
+        documents, repository, object : StorageTransactions { override fun <T> run(block: () -> T) = block() },
+        storage, StorageEncryption(StorageTestData.key()), policy,
+        BinaryVersionPublished { published += it }, clock, scanner = scanner,
+    )
+
+    @Test
+    fun aFileRejectedByTheScannerIsDeletedAndNotPublished() {
+        val rejecting = serviceWith(object : DocumentScanner {
+            override fun requireClean(content: java.io.InputStream) {
+                assertTrue(String(content.readBytes()).contains("Keepsake test document"))
+                throw BadRequestException("MALWARE_DETECTED", "The file was rejected by the malware scan")
+            }
+        })
+        val bytes = pdfBytes(3)
+        val session = rejecting.createSession(
+            owner, documentId,
+            CreateUploadCommand("device-1", bytes.size.toLong(), sha256(bytes), "application/pdf", "lease.pdf"),
+        )
+        for (number in 1..session.session.expectedParts) {
+            val slice = slice(session.session, bytes, number)
+            rejecting.putPart(owner, session.session.id, number, sha256(slice), slice.inputStream())
+        }
+        val failure = assertThrows(BadRequestException::class.java) {
+            rejecting.complete(owner, session.session.id)
+        }
+        assertEquals("MALWARE_DETECTED", failure.code)
+        assertEquals(UploadState.FAILED, repository.session(owner, session.session.id)?.state)
+        assertEquals(0, published.size)
+        assertEquals(0L, repository.usedBytes())
     }
 
     @Test

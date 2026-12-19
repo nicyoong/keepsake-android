@@ -11,6 +11,9 @@ import com.keepsake.server.domain.storage.StorageProvider
 import com.keepsake.server.domain.storage.StorageRepository
 import com.keepsake.server.domain.storage.StorageTransactions
 import com.keepsake.server.domain.security.AuditTrail
+import com.keepsake.server.domain.storage.ClamAvTcpScanner
+import com.keepsake.server.domain.storage.DocumentScanner
+import com.keepsake.server.domain.storage.NoopDocumentScanner
 import com.keepsake.server.domain.storage.UploadService
 import com.keepsake.server.domain.sync.SyncChangeType
 import com.keepsake.server.domain.sync.SyncResourceType
@@ -60,6 +63,16 @@ class StorageConfig {
     ): StorageProvider = FileSystemStorageProvider(Path.of(root))
 
     @Bean
+    fun documentScanner(
+        @Value("\${keepsake.storage.scanner.host:}") host: String,
+        @Value("\${keepsake.storage.scanner.port:0}") port: Int,
+        @Value("\${keepsake.storage.scanner.required:false}") required: Boolean,
+    ): DocumentScanner = if (host.isNotBlank() && port > 0) ClamAvTcpScanner(host, port) else {
+        require(!required) { "keepsake.storage.scanner.host and port are required" }
+        NoopDocumentScanner
+    }
+
+    @Bean
     fun uploadService(
         documents: DocumentRepository,
         repository: StorageRepository,
@@ -70,9 +83,10 @@ class StorageConfig {
         publisher: BinaryVersionPublished,
         clock: Clock,
         audit: AuditTrail,
+        scanner: DocumentScanner,
     ): UploadService = UploadService(
         documents, repository, transactions, storage, encryption, policy, publisher,
-        { Instant.now(clock) }, audit,
+        { Instant.now(clock) }, audit, scanner,
     )
 
     @Bean

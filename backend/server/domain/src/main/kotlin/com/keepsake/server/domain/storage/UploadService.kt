@@ -51,6 +51,7 @@ class UploadService(
     private val publisher: BinaryVersionPublished,
     private val now: () -> Instant = Instant::now,
     private val audit: AuditTrail = NoopAuditTrail,
+    private val scanner: DocumentScanner = NoopDocumentScanner,
 ) {
 
     fun createSession(ownerId: UUID, documentId: UUID, command: CreateUploadCommand): UploadSessionView {
@@ -167,6 +168,12 @@ class UploadService(
         val verified = try {
             verify(session, parts)
         } catch (failure: IntegrityException) {
+            fail(session, parts)
+            throw failure
+        }
+        try {
+            scan(session, parts)
+        } catch (failure: Exception) {
             fail(session, parts)
             throw failure
         }
@@ -292,6 +299,16 @@ class UploadService(
             throw IntegrityException("The stored object does not match its declared type")
         }
         return VerifiedObject(total, sha)
+    }
+
+    private fun scan(session: UploadSession, parts: List<UploadPart>) {
+        var offset = 0L
+        val streams = parts.sortedBy { it.partNumber }.map { part ->
+            val encrypted = storage.open(session.objectKey, offset, part.storedSize)
+            offset += part.storedSize
+            encryption.decryptingStream(encrypted, StorageEncryption.associatedData(session.id, part.partNumber))
+        }
+        java.io.SequenceInputStream(java.util.Collections.enumeration(streams)).use { scanner.requireClean(it) }
     }
 
     private fun expectedPartSize(session: UploadSession, partNumber: Int): Long {
