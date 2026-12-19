@@ -44,6 +44,17 @@ class JwtTokenIssuerTest {
         assertEquals("ada@example.com", decoded.getClaimAsString("email"))
         assertEquals(now.plus(Duration.ofMinutes(15)), decoded.expiresAt)
         assertEquals("keepsake-server", decoded.getClaimAsString("iss"))
+        assertEquals(listOf("keepsake-api"), decoded.audience)
+    }
+
+    @Test
+    fun decoderRejectsATokenWithAnotherAudience() {
+        val properties = SecurityProperties(jwtSecret = secret)
+        val other = properties.copy(audience = "another-service")
+        val token = JwtTokenIssuer(encoder, other, clock).issue(user, now)
+        val decoder = SecurityConfig().jwtDecoder(properties)
+        assertThrows(JwtValidationException::class.java) { decoder.decode(token.value) }
+        assertEquals(user.id.toString(), decoder.decode(JwtTokenIssuer(encoder, properties, clock).issue(user, now).value).subject)
     }
 
     @Test

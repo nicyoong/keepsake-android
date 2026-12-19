@@ -16,6 +16,11 @@ import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
+import org.springframework.security.oauth2.core.OAuth2Error
+import org.springframework.security.oauth2.core.OAuth2TokenValidator
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtEncoder
 import org.springframework.security.oauth2.jwt.JwtValidators
@@ -56,7 +61,18 @@ class SecurityConfig {
         val decoder = NimbusJwtDecoder.withSecretKey(secretKey(properties))
             .macAlgorithm(MacAlgorithm.HS256)
             .build()
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer))
+        val audienceValidator = OAuth2TokenValidator<Jwt> { jwt ->
+            if (jwt.audience?.contains(properties.audience) == true) {
+                OAuth2TokenValidatorResult.success()
+            } else {
+                OAuth2TokenValidatorResult.failure(
+                    OAuth2Error("invalid_token", "The required audience is missing", null),
+                )
+            }
+        }
+        decoder.setJwtValidator(
+            DelegatingOAuth2TokenValidator(JwtValidators.createDefaultWithIssuer(properties.issuer), audienceValidator),
+        )
         return decoder
     }
 

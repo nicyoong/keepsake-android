@@ -29,6 +29,7 @@ class JwtTokenIssuer(
         val claims = JwtClaimsSet.builder()
             .issuer(properties.issuer)
             .subject(user.id.toString())
+            .audience(listOf(properties.audience))
             .issuedAt(issuedAt)
             .expiresAt(expiresAt)
             .claim("email", user.email)

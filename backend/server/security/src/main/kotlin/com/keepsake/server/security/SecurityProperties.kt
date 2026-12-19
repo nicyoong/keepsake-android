@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 data class SecurityProperties(
     val jwtSecret: String = "",
     val issuer: String = "keepsake-server",
+    val audience: String = "keepsake-api",
     val accessTokenTtl: Duration = Duration.ofMinutes(15),
     val refreshTokenTtl: Duration = Duration.ofDays(30),
     val allowedOrigins: List<String> = emptyList(),
