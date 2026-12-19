@@ -167,8 +167,10 @@ class EmbeddedPostgresApplicationTest {
         val rotated = post("/api/v1/auth/refresh", """{"refreshToken":"$refresh"}""")
         assertEquals(HttpStatus.OK, rotated.statusCode)
         val newRefresh = json(rotated.body!!)["refreshToken"].asText()
+        val access = json(rotated.body!!)["accessToken"].asText()
         assertTrue(newRefresh != refresh)
         assertEquals(HttpStatus.UNAUTHORIZED, post("/api/v1/auth/refresh", """{"refreshToken":"$refresh"}""").statusCode)
+        assertEquals(HttpStatus.UNAUTHORIZED, get("/api/v1/account", access).statusCode)
         assertEquals(HttpStatus.NO_CONTENT, post("/api/v1/auth/logout", """{"refreshToken":"$newRefresh"}""").statusCode)
     }
 
