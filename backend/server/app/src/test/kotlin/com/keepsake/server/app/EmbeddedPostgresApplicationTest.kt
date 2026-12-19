@@ -63,6 +63,12 @@ class EmbeddedPostgresApplicationTest {
     @Autowired
     lateinit var refreshTokens: com.keepsake.server.domain.account.RefreshTokenRepository
 
+    @Autowired
+    lateinit var audit: com.keepsake.server.domain.security.SecurityAuditRepository
+
+    @Autowired
+    lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
+
     @AfterAll
     fun stop() {
         postgres.close()
@@ -118,6 +124,20 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(token.id, refreshTokens.findByHash("hash-one")?.id)
         sessions.revokeAllForUser(first, now.plusSeconds(20))
         assertTrue(!sessions.findById(session.id)!!.isActive(now.plusSeconds(30)) && sessions.findAllByUserId(second).none { it.id == session.id })
+    }
+
+    @Test
+    fun securityAuditEventsAreAppendOnlyAndQueryableByAccount() {
+        val account = java.util.UUID.randomUUID()
+        val event = com.keepsake.server.domain.security.SecurityAuditEvent(accountId = account, actorId = account, action = "TEST_ACTION", resourceType = "ACCOUNT")
+        audit.append(event)
+        assertEquals(event.id, audit.findByAccount(account).single().id)
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataAccessException::class.java) {
+            jdbc.update("UPDATE security_audit_events SET action = 'CHANGED' WHERE id = ?", event.id)
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataAccessException::class.java) {
+            jdbc.update("DELETE FROM security_audit_events WHERE id = ?", event.id)
+        }
     }
 
     @Test
