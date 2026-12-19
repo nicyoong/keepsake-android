@@ -28,8 +28,11 @@ This document describes the Android security controls as built and their limits.
 - Logout clears the local token store.
 
 Verification note: the encryption wrapper and the storage wrapper are covered by JVM unit
-tests with a test cipher and a mock preferences object. The Android Keystore class was
-compiled but not executed on a physical device or emulator in this milestone.
+tests with a test cipher and a mock preferences object. `KeystoreTokenStoreTest` ran on
+the headless `Medium_Phone_API_37.0` emulator and passed 2 of 2 tests. It checked that no
+token text reaches preferences, that a reload decrypts with the Keystore key, that the
+key is not exportable, that a corrupt record is cleared and that the app disallows
+backup. It was not run on a physical device.
 
 ## 3. Screen and recents protection
 
@@ -48,7 +51,8 @@ compiled but not executed on a physical device or emulator in this milestone.
 - `android:dataExtractionRules` points to `res/xml/data_extraction_rules.xml`, which
   excludes root, file, database, shared preferences and external domains from cloud backup
   and device to device transfer.
-- A Robolectric test checks the application info does not have `FLAG_ALLOW_BACKUP`.
+- A Robolectric test and an emulator instrumented test check the application info does
+  not have `FLAG_ALLOW_BACKUP`.
 - Limitation: an unlocked device with USB debugging can use `adb backup` only when the app
   allows it, which it does not, but a rooted device can copy app files.
 
@@ -79,5 +83,6 @@ compiled but not executed on a physical device or emulator in this milestone.
 - Remote wipe of local app data after device loss.
 - Android UI for session listing and revocation.
 - Biometric app lock and step up authentication.
-- Instrumented tests on a device or emulator for Keystore, backup rules and the UI.
+- Instrumented tests on a physical device, or emulator UI checks for FLAG_SECURE and
+  screens.
 - Dependency vulnerability scanning in CI.

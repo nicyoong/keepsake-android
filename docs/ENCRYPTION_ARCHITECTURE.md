@@ -67,8 +67,10 @@ rewritten by a future migration or a manual re upload.
 - If the record cannot be decrypted, the store clears it and returns no token, so the user
   signs in again. It does not retry with a weaker key.
 - The cipher wrapper was unit tested with a JVM AES-GCM test cipher. The Android
-  Keystore class itself was compiled but not executed on a physical device or emulator in
-  this milestone.
+  Keystore class also ran on the headless `Medium_Phone_API_37.0` emulator in
+  `KeystoreTokenStoreTest`, which passed and checked encryption, decryption, a
+  non-exportable key and corrupt record cleanup. It was not executed on a physical
+  device.
 
 ## 6. Transport
 
