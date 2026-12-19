@@ -1,5 +1,7 @@
 package com.keepsake.server.app
 
+import com.keepsake.server.domain.account.AccountDeletionService
+import com.keepsake.server.domain.account.AccountDeletionStore
 import com.keepsake.server.domain.account.AccountExportService
 import com.keepsake.server.domain.account.AccountService
 import com.keepsake.server.domain.automation.AutomationRepository
@@ -43,6 +45,14 @@ class ServiceConfig {
 
     @Bean
     fun documentService(documents: DocumentRepository): DocumentService = DocumentService(documents)
+
+    @Bean
+    fun accountDeletionService(
+        users: UserRepository,
+        store: AccountDeletionStore,
+        storage: com.keepsake.server.domain.storage.StorageProvider,
+        audit: com.keepsake.server.domain.security.AuditTrail,
+    ): AccountDeletionService = AccountDeletionService(users, store, storage, audit)
 
     @Bean
     fun accountExportService(
