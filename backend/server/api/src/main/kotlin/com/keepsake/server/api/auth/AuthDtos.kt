@@ -1,5 +1,6 @@
 package com.keepsake.server.api.auth
 
+import com.keepsake.server.domain.account.AuthSession
 import com.keepsake.server.domain.account.User
 import com.keepsake.server.security.AuthResult
 import jakarta.validation.constraints.Email
@@ -46,6 +47,24 @@ data class AccountResponse(
             status = user.status.name,
             createdAt = user.createdAt,
             updatedAt = user.updatedAt,
+        )
+    }
+}
+
+data class SessionResponse(
+    val id: UUID,
+    val deviceId: String?,
+    val deviceName: String,
+    val clientVersion: String,
+    val createdAt: Instant,
+    val lastUsedAt: Instant,
+    val expiresAt: Instant,
+    val current: Boolean,
+) {
+    companion object {
+        fun from(session: AuthSession, current: Boolean) = SessionResponse(
+            session.id, session.deviceId, session.deviceName, session.clientVersion,
+            session.createdAt, session.lastUsedAt, session.expiresAt, current,
         )
     }
 }

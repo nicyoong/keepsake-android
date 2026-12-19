@@ -2,6 +2,7 @@ package com.keepsake.server.security
 
 import com.keepsake.server.common.BadRequestException
 import com.keepsake.server.common.ConflictException
+import com.keepsake.server.common.NotFoundException
 import com.keepsake.server.common.UnauthorizedException
 import com.keepsake.server.domain.account.AccountStatus
 import com.keepsake.server.domain.account.AuthSession
@@ -197,6 +198,20 @@ class AuthServiceTest {
         assertThrows(BadRequestException::class.java) {
             service.login("ada@example.com", "correct horse 42", DeviceContext(deviceName = "x".repeat(121)))
         }
+    }
+
+    @Test
+    fun sessionsAreListedAndRevokedForTheirOwnerOnly() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        val other = service.register("bob@example.com", "correct horse 42", "Bob")
+        val session = sessions.rows.values.first { it.userId == first.user.id }
+        assertEquals(listOf(session.id), service.listSessions(first.user.id).map { it.id })
+        assertThrows(NotFoundException::class.java) { service.revokeSession(other.user.id, session.id) }
+        service.revokeSession(first.user.id, session.id)
+        assertFalse(sessions.rows[session.id]!!.isActive(clock.now))
+        assertTrue(service.listSessions(first.user.id).isEmpty())
+        service.revokeAllSessions(other.user.id)
+        assertTrue(service.listSessions(other.user.id).isEmpty())
     }
 
     @Test

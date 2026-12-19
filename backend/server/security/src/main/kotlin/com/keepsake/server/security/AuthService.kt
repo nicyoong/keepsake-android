@@ -2,6 +2,7 @@ package com.keepsake.server.security
 
 import com.keepsake.server.common.BadRequestException
 import com.keepsake.server.common.ConflictException
+import com.keepsake.server.common.NotFoundException
 import com.keepsake.server.common.UnauthorizedException
 import com.keepsake.server.domain.account.AccountStatus
 import com.keepsake.server.domain.account.AuthSession
@@ -132,6 +133,25 @@ class AuthService(
         refreshTokens.findByHash(hash(rawToken))?.let {
             if (it.revokedAt == null) refreshTokens.revoke(it.id, now, null)
             it.sessionId?.let { sessionId -> sessions.revoke(sessionId, now) }
+        }
+    }
+
+    fun listSessions(userId: UUID): List<AuthSession> {
+        val now = Instant.now(clock)
+        return sessions.findAllByUserId(userId).filter { it.isActive(now) }.sortedByDescending { it.lastUsedAt }
+    }
+    fun revokeSession(userId: UUID, sessionId: UUID) {
+        val now = Instant.now(clock)
+        val session = sessions.findById(sessionId)?.takeIf { it.userId == userId }
+            ?: throw NotFoundException("SESSION_NOT_FOUND", "Session not found")
+        sessions.revoke(session.id, now)
+        refreshTokens.revokeSession(session.id, now)
+    }
+    fun revokeAllSessions(userId: UUID) {
+        val now = Instant.now(clock)
+        sessions.findAllByUserId(userId).filter { it.revokedAt == null }.forEach {
+            sessions.revoke(it.id, now)
+            refreshTokens.revokeSession(it.id, now)
         }
     }
 

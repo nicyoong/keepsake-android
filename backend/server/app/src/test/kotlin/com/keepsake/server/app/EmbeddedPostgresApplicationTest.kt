@@ -83,6 +83,12 @@ class EmbeddedPostgresApplicationTest {
         return rest.exchange(path, HttpMethod.GET, HttpEntity<Void>(headers), String::class.java)
     }
 
+    private fun delete(path: String, token: String): org.springframework.http.ResponseEntity<String> {
+        val headers = HttpHeaders()
+        headers.setBearerAuth(token)
+        return rest.exchange(path, HttpMethod.DELETE, HttpEntity<Void>(headers), String::class.java)
+    }
+
     private fun register(email: String): JsonNode {
         val response = post(
             "/api/v1/auth/register",
@@ -172,6 +178,20 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(HttpStatus.UNAUTHORIZED, post("/api/v1/auth/refresh", """{"refreshToken":"$refresh"}""").statusCode)
         assertEquals(HttpStatus.UNAUTHORIZED, get("/api/v1/account", access).statusCode)
         assertEquals(HttpStatus.NO_CONTENT, post("/api/v1/auth/logout", """{"refreshToken":"$newRefresh"}""").statusCode)
+    }
+
+    @Test
+    fun aUserCanListAndRevokeOwnSessions() {
+        val first = register("sessions@example.com")
+        val second = register("other-sessions@example.com")
+        val token = first["accessToken"].asText()
+        val listed = json(get("/api/v1/auth/sessions", token).body!!)
+        assertEquals(1, listed.size())
+        assertEquals(true, listed[0]["current"].asBoolean())
+        val sessionId = listed[0]["id"].asText()
+        assertEquals(HttpStatus.NOT_FOUND, delete("/api/v1/auth/sessions/$sessionId", second["accessToken"].asText()).statusCode)
+        assertEquals(HttpStatus.NO_CONTENT, delete("/api/v1/auth/sessions/$sessionId", token).statusCode)
+        assertEquals(HttpStatus.UNAUTHORIZED, get("/api/v1/account", token).statusCode)
     }
 
     @Test
