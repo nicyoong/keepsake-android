@@ -20,7 +20,7 @@ if bash "$root/scripts/check_secrets.sh" "$tmp/repo" >/dev/null 2>&1; then
     echo "FAIL: secret pattern was not detected"
     exit 1
 fi
-printf '%s\n' '-----BEGIN PRIVATE KEY-----' > "$tmp/repo/key.txt"
+printf '%s%s\n' '-----BEGIN ' 'PRIVATE KEY-----' > "$tmp/repo/key.txt"
 git -C "$tmp/repo" add key.txt
 git -C "$tmp/repo" commit -q -m "key"
 if bash "$root/scripts/check_secrets.sh" "$tmp/repo" >/dev/null 2>&1; then
