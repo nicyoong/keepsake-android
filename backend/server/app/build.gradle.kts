@@ -62,4 +62,5 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    System.getProperty("keepsake.pgBin")?.let { systemProperty("keepsake.pgBin", it) }
 }
