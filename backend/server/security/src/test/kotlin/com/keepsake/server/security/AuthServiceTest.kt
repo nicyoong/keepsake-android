@@ -48,6 +48,7 @@ class AuthServiceTest {
 
     private class FakeRefreshTokens : RefreshTokenRepository {
         val rows = linkedMapOf<UUID, RefreshToken>()
+        var failNextConsume = false
         override fun save(token: RefreshToken): RefreshToken {
             rows[token.id] = token
             return token
@@ -57,6 +58,19 @@ class AuthServiceTest {
 
         override fun revoke(id: UUID, at: Instant, replacedBy: UUID?) {
             rows[id]?.let { rows[id] = it.copy(revokedAt = it.revokedAt ?: at, replacedBy = replacedBy) }
+        }
+
+        override fun consume(id: UUID, at: Instant, replacedBy: UUID): Boolean {
+            val row = rows[id] ?: return false
+            if (failNextConsume) { failNextConsume = false; return false }
+            if (row.revokedAt != null) return false
+            rows[id] = row.copy(revokedAt = at, replacedBy = replacedBy)
+            return true
+        }
+
+        override fun revokeSession(sessionId: UUID, at: Instant) {
+            rows.values.filter { it.sessionId == sessionId && it.revokedAt == null }
+                .forEach { rows[it.id] = it.copy(revokedAt = at) }
         }
 
         override fun revokeAllForUser(userId: UUID, at: Instant) {
@@ -153,8 +167,8 @@ class AuthServiceTest {
         assertNotEquals(first.refreshToken, second.refreshToken)
         val old = refreshTokens.findByHash(AuthService.hash(first.refreshToken))
         assertTrue(old?.revokedAt != null)
-        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
         assertEquals(second.user.id, service.refresh(second.refreshToken).user.id)
+        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
     }
 
     @Test
@@ -179,6 +193,24 @@ class AuthServiceTest {
         service.logout(first.refreshToken)
         assertFalse(sessions.rows.values.single().isActive(clock.now))
         assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+    }
+
+    @Test
+    fun replayOfARotatedTokenRevokesTheWholeSession() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        val second = service.refresh(first.refreshToken)
+        val session = sessions.rows.values.single()
+        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+        assertFalse(session.isActive(clock.now) && sessions.rows[session.id]!!.isActive(clock.now))
+        assertThrows(UnauthorizedException::class.java) { service.refresh(second.refreshToken) }
+    }
+
+    @Test
+    fun aLostRotationRaceRevokesTheSession() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        refreshTokens.failNextConsume = true
+        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+        assertFalse(sessions.rows.values.single().isActive(clock.now))
     }
 
     @Test

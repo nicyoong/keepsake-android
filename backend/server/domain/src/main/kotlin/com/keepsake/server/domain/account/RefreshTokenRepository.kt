@@ -27,5 +27,10 @@ interface RefreshTokenRepository {
 
     fun revoke(id: UUID, at: Instant, replacedBy: UUID?)
 
+    /** Atomically revokes an unrevoked token. Returns false when another caller won the race. */
+    fun consume(id: UUID, at: Instant, replacedBy: UUID): Boolean
+
+    fun revokeSession(sessionId: UUID, at: Instant)
+
     fun revokeAllForUser(userId: UUID, at: Instant)
 }

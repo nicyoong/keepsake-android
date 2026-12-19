@@ -14,7 +14,11 @@ import java.time.Instant
 import java.util.UUID
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 
 @Entity
 @Table(name = "users")
@@ -52,6 +56,12 @@ interface RefreshTokenJpaRepository : JpaRepository<RefreshTokenJpaEntity, UUID>
     fun findByTokenHash(tokenHash: String): RefreshTokenJpaEntity?
 
     fun findAllByUserIdAndRevokedAtIsNull(userId: UUID): List<RefreshTokenJpaEntity>
+
+    fun findAllBySessionIdAndRevokedAtIsNull(sessionId: UUID): List<RefreshTokenJpaEntity>
+
+    @Modifying
+    @Query("update RefreshTokenJpaEntity t set t.revokedAt = :at, t.replacedBy = :replacedBy where t.id = :id and t.revokedAt is null")
+    fun consume(@Param("id") id: UUID, @Param("at") at: Instant, @Param("replacedBy") replacedBy: UUID): Int
 }
 
 @Component
@@ -85,6 +95,16 @@ class JpaRefreshTokenRepository(private val rows: RefreshTokenJpaRepository) : R
             row.replacedBy = replacedBy
             rows.save(row)
         }
+    }
+
+    @Transactional
+    override fun consume(id: UUID, at: Instant, replacedBy: UUID): Boolean =
+        rows.consume(id, at, replacedBy) == 1
+
+    override fun revokeSession(sessionId: UUID, at: Instant) {
+        val rowsToRevoke = rows.findAllBySessionIdAndRevokedAtIsNull(sessionId)
+        rowsToRevoke.forEach { it.revokedAt = at }
+        rows.saveAll(rowsToRevoke)
     }
 
     override fun revokeAllForUser(userId: UUID, at: Instant) {

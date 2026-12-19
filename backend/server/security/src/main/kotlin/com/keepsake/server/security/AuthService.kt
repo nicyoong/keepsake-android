@@ -84,7 +84,14 @@ class AuthService(
     fun refresh(rawToken: String): AuthResult {
         val now = Instant.now(clock)
         val stored = refreshTokens.findByHash(hash(rawToken))
-        if (stored == null || !stored.isUsable(now)) {
+        if (stored == null) {
+            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+        }
+        if (stored.revokedAt != null) {
+            stored.sessionId?.let { sessions.revoke(it, now); refreshTokens.revokeSession(it, now) }
+            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+        }
+        if (!stored.isUsable(now)) {
             throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
         }
         val session = stored.sessionId?.let { sessions.findById(it) }
@@ -97,10 +104,12 @@ class AuthService(
         }
         val result = issue(user, now, session)
         val replacement = refreshTokens.findByHash(hash(result.refreshToken))
-        if (replacement != null) {
-            refreshTokens.revoke(stored.id, now, replacement.id)
-            sessions.touch(session.id, now)
+        if (replacement == null || !refreshTokens.consume(stored.id, now, replacement.id)) {
+            refreshTokens.revokeSession(session.id, now)
+            sessions.revoke(session.id, now)
+            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
         }
+        sessions.touch(session.id, now)
         return result
     }
 
