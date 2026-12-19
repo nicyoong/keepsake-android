@@ -2,6 +2,7 @@ package com.keepsake.server.api.account
 
 import com.keepsake.server.api.TestMvc
 
+import com.keepsake.server.domain.account.AccountDeletionService
 import com.keepsake.server.domain.account.AccountExportService
 import com.keepsake.server.domain.account.AccountService
 import com.keepsake.server.domain.account.AccountStatus
@@ -25,6 +26,7 @@ class AccountControllerTest {
 
     private val accounts = mockk<AccountService>()
     private val exports = mockk<AccountExportService>(relaxed = true)
+    private val deletions = mockk<AccountDeletionService>(relaxed = true)
     private lateinit var mvc: MockMvc
     private val now = Instant.parse("2026-01-01T10:00:00Z")
     private val user = User(
@@ -40,7 +42,7 @@ class AccountControllerTest {
 
     @BeforeEach
     fun setUp() {
-        mvc = TestMvc.build(AccountController(accounts, exports))
+        mvc = TestMvc.build(AccountController(accounts, exports, deletions))
     }
 
     private fun principal() = UsernamePasswordAuthenticationToken(user.id.toString(), null)

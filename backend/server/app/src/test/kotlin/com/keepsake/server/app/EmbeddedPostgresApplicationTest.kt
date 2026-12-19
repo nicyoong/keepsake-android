@@ -201,6 +201,20 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun accountDeletionRemovesOwnedDataAndBlocksTheOldSession() {
+        val first = register("delete-me@example.com")
+        val token = first["accessToken"].asText()
+        val created = post("/api/v1/documents", """{"title":"Delete lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}""", token)
+        val documentId = java.util.UUID.fromString(json(created.body!!)["id"].asText())
+        assertEquals(HttpStatus.NO_CONTENT, delete("/api/v1/account", token).statusCode)
+        assertEquals(HttpStatus.UNAUTHORIZED, get("/api/v1/account", token).statusCode)
+        assertEquals(HttpStatus.UNAUTHORIZED, post("/api/v1/auth/login", """{"email":"delete-me@example.com","password":"correct horse 42"}""").statusCode)
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM documents WHERE id = ?", java.lang.Long::class.java, documentId))
+        val userId = java.util.UUID.fromString(first["user"]["id"].asText())
+        assertTrue(audit.findByAccount(userId).any { it.action == "ACCOUNT_DELETED" } && audit.findByAccount(userId).any { it.action == "AUTH_REGISTERED" })
+    }
+
+    @Test
     fun aUserCanExportOwnDataWithoutSecretsAndItIsAudited() {
         val first = register("export-one@example.com")
         val second = register("export-two@example.com")

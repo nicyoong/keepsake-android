@@ -2,6 +2,7 @@ package com.keepsake.server.api.account
 
 import com.keepsake.server.api.auth.AccountResponse
 import com.keepsake.server.api.userId
+import com.keepsake.server.domain.account.AccountDeletionService
 import com.keepsake.server.domain.account.AccountExportService
 import com.keepsake.server.domain.account.AccountService
 import com.keepsake.server.security.CorrelationIdFilter
@@ -13,6 +14,7 @@ import org.slf4j.MDC
 import org.springframework.http.CacheControl
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -30,6 +32,7 @@ data class UpdateAccountRequest(
 class AccountController(
     private val accounts: AccountService,
     private val exports: AccountExportService,
+    private val deletions: AccountDeletionService,
 ) {
 
     @GetMapping
@@ -46,6 +49,12 @@ class AccountController(
     @PostMapping("/deactivate")
     fun deactivate(authentication: Authentication): AccountResponse =
         AccountResponse.from(accounts.deactivate(authentication.userId()))
+
+    @DeleteMapping
+    fun delete(authentication: Authentication): ResponseEntity<Void> {
+        deletions.delete(authentication.userId(), correlationId = MDC.get(CorrelationIdFilter.MDC_KEY))
+        return ResponseEntity.noContent().build()
+    }
 
     @GetMapping("/export")
     fun export(authentication: Authentication): ResponseEntity<Map<String, Any?>> {
