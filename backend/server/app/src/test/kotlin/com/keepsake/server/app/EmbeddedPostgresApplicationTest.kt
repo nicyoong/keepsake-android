@@ -234,6 +234,23 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun aUserCanExportOwnAuditEventsAndItIsAudited() {
+        val first = register("audit-one@example.com")
+        val second = register("audit-two@example.com")
+        val token = first["accessToken"].asText()
+        val userId = java.util.UUID.fromString(first["user"]["id"].asText())
+        val response = get("/api/v1/account/audit", token)
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("no-store", response.headers.cacheControl)
+        val body = json(response.body!!)
+        assertEquals("keepsake-audit-v1", body["format"].asText())
+        assertTrue(body["events"].any { it["action"].asText() == "AUTH_REGISTERED" })
+        val other = json(get("/api/v1/account/audit", second["accessToken"].asText()).body!!)
+        assertTrue(other["events"].none { it["accountId"].asText() == userId.toString() })
+        assertTrue(audit.findByAccount(userId).any { it.action == "AUDIT_EXPORTED" })
+    }
+
+    @Test
     fun aUserCanListAndRevokeOwnSessions() {
         val first = register("sessions@example.com")
         val second = register("other-sessions@example.com")
