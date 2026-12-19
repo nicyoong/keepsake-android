@@ -41,6 +41,7 @@ class RefreshTokenJpaEntity(
     @Column(name = "created_at", nullable = false) var createdAt: Instant = Instant.EPOCH,
     @Column(name = "revoked_at") var revokedAt: Instant? = null,
     @Column(name = "replaced_by") var replacedBy: UUID? = null,
+    @Column(name = "session_id") var sessionId: UUID? = null,
 )
 
 interface UserJpaRepository : JpaRepository<UserJpaEntity, UUID> {
@@ -127,6 +128,7 @@ private fun RefreshTokenJpaEntity.toDomain() = RefreshToken(
     createdAt = createdAt,
     revokedAt = revokedAt,
     replacedBy = replacedBy,
+    sessionId = sessionId,
 )
 
 private fun RefreshToken.toEntity() = RefreshTokenJpaEntity(
@@ -137,4 +139,5 @@ private fun RefreshToken.toEntity() = RefreshTokenJpaEntity(
     createdAt = createdAt,
     revokedAt = revokedAt,
     replacedBy = replacedBy,
+    sessionId = sessionId,
 )

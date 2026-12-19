@@ -58,6 +58,13 @@ class JwtTokenIssuerTest {
     }
 
     @Test
+    fun issuedTokenCarriesTheSessionIdWhenProvided() {
+        val sessionId = UUID.randomUUID()
+        val token = JwtTokenIssuer(encoder, SecurityProperties(jwtSecret = secret), clock).issue(user, now, sessionId)
+        assertEquals(sessionId.toString(), decoder.decode(token.value).getClaimAsString("sid"))
+    }
+
+    @Test
     fun expiredTokenIsRejectedByTheDecoder() {
         val properties = SecurityProperties(jwtSecret = secret, accessTokenTtl = Duration.ofMinutes(5))
         val issuedAt = now.minus(Duration.ofHours(1))

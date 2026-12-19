@@ -15,6 +15,7 @@ data class RefreshToken(
     val createdAt: Instant,
     val revokedAt: Instant? = null,
     val replacedBy: UUID? = null,
+    val sessionId: UUID? = null,
 ) {
     fun isUsable(at: Instant): Boolean = revokedAt == null && expiresAt.isAfter(at)
 }
