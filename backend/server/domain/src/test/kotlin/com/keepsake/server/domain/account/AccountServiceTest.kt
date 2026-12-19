@@ -39,6 +39,8 @@ class AccountServiceTest {
         override fun save(token: RefreshToken): RefreshToken = token
         override fun findByHash(tokenHash: String): RefreshToken? = null
         override fun revoke(id: UUID, at: Instant, replacedBy: UUID?) = Unit
+        override fun consume(id: UUID, at: Instant, replacedBy: UUID) = false
+        override fun revokeSession(sessionId: UUID, at: Instant) = Unit
         override fun revokeAllForUser(userId: UUID, at: Instant) {
             revokedUsers += userId
         }

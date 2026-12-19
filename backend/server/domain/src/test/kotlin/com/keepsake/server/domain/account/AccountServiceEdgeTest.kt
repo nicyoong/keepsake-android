@@ -23,6 +23,8 @@ class AccountServiceEdgeTest {
         override fun save(token: RefreshToken) = token
         override fun findByHash(tokenHash: String) = null
         override fun revoke(id: UUID, at: Instant, replacedBy: UUID?) {}
+        override fun consume(id: UUID, at: Instant, replacedBy: UUID) = false
+        override fun revokeSession(sessionId: UUID, at: Instant) {}
         override fun revokeAllForUser(userId: UUID, at: Instant) { revoked = true }
     }
 
