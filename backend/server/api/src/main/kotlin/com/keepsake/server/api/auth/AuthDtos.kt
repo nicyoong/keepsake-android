@@ -12,11 +12,17 @@ data class RegisterRequest(
     @field:NotBlank @field:Email @field:Size(max = 320) val email: String,
     @field:NotBlank @field:Size(min = 12, max = 128) val password: String,
     @field:NotBlank @field:Size(max = 120) val displayName: String,
+    @field:Size(max = 120) val deviceId: String? = null,
+    @field:Size(max = 120) val deviceName: String? = null,
+    @field:Size(max = 40) val clientVersion: String? = null,
 )
 
 data class LoginRequest(
     @field:NotBlank @field:Email @field:Size(max = 320) val email: String,
     @field:NotBlank val password: String,
+    @field:Size(max = 120) val deviceId: String? = null,
+    @field:Size(max = 120) val deviceName: String? = null,
+    @field:Size(max = 40) val clientVersion: String? = null,
 )
 
 data class RefreshRequest(@field:NotBlank val refreshToken: String)

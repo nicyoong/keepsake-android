@@ -20,6 +20,13 @@ import java.util.Locale
 import java.util.UUID
 import org.springframework.security.crypto.password.PasswordEncoder
 
+/** Optional client context. It labels a session and is never used as a credential. */
+data class DeviceContext(
+    val deviceId: String? = null,
+    val deviceName: String = "",
+    val clientVersion: String = "",
+)
+
 data class AuthResult(
     val accessToken: String,
     val refreshToken: String,
@@ -44,8 +51,14 @@ class AuthService(
 
     private val random = SecureRandom()
 
-    fun register(email: String, password: String, displayName: String): AuthResult {
+    fun register(
+        email: String,
+        password: String,
+        displayName: String,
+        device: DeviceContext = DeviceContext(),
+    ): AuthResult {
         val cleanEmail = requireEmail(email)
+        val cleanDevice = cleanDevice(device)
         val normalized = normalizeEmail(cleanEmail)
         val cleanName = displayName.trim()
         if (cleanName.length !in 1..120) {
@@ -68,17 +81,18 @@ class AuthService(
                 updatedAt = now,
             )
         )
-        return issue(user, now)
+        return issue(user, now, device = cleanDevice)
     }
 
-    fun login(email: String, password: String): AuthResult {
+    fun login(email: String, password: String, device: DeviceContext = DeviceContext()): AuthResult {
+        val cleanDevice = cleanDevice(device)
         val normalized = normalizeEmail(email)
         val user = users.findByNormalizedEmail(normalized)
         val matches = user != null && passwordEncoder.matches(password, user.passwordHash)
         if (user == null || !matches || !user.isActive) {
             throw UnauthorizedException("AUTH_INVALID_CREDENTIALS", "Email or password is incorrect")
         }
-        return issue(user, Instant.now(clock))
+        return issue(user, Instant.now(clock), device = cleanDevice)
     }
 
     fun refresh(rawToken: String): AuthResult {
@@ -121,11 +135,19 @@ class AuthService(
         }
     }
 
-    private fun issue(user: User, now: Instant, existing: AuthSession? = null): AuthResult {
+    private fun issue(
+        user: User,
+        now: Instant,
+        existing: AuthSession? = null,
+        device: DeviceContext = DeviceContext(),
+    ): AuthResult {
         val session = existing ?: sessions.save(
             AuthSession(
                 id = UUID.randomUUID(),
                 userId = user.id,
+                deviceId = device.deviceId,
+                deviceName = device.deviceName,
+                clientVersion = device.clientVersion,
                 createdAt = now,
                 lastUsedAt = now,
                 expiresAt = now.plus(properties.refreshTokenTtl),
@@ -151,6 +173,16 @@ class AuthService(
             refreshTokenExpiresAt = expiresAt,
             user = user,
         )
+    }
+
+    private fun cleanDevice(device: DeviceContext): DeviceContext {
+        val id = device.deviceId?.trim()?.takeIf { it.isNotEmpty() }
+        val name = device.deviceName.trim()
+        val version = device.clientVersion.trim()
+        if ((id?.length ?: 0) > 120 || name.length > 120 || version.length > 40) {
+            throw BadRequestException("VALIDATION_FAILED", "Device details are too long")
+        }
+        return DeviceContext(id, name, version)
     }
 
     private fun newRefreshToken(): String {

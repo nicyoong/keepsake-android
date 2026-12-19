@@ -188,6 +188,18 @@ class AuthServiceTest {
     }
 
     @Test
+    fun loginStoresDeviceContextOnTheSession() {
+        service.register("ada@example.com", "correct horse 42", "Ada", DeviceContext("device-1", " Pixel ", "2.0"))
+        val session = sessions.rows.values.single()
+        assertEquals("device-1", session.deviceId)
+        assertEquals("Pixel", session.deviceName)
+        assertEquals("2.0", session.clientVersion)
+        assertThrows(BadRequestException::class.java) {
+            service.login("ada@example.com", "correct horse 42", DeviceContext(deviceName = "x".repeat(121)))
+        }
+    }
+
+    @Test
     fun aRevokedSessionCannotRefreshAndLogoutRevokesIt() {
         val first = service.register("ada@example.com", "correct horse 42", "Ada")
         service.logout(first.refreshToken)

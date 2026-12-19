@@ -45,7 +45,7 @@ class AuthControllerTest {
 
     @Test
     fun registerReturnsCreatedAndNeverThePasswordHash() {
-        every { auth.register(any(), any(), any()) } returns result
+        every { auth.register(any(), any(), any(), any()) } returns result
         mvc.perform(
             post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -60,7 +60,7 @@ class AuthControllerTest {
 
     @Test
     fun duplicateEmailReturnsConflictWithACode() {
-        every { auth.register(any(), any(), any()) } throws
+        every { auth.register(any(), any(), any(), any()) } throws
             ConflictException("EMAIL_ALREADY_REGISTERED", "An account with this email already exists")
         mvc.perform(
             post("/api/v1/auth/register")
@@ -85,7 +85,7 @@ class AuthControllerTest {
 
     @Test
     fun badCredentialsReturnUnauthorized() {
-        every { auth.login(any(), any()) } throws
+        every { auth.login(any(), any(), any()) } throws
             UnauthorizedException("AUTH_INVALID_CREDENTIALS", "Email or password is incorrect")
         mvc.perform(
             post("/api/v1/auth/login")

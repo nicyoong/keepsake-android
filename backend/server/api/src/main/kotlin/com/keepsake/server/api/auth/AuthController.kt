@@ -1,6 +1,7 @@
 package com.keepsake.server.api.auth
 
 import com.keepsake.server.security.AuthService
+import com.keepsake.server.security.DeviceContext
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -17,13 +18,16 @@ class AuthController(private val auth: AuthService) {
 
     @PostMapping("/register")
     fun register(@Valid @RequestBody request: RegisterRequest): ResponseEntity<AuthResponse> {
-        val result = auth.register(request.email, request.password, request.displayName)
+        val device = DeviceContext(request.deviceId, request.deviceName ?: "", request.clientVersion ?: "")
+        val result = auth.register(request.email, request.password, request.displayName, device)
         return ResponseEntity.status(HttpStatus.CREATED).body(AuthResponse.from(result))
     }
 
     @PostMapping("/login")
     fun login(@Valid @RequestBody request: LoginRequest): AuthResponse =
-        AuthResponse.from(auth.login(request.email, request.password))
+        AuthResponse.from(
+            auth.login(request.email, request.password, DeviceContext(request.deviceId, request.deviceName ?: "", request.clientVersion ?: "")),
+        )
 
     @PostMapping("/refresh")
     fun refresh(@Valid @RequestBody request: RefreshRequest): AuthResponse =
