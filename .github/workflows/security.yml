@@ -23,6 +23,9 @@ jobs:
       - name: Dependency hygiene
         run: bash ../scripts/check_dependency_hygiene.sh
         working-directory: .
+      - name: Secret scan
+        run: bash scripts/check_secrets.sh
+        working-directory: .
       - name: Build and test
         run: ./gradlew build --console=plain
 
