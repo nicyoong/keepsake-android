@@ -90,6 +90,17 @@ class StorageEncryptionTest {
     }
 
     @Test
+    fun aRotatedKeyRingDecryptsOldPartsAndRejectsAnUnknownKeyId() {
+        val oldKey = StorageTestData.key(); val newKey = Base64.getEncoder().encodeToString(ByteArray(32) { (it + 7).toByte() })
+        val rotated = StorageEncryption(2, mapOf(1 to oldKey, 2 to newKey))
+        val oldPart = encryption.encryptPart("old bytes".toByteArray().inputStream(), aad)
+        val fresh = rotated.encryptPart("new bytes".toByteArray().inputStream(), aad)
+        assertArrayEquals("old bytes".toByteArray(), rotated.decryptPart(oldPart.inputStream(), aad))
+        assertArrayEquals("new bytes".toByteArray(), rotated.decryptPart(fresh.inputStream(), aad))
+        assertThrows(IntegrityException::class.java) { StorageEncryption(newKey).decryptPart(fresh.inputStream(), aad) }
+    }
+
+    @Test
     fun aShortKeyIsRejected() {
         assertThrows(IllegalArgumentException::class.java) {
             StorageEncryption(Base64.getEncoder().encodeToString(ByteArray(16)))
