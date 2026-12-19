@@ -4,6 +4,8 @@ import com.keepsake.server.common.BadRequestException
 import com.keepsake.server.common.ConflictException
 import com.keepsake.server.common.UnauthorizedException
 import com.keepsake.server.domain.account.AccountStatus
+import com.keepsake.server.domain.account.AuthSession
+import com.keepsake.server.domain.account.AuthSessionRepository
 import com.keepsake.server.domain.account.RefreshToken
 import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.User
@@ -33,6 +35,7 @@ data class AuthResult(
 class AuthService(
     private val users: UserRepository,
     private val refreshTokens: RefreshTokenRepository,
+    private val sessions: AuthSessionRepository,
     private val passwordEncoder: PasswordEncoder,
     private val tokenIssuer: TokenIssuer,
     private val properties: SecurityProperties,
@@ -84,14 +87,19 @@ class AuthService(
         if (stored == null || !stored.isUsable(now)) {
             throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
         }
+        val session = stored.sessionId?.let { sessions.findById(it) }
+        if (session == null || !session.isActive(now)) {
+            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+        }
         val user = users.findById(stored.userId)
         if (user == null || !user.isActive) {
             throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
         }
-        val result = issue(user, now)
+        val result = issue(user, now, session)
         val replacement = refreshTokens.findByHash(hash(result.refreshToken))
         if (replacement != null) {
             refreshTokens.revoke(stored.id, now, replacement.id)
+            sessions.touch(session.id, now)
         }
         return result
     }
@@ -100,13 +108,23 @@ class AuthService(
         val now = Instant.now(clock)
         refreshTokens.findByHash(hash(rawToken))?.let {
             if (it.revokedAt == null) refreshTokens.revoke(it.id, now, null)
+            it.sessionId?.let { sessionId -> sessions.revoke(sessionId, now) }
         }
     }
 
-    private fun issue(user: User, now: Instant): AuthResult {
-        val access = tokenIssuer.issue(user, now)
+    private fun issue(user: User, now: Instant, existing: AuthSession? = null): AuthResult {
+        val session = existing ?: sessions.save(
+            AuthSession(
+                id = UUID.randomUUID(),
+                userId = user.id,
+                createdAt = now,
+                lastUsedAt = now,
+                expiresAt = now.plus(properties.refreshTokenTtl),
+            )
+        )
+        val access = tokenIssuer.issue(user, now, session.id)
         val rawRefresh = newRefreshToken()
-        val expiresAt = now.plus(properties.refreshTokenTtl)
+        val expiresAt = session.expiresAt
         refreshTokens.save(
             RefreshToken(
                 id = UUID.randomUUID(),
@@ -114,6 +132,7 @@ class AuthService(
                 tokenHash = hash(rawRefresh),
                 expiresAt = expiresAt,
                 createdAt = now,
+                sessionId = session.id,
             )
         )
         return AuthResult(

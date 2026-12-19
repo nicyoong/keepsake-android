@@ -111,7 +111,7 @@ class EmbeddedPostgresApplicationTest {
         assertEquals(session.id, refreshTokens.findByHash("hash-one")?.sessionId)
         assertEquals(token.id, refreshTokens.findByHash("hash-one")?.id)
         sessions.revokeAllForUser(first, now.plusSeconds(20))
-        assertTrue(!sessions.findById(session.id)!!.isActive(now.plusSeconds(30)) && sessions.findAllByUserId(second).isEmpty())
+        assertTrue(!sessions.findById(session.id)!!.isActive(now.plusSeconds(30)) && sessions.findAllByUserId(second).none { it.id == session.id })
     }
 
     @Test

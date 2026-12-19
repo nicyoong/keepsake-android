@@ -4,6 +4,8 @@ import com.keepsake.server.common.BadRequestException
 import com.keepsake.server.common.ConflictException
 import com.keepsake.server.common.UnauthorizedException
 import com.keepsake.server.domain.account.AccountStatus
+import com.keepsake.server.domain.account.AuthSession
+import com.keepsake.server.domain.account.AuthSessionRepository
 import com.keepsake.server.domain.account.RefreshToken
 import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.User
@@ -63,10 +65,24 @@ class AuthServiceTest {
         }
     }
 
+    private class FakeSessions : AuthSessionRepository {
+        val rows = linkedMapOf<UUID, AuthSession>()
+        override fun save(session: AuthSession): AuthSession { rows[session.id] = session; return session }
+        override fun findById(id: UUID): AuthSession? = rows[id]
+        override fun findAllByUserId(userId: UUID): List<AuthSession> = rows.values.filter { it.userId == userId }
+        override fun revoke(id: UUID, at: Instant) { rows[id]?.let { rows[id] = it.copy(revokedAt = it.revokedAt ?: at) } }
+        override fun revokeAllForUser(userId: UUID, at: Instant) {
+            rows.values.filter { it.userId == userId && it.revokedAt == null }.forEach { rows[it.id] = it.copy(revokedAt = at) }
+        }
+        override fun touch(id: UUID, at: Instant) { rows[id]?.let { rows[id] = it.copy(lastUsedAt = at) } }
+    }
+
     private class FakeIssuer : TokenIssuer {
         var counter = 0
+        var lastSessionId: UUID? = null
         override fun issue(user: User, now: Instant, sessionId: UUID?): AccessToken {
             counter++
+            lastSessionId = sessionId
             return AccessToken("access-${user.id}-$counter", now.plus(Duration.ofMinutes(15)))
         }
     }
@@ -74,12 +90,14 @@ class AuthServiceTest {
     private val clock = MutableClock(Instant.parse("2026-01-01T10:00:00Z"))
     private val users = FakeUsers()
     private val refreshTokens = FakeRefreshTokens()
+    private val sessions = FakeSessions()
+    private val issuer = FakeIssuer()
     private val encoder = BCryptPasswordEncoder(4)
     private val properties = SecurityProperties(
         jwtSecret = "test-secret-that-is-long-enough-for-hs256",
         refreshTokenTtl = Duration.ofDays(30),
     )
-    private val service = AuthService(users, refreshTokens, encoder, FakeIssuer(), properties, clock)
+    private val service = AuthService(users, refreshTokens, sessions, encoder, issuer, properties, clock)
 
     @Test
     fun registerStoresANormalizedEmailAndAHashedPassword() {
@@ -143,6 +161,23 @@ class AuthServiceTest {
     fun expiredRefreshTokenIsRejected() {
         val first = service.register("ada@example.com", "correct horse 42", "Ada")
         clock.now = clock.now.plus(Duration.ofDays(31))
+        assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+    }
+
+    @Test
+    fun eachLoginCreatesASessionBoundToItsTokenAndAccessToken() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        val session = sessions.rows.values.single()
+        assertEquals(first.user.id, session.userId)
+        assertEquals(session.id, refreshTokens.findByHash(AuthService.hash(first.refreshToken))?.sessionId)
+        assertEquals(session.id, issuer.lastSessionId)
+    }
+
+    @Test
+    fun aRevokedSessionCannotRefreshAndLogoutRevokesIt() {
+        val first = service.register("ada@example.com", "correct horse 42", "Ada")
+        service.logout(first.refreshToken)
+        assertFalse(sessions.rows.values.single().isActive(clock.now))
         assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
     }
 
