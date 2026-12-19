@@ -153,7 +153,9 @@ class EmbeddedPostgresApplicationTest {
 
     @Test
     fun openApiDocumentListsTheImplementedEndpoints() {
-        val response = get("/v3/api-docs")
+        assertEquals(HttpStatus.UNAUTHORIZED, get("/v3/api-docs").statusCode)
+        val token = register("openapi@example.com")["accessToken"].asText()
+        val response = get("/v3/api-docs", token)
         assertEquals(HttpStatus.OK, response.statusCode)
         val document = response.body!!
         assertTrue(document.contains("/api/v1/documents"))

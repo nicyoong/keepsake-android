@@ -39,8 +39,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 /**
  * Stateless JWT security. Only the health and authentication entry points are public;
- * every other route needs a valid access token. Swagger is disabled in the production
- * profile by springdoc configuration.
+ * every other route needs a valid access token. API documentation also needs a token and
+ * is disabled in the production profile by springdoc configuration.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
@@ -155,8 +155,6 @@ class SecurityConfig {
                         "/api/v1/auth/logout",
                     ).permitAll()
                     .requestMatchers("/api/v1/health", "/actuator/health", "/actuator/info")
-                    .permitAll()
-                    .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                     .permitAll()
                     .anyRequest()
                     .authenticated()
