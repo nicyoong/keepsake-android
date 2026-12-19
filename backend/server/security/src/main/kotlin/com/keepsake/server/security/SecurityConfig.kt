@@ -103,12 +103,17 @@ class SecurityConfig {
         AuthRateLimitFilter(limiter, writer)
 
     @Bean
+    fun requestSizeLimitFilter(properties: SecurityProperties, writer: SecurityErrorWriter): RequestSizeLimitFilter =
+        RequestSizeLimitFilter(properties.maxJsonRequestBytes, writer)
+
+    @Bean
     fun securityFilterChain(
         http: HttpSecurity,
         properties: SecurityProperties,
         writer: SecurityErrorWriter,
         correlationIdFilter: CorrelationIdFilter,
         rateLimitFilter: AuthRateLimitFilter,
+        sizeLimitFilter: RequestSizeLimitFilter,
     ): SecurityFilterChain {
         http
             .csrf { it.disable() }
@@ -155,6 +160,7 @@ class SecurityConfig {
             }
             .addFilterBefore(correlationIdFilter, BearerTokenAuthenticationFilter::class.java)
             .addFilterAfter(rateLimitFilter, CorrelationIdFilter::class.java)
+            .addFilterAfter(sizeLimitFilter, AuthRateLimitFilter::class.java)
         return http.build()
     }
 
