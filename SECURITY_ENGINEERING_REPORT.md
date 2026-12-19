@@ -179,3 +179,81 @@ No pen test or certification was performed.
   was YAML checked but not run on a CI runner.
 - Not enabled: CVE scanner, dependency lockfile or verification metadata, container image
   scan, dedicated secret scanner. Policy and response steps: `docs/DEPENDENCY_SECURITY.md`.
+
+## 16. Verification results
+
+### Backend
+
+- Command: `cd backend && ./gradlew build --console=plain`. Result: BUILD SUCCESSFUL in
+  50s. Executed test tasks included `:server:app:test`, `:server:security:test`,
+  `:server:persistence:test`, `:server:domain:test`. Embedded PostgreSQL 14.15 ran Flyway
+  migrations V1 to V10 and Hibernate schema validation. Test suites cover sessions,
+  rotation, reuse revocation, session guard, device context, session endpoints, audit
+  trigger and events, key rotation, export, deletion, upload limits, headers and error
+  bodies. All use synthetic data.
+
+### Android
+
+- Command: `cd android && ./gradlew :app:assembleDebug :app:testDebugUnitTest
+  :core:database:testDebugUnitTest :core:network:testDebugUnitTest` with the AAR metadata
+  check exclusions described in `PROJECT_STATUS.md`. Result: debug APK assembled, core
+  database and core network unit tests passed. `WindowSecurityTest` passed 2 of 2 tests.
+  `HomeQuickActionsTest.captureIsExplicitlyUnavailable` failed at line 30. The current
+  `HomeQuickActions` composable has four enabled tiles and no Capture tile, so this test
+  predates this milestone and its failure is unrelated to the security changes. It was
+  not changed.
+- `:core:network:testDebugUnitTest` passed including `EncryptedTokenStoreTest` and
+  `SharedPreferencesTokenStorageTest`.
+- `bash scripts/check_dependency_hygiene.sh` passed. The workflow YAML parser accepted
+  `.github/workflows/security.yml`.
+- Not run: instrumented tests on a device or emulator, Keystore execution, Android
+  database encryption tests (feature absent), screenshot UI checks.
+
+### End to end verification list
+
+1. Secure authentication: implemented and tested. Verified.
+2. Refresh rotation: implemented and tested. Verified.
+3. Revoked sessions cannot access resources: implemented and tested. Verified.
+4. Cross account document access blocked: tested. Verified.
+5. Cross account evidence access blocked: tested. Verified.
+6. Documents private in object storage: private storage, no public route, ownership check
+   tested. Verified at application level only.
+7. Encryption and decryption work: tested for v1 and v2 formats. Verified.
+8. Invalid ciphertext rejected: tested with tampered data and unknown key id. Verified.
+9. Credentials absent from logs: code review and test checks. Not proven by a full log
+   capture test.
+10. Prompt injection cannot bypass retrieval authorization: synthetic tests cover
+    injection text and account isolation; no absolute guarantee. Verified within tests.
+11. External AI respects user settings: tested. Verified.
+12. Data exports authorized: tested. Verified.
+13. Deleted documents leave active retrieval: soft delete and read exclusion tested.
+    Verified.
+14. Account deletion lifecycle: tested. Verified.
+15. Backup restored in isolation: NOT DONE. Unverified.
+16. Audit events for critical operations: tested. Verified for the listed actions.
+
+## 17. Actual security limitations and outstanding risks
+
+- No PostgreSQL row level security and no least privilege runtime database role.
+  Application code is the only tenant isolation layer.
+- No Android Room database encryption and no SQLCipher key management.
+- No malware scanner, antivirus or parser sandbox. The server does not parse binaries but
+  stores attacker supplied files.
+- No end to end encryption, per account keys or per document keys. One global storage key
+  ring means a leaked key exposes all stored objects and account deletion is not crypto
+  shredding.
+- JWT and sync cursor secrets have no key id or multi key rotation. Rotating them
+  invalidates all active tokens or cursors.
+- Single node in memory rate limiting and no general API quota.
+- No MFA, password reset, account recovery, email verification or OIDC provider.
+- No backup automation and no restore test. No backup retention or expiry.
+- No CVE scanner, dependency lockfile, container scan or secret scanning service. CI
+  workflow not executed.
+- Security audit does not cover storage download and upload, key rotation, session list or
+  security setting changes. Audit retention and export do not exist.
+- A rooted or compromised device can read app memory, bypass FLAG_SECURE and read local
+  unencrypted Room data. No attestation or root detection is claimed.
+- Android Keystore code is compiled and wrapper tested but not executed on a device.
+- Swagger and OpenAPI routes are public in the current configuration.
+- The full Android app unit suite has one pre-existing failing unrelated UI test, so it is
+  not green on `main`.
