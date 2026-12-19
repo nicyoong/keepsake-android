@@ -3,6 +3,9 @@ package com.keepsake.server.domain.storage
 import com.keepsake.server.common.BadRequestException
 import com.keepsake.server.common.ConflictException
 import com.keepsake.server.common.NotFoundException
+import com.keepsake.server.domain.security.AuditTrail
+import com.keepsake.server.domain.security.NoopAuditTrail
+import com.keepsake.server.domain.security.SecurityAuditEvent
 import java.io.OutputStream
 import java.security.MessageDigest
 import java.time.Instant
@@ -62,6 +65,7 @@ class DownloadService(
     private val encryption: StorageEncryption,
     private val policy: StoragePolicy,
     private val now: () -> Instant = Instant::now,
+    private val audit: AuditTrail = NoopAuditTrail,
 ) {
 
     fun createSession(
@@ -84,6 +88,7 @@ class DownloadService(
             expiresAt = now().plus(policy.downloadSessionTtl),
         )
         repository.saveDownloadSession(session)
+        recordAudit(ownerId, "DOWNLOAD_CREATED", documentId)
         return session
     }
 
@@ -138,6 +143,7 @@ class DownloadService(
         if (!partial && actual != version.sha256) {
             throw IntegrityException("The stored object has the wrong checksum")
         }
+        recordAudit(plan.session.ownerId, "DOCUMENT_DOWNLOADED", version.documentId)
         return DownloadResult(
             version = version,
             bytesWritten = if (partial) range!!.length else version.fileSize,
@@ -149,6 +155,15 @@ class DownloadService(
 
     fun write(ownerId: UUID, sessionId: UUID, rangeHeader: String?, out: OutputStream): DownloadResult =
         stream(plan(ownerId, sessionId, rangeHeader), out)
+
+    private fun recordAudit(ownerId: UUID, action: String, documentId: UUID) {
+        audit.record(
+            SecurityAuditEvent(
+                accountId = ownerId, actorId = ownerId, action = action,
+                resourceType = "DOCUMENT", resourceId = documentId.toString(),
+            ),
+        )
+    }
 
     private class RangeWriter(
         private val target: OutputStream,

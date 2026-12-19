@@ -10,6 +10,7 @@ import com.keepsake.server.domain.storage.StoragePolicy
 import com.keepsake.server.domain.storage.StorageProvider
 import com.keepsake.server.domain.storage.StorageRepository
 import com.keepsake.server.domain.storage.StorageTransactions
+import com.keepsake.server.domain.security.AuditTrail
 import com.keepsake.server.domain.storage.UploadService
 import com.keepsake.server.domain.sync.SyncChangeType
 import com.keepsake.server.domain.sync.SyncResourceType
@@ -68,9 +69,11 @@ class StorageConfig {
         policy: StoragePolicy,
         publisher: BinaryVersionPublished,
         clock: Clock,
+        audit: AuditTrail,
     ): UploadService = UploadService(
         documents, repository, transactions, storage, encryption, policy, publisher,
-    ) { Instant.now(clock) }
+        { Instant.now(clock) }, audit,
+    )
 
     @Bean
     fun downloadService(
@@ -79,7 +82,8 @@ class StorageConfig {
         encryption: StorageEncryption,
         policy: StoragePolicy,
         clock: Clock,
-    ): DownloadService = DownloadService(repository, storage, encryption, policy) { Instant.now(clock) }
+        audit: AuditTrail,
+    ): DownloadService = DownloadService(repository, storage, encryption, policy, { Instant.now(clock) }, audit)
 
     @Bean
     fun storageMaintenance(

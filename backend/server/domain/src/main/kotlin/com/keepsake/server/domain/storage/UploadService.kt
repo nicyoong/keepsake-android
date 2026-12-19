@@ -5,6 +5,9 @@ import com.keepsake.server.common.ConflictException
 import com.keepsake.server.common.NotFoundException
 import com.keepsake.server.common.ServiceUnavailableException
 import com.keepsake.server.domain.documents.DocumentRepository
+import com.keepsake.server.domain.security.AuditTrail
+import com.keepsake.server.domain.security.NoopAuditTrail
+import com.keepsake.server.domain.security.SecurityAuditEvent
 import java.io.InputStream
 import java.security.MessageDigest
 import java.time.Instant
@@ -47,6 +50,7 @@ class UploadService(
     private val policy: StoragePolicy,
     private val publisher: BinaryVersionPublished,
     private val now: () -> Instant = Instant::now,
+    private val audit: AuditTrail = NoopAuditTrail,
 ) {
 
     fun createSession(ownerId: UUID, documentId: UUID, command: CreateUploadCommand): UploadSessionView {
@@ -89,6 +93,7 @@ class UploadService(
             throw ServiceUnavailableException("STORAGE_UNAVAILABLE", "Storage is not available")
         }
         session = repository.saveSession(session.copy(providerUploadId = uploadRef, updatedAt = now()))
+        recordAudit(ownerId, "UPLOAD_STARTED", sessionId)
         return view(session)
     }
 
@@ -187,6 +192,7 @@ class UploadService(
             saved
         }
         publisher.published(version)
+        recordAudit(ownerId, "UPLOAD_COMPLETED", version.documentId)
         return version
     }
 
@@ -201,6 +207,15 @@ class UploadService(
             repository.release(ownerId, session.id, session.expectedSize, now())
             repository.saveSession(session.copy(state = UploadState.CANCELLED, updatedAt = now()))
         }
+    }
+
+    private fun recordAudit(ownerId: UUID, action: String, documentId: UUID) {
+        audit.record(
+            SecurityAuditEvent(
+                accountId = ownerId, actorId = ownerId, action = action,
+                resourceType = "DOCUMENT", resourceId = documentId.toString(),
+            ),
+        )
     }
 
     private fun view(session: UploadSession) = UploadSessionView(
