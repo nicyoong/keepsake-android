@@ -234,6 +234,17 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun databaseRateLimiterSharesCountersAcrossInstances() {
+        val clock = java.time.Clock.fixed(java.time.Instant.now(), java.time.ZoneOffset.UTC)
+        val first = com.keepsake.server.security.JdbcRateLimiter(jdbc, 2, java.time.Duration.ofMinutes(1), clock)
+        val second = com.keepsake.server.security.JdbcRateLimiter(jdbc, 2, java.time.Duration.ofMinutes(1), clock)
+        assertTrue(first.tryAcquire("rate-test"))
+        assertTrue(second.tryAcquire("rate-test"))
+        assertTrue(!first.tryAcquire("rate-test"))
+        assertTrue(second.tryAcquire("other-rate-test"))
+    }
+
+    @Test
     fun aUserCanExportOwnAuditEventsAndItIsAudited() {
         val first = register("audit-one@example.com")
         val second = register("audit-two@example.com")

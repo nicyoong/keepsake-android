@@ -8,12 +8,14 @@ import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.UserRepository
 import com.keepsake.server.domain.security.AuditTrail
 import java.time.Clock
+import java.time.Duration
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
@@ -100,14 +102,14 @@ class SecurityConfig {
     ): AuthService = AuthService(users, refreshTokens, sessions, passwordEncoder, tokenIssuer, properties, clock, audit)
 
     @Bean
-    fun authRateLimiter(properties: SecurityProperties): AuthRateLimiter =
-        AuthRateLimiter(properties.maxAuthAttemptsPerMinute)
+    fun authRateLimiter(properties: SecurityProperties, jdbc: JdbcTemplate, clock: Clock): RateLimiter =
+        JdbcRateLimiter(jdbc, properties.maxAuthAttemptsPerMinute, Duration.ofMinutes(1), clock)
 
     @Bean
     fun correlationIdFilter(): CorrelationIdFilter = CorrelationIdFilter()
 
     @Bean
-    fun authRateLimitFilter(limiter: AuthRateLimiter, writer: SecurityErrorWriter): AuthRateLimitFilter =
+    fun authRateLimitFilter(limiter: RateLimiter, writer: SecurityErrorWriter): AuthRateLimitFilter =
         AuthRateLimitFilter(limiter, writer)
 
     @Bean

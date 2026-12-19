@@ -21,6 +21,7 @@ dependencies {
     api(libs.spring.boot.starter.security)
     api(libs.spring.boot.starter.oauth2.resource.server)
     api(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.bouncycastle)
 
     testImplementation(libs.spring.boot.starter.test)

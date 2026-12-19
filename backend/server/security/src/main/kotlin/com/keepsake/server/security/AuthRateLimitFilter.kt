@@ -5,9 +5,9 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.web.filter.OncePerRequestFilter
 
-/** Applies the in-memory limiter to the endpoints that accept credentials. */
+/** Applies the configured limiter to the endpoints that accept credentials. */
 class AuthRateLimitFilter(
-    private val limiter: AuthRateLimiter,
+    private val limiter: RateLimiter,
     private val errorWriter: SecurityErrorWriter,
 ) : OncePerRequestFilter() {
 

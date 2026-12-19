@@ -6,19 +6,20 @@ import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedDeque
 
-/**
- * A single node sliding window limiter for the authentication endpoints. It is a
- * coarse guard, not a distributed quota; a multi node deployment must move the state
- * to a shared store.
- */
+/** Shared limiter contract used by authentication rate limit filters. */
+interface RateLimiter {
+    fun tryAcquire(key: String): Boolean
+}
+
+/** Single node sliding window limiter kept for local and unit test use. */
 class AuthRateLimiter(
     private val maxAttempts: Int,
     private val window: Duration = Duration.ofMinutes(1),
     private val clock: Clock = Clock.systemUTC(),
-) {
+) : RateLimiter {
     private val attempts = ConcurrentHashMap<String, ConcurrentLinkedDeque<Instant>>()
 
-    fun tryAcquire(key: String): Boolean {
+    override fun tryAcquire(key: String): Boolean {
         val now = Instant.now(clock)
         val cutoff = now.minus(window)
         val recent = attempts.computeIfAbsent(key) { ConcurrentLinkedDeque() }
