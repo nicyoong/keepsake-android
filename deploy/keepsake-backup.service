@@ -1,0 +1,10 @@
+[Unit]
+Description=Keepsake encrypted storage and database backup
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=keepsake-backup
+EnvironmentFile=/etc/keepsake/backup.env
+ExecStart=/opt/keepsake/scripts/backup.sh /var/backups/keepsake /var/lib/keepsake/objects
+Nice=10
