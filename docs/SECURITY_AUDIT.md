@@ -1,0 +1,66 @@
+# Security audit logging
+
+## 1. Storage
+
+- Table: `security_audit_events`, created by Flyway migration V10.
+- Columns: event id (UUID), account id (nullable), actor id (nullable), action, resource
+  type, resource id, outcome, correlation id, source address, user agent, detail, created
+  timestamp.
+- A PostgreSQL trigger raises an error on every UPDATE and DELETE. Audit rows are append
+  only through the application database role.
+- The repository exposes only append and query operations for owned or operator reads.
+  There is no public API to list or edit audit events.
+- Table indexes support account and time queries.
+
+## 2. Recorded events
+
+| Area | Action name | Outcome |
+|---|---|---|
+| Registration | `AUTH_REGISTERED` | SUCCESS |
+| Failed login | `AUTH_LOGIN_FAILED` | FAILURE |
+| Login | `AUTH_LOGIN_SUCCEEDED` | SUCCESS |
+| Token refresh | `AUTH_REFRESHED` | SUCCESS |
+| Refresh token reuse or invalid token | `AUTH_REFRESH_REJECTED` | DENIED |
+| Logout | `AUTH_LOGOUT` | SUCCESS |
+| Revoke one session | `SESSION_REVOKED` | SUCCESS |
+| Revoke all sessions | `SESSIONS_REVOKED` | SUCCESS |
+| Document read | `DOCUMENT_READ` (reported in audit tests) | SUCCESS |
+| Document soft delete | `DOCUMENT_DELETED` | SUCCESS |
+| Data export | `DATA_EXPORTED` | SUCCESS |
+| Account deletion | `ACCOUNT_DELETED` | SUCCESS |
+
+- Failed authentication records the supplied account reference when it is known and
+  avoids storing the submitted email in free detail text where not needed.
+- Authentication events record device id, device name and client version where provided.
+- Document read and delete events include the document id, not the title, content or
+  extracted text.
+
+## 3. Not recorded in audit
+
+Audit rows never contain passwords, access tokens, refresh tokens, encryption keys,
+document content, OCR text or extracted field values. The detail field is used only for
+structured non sensitive context such as a rejection reason code.
+
+## 4. Correlation and actor
+
+- Each request has a correlation id in the MDC set by the request filter. Audit rows use it
+  as the correlation id. A generated id is used when no request correlation exists, for
+  example during a scheduled task.
+- The actor is the authenticated account id. For anonymous login failures the actor may be
+  empty while the account reference is filled when known.
+
+## 5. Separation from diagnostics
+
+Security audit events are stored in their own table with their own repository. Ordinary
+application logs are separate and follow the project logging rules: no secrets, no
+document text and no full request bodies.
+
+## 6. Gaps
+
+- There is no audit export, alerting, log shipping or retention purge job.
+- Key rotation, storage upload and download, permission changes and security setting
+  changes are not all audited yet. Session listing is not audited.
+- Audit rows stay after account deletion by design. A legal retention policy is a
+  deployment decision.
+- The append only trigger stops UPDATE and DELETE, but a table owner or superuser can
+  disable triggers. Use a least privilege application role in production.
