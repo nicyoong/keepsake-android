@@ -257,3 +257,57 @@ No pen test or certification was performed.
 - Swagger and OpenAPI routes are public in the current configuration.
 - The full Android app unit suite has one pre-existing failing unrelated UI test, so it is
   not green on `main`.
+
+## 18. Git commits
+
+Each commit is on `main` after `a420d18c`. Changed lines are additions plus deletions.
+The report commits are listed too except the final table commit itself.
+
+| Commit | Lines | Title | Description |
+|---|---|---|---|
+| ebdb32c8 | 31 | Add audience claim to access tokens | Bind issued access tokens to the API audience and reject tokens with another audience. |
+| 36c35622 | 35 | Hide exception details in fallback error responses | Map fallback failures to fixed messages so internal exception text never reaches a client. |
+| 3f860c52 | 21 | Add HTTP security headers to every response | Set frame, content type, referrer, permissions and content security policies in one place. |
+| 724150fe | 91 | Limit declared request body size on JSON routes | Reject oversized JSON requests with 413 while raw upload parts keep their own limit. |
+| 98121614 | 94 | Add account session storage | Create the auth session table and a scoped repository for device bound sessions. |
+| 3cf14a16 | 28 | Bind refresh tokens to an auth session | Add the session link to refresh tokens and the sid claim to access tokens. |
+| 8a1a2efa | 70 | Create and validate auth sessions during login and refresh | Bind each login to a session and reject refresh for a revoked or expired session. |
+| 928aecac | 76 | Detect refresh token reuse and revoke the session | Consume refresh tokens atomically and revoke the whole session on replay or a lost rotation race. |
+| 6aec96dd | 95 | Reject access tokens of revoked sessions | Check the session and account state on every authenticated request. |
+| fc363de6 | 74 | Store device context on login sessions | Accept optional device details at registration and login and bind them to the new session. |
+| 516bd37d | 99 | Add session listing and revocation endpoints | Let a user view active sessions and revoke one session or all sessions of the account. |
+| e0d2c131 | 94 | Add append only security audit storage | Create a security audit table that rejects updates and deletes and can be read by account. |
+| cbb022f2 | 88 | Audit authentication and session events | Record login, refresh, logout and session revocation outcomes without storing secrets. |
+| aa940df3 | 4 | Update refresh token test doubles for the new methods | Implement consume and revokeSession on the account service test fakes. |
+| a4a0593d | 99 | Add key versioning and rotation to storage encryption | Write the key id with every part and decrypt parts from older keys kept in the ring. |
+| c0d07cac | 55 | Configure storage key rotation from the environment | Accept a primary key id and previous keys so a rotated key ring keeps old parts readable. |
+| c411825f | 96 | Add account metadata export service | Collect every owned metadata record in bounded pages and audit the export. |
+| f3f22402 | 47 | Add authenticated account export endpoint | Return the caller metadata export with no-store caching and a security audit event. |
+| bf1815bc | 98 | Add physical account deletion service | Delete owned objects before purging account rows and record a security audit event. |
+| 00795035 | 27 | Add account deletion endpoint | Delete the caller account objects and rows after authentication and audit the action. |
+| 60ad0e88 | 49 | Audit document reads and soft deletes | Record document access and deletion events and fill the request correlation id on audit writes. |
+| 99bd357e | 80 | Add encrypted token store for Android | Encrypt the stored token pair with an injected cipher and clear undecryptable records. |
+| 6254e5e5 | 99 | Protect Android tokens with the Keystore cipher | Wire the encrypted token store to private preferences and an Android Keystore AES-GCM key. |
+| 74f5ca3a | 59 | Block screenshots and app data backup | Set FLAG_SECURE on the window and exclude every app data domain from backup and device transfer. |
+| a4e1e739 | 96 | Document the Keepsake threat model | Record assets, trust boundaries, threat analysis, assumptions and the risk register. |
+| 4b116b32 | 88 | Document the encryption architecture | Describe each encryption layer, the storage format and the non-claims. |
+| eb2f63c2 | 71 | Document key and secret management | List backend and Android secrets, rotation steps, loss behavior and gaps. |
+| 2fe6bc11 | 76 | Document authentication | Describe login, access and refresh tokens, sessions, logout and missing flows. |
+| 4b1e0708 | 74 | Document authorization | Describe account scoped authorization, session binding, storage checks and database gaps. |
+| 5b8b5d62 | 83 | Document API security | Describe headers, CORS, request limits, error handling and open API gaps. |
+| e840fe23 | 83 | Document Android security | Describe permissions, token encryption, FLAG_SECURE, backup rules and local data limits. |
+| 65702d15 | 75 | Document data retention | Describe retention periods, logical and physical deletion and backup limits. |
+| 5e637a36 | 64 | Document data export and deletion | Describe export format and bounds, deletion steps, semantics and limits. |
+| e9867e7a | 66 | Document security audit logging | Describe audit storage, recorded events, correlation and remaining gaps. |
+| bc471c34 | 71 | Document data privacy | List personal data categories, processing locations, controls and open items. |
+| a2ad6d46 | 63 | Document AI privacy and provider policy | Describe default local processing, provider controls, data leaving the device and limits. |
+| 17c1ebf2 | 79 | Document backup and recovery | Describe backup scope, procedures, targets and the unverified restore status. |
+| 20cceae4 | 79 | Document incident response | Define roles, detection sources, response steps and playbooks. |
+| b9b9bc36 | 2 | Correct the document read audit action name | Use the DOCUMENT_ACCESSED action name that the code records. |
+| c960ad0d | 46 | Update the security model for prompt 19 | Record the new session, audit, key rotation, export, deletion and Android controls. |
+| 795e49f6 | 73 | Add dependency hygiene check and security workflow | Reject snapshots, dynamic versions, insecure repositories and obvious secrets, and define a CI security job. |
+| a18e38e9 | 59 | Document dependency and supply chain security | Record the hygiene check, CI workflow, gaps and dependency update and response policy. |
+| e732e900 | 53 | Record the security and privacy milestone | Add decisions, verification, limitations and prompt 19 document references to project status. |
+| 51c24958 | 99 | Add the security engineering report overview | Document the threat model, authentication, authorization, sessions, encryption, keys and Android storage. |
+| 0804fb00 | 82 | Add storage, API, AI, privacy, audit and dependency sections to the report | Document object storage, API hardening, AI privacy, export and deletion, backup status, audit events and dependency checks. |
+| f1883b95 | 78 | Add verification results and limitations to the report | Record backend and Android test outcomes, the end to end checklist and outstanding risks. |
