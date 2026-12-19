@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.keepsake.app.automation.AutomationEntry
 import com.keepsake.app.home.HomeEntry
 import com.keepsake.feature.answer.AssistantEntry
 import com.keepsake.feature.graph.GraphEntry
@@ -80,6 +81,7 @@ fun KeepsakeNavHost(
                     onSearch = { navController.navigateToTopLevel(TopDestination.Search) },
                     onImport = { navController.navigate(LibraryRoute(openImport = true)) },
                     onSync = { navController.navigate(SyncRoute) },
+                    onAutomations = { navController.navigate(AutomationRoute) },
                 )
             }
             composable<LibraryRoute> { entry ->
@@ -121,6 +123,7 @@ fun KeepsakeNavHost(
                 }
             }
             composable<SyncRoute> { SyncScreen() }
+            composable<AutomationRoute> { AutomationEntry() }
         }
     }
 }

@@ -288,3 +288,25 @@ Android domain contracts:
 Local conversation screens use these interfaces through `AssistantViewModel` and
 `AssistantOrchestrator`. Backend build and test verification for this branch passed
 with `./gradlew build` and `./gradlew test`.
+
+
+## Automation endpoints
+
+All automation endpoints require a bearer token and use the token account id.
+
+- `POST /api/v1/automation/events`: enqueue a validated domain event.
+- `GET /api/v1/automation/rules`, `POST /api/v1/automation/rules`: list rules or create a
+  rule from a built in template.
+- `PATCH /api/v1/automation/rules/{id}/enabled`, `DELETE /api/v1/automation/rules/{id}`:
+  pause, resume, or delete a rule.
+- `GET /api/v1/automation/suggestions`,
+  `POST /api/v1/automation/suggestions/{id}/approve` and
+  `POST /api/v1/automation/suggestions/{id}/dismiss`: review suggestions.
+- `GET /api/v1/automation/reminders` and `POST /api/v1/automation/reminders/{id}/complete`,
+  `dismiss`, or `snooze`: manage reminders.
+- `GET /api/v1/automation/notifications` and
+  `POST /api/v1/automation/notifications/{id}/read` or `dismiss`: manage notifications.
+- `GET /api/v1/automation/executions` and `GET /api/v1/automation/audit`: inspect workflow
+  state and audit history with a bounded limit.
+
+The scheduled backend job processes pending events and dispatches due notifications.

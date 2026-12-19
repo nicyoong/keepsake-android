@@ -1,5 +1,6 @@
 package com.keepsake.core.database
 import com.keepsake.domain.assistant.AssistantAccountProvider
+import com.keepsake.domain.automation.AutomationAccountProvider
 import com.keepsake.domain.assistant.AssistantOrchestrator
 import com.keepsake.domain.assistant.AssistantPolicyRepository
 import com.keepsake.domain.assistant.AssistantRepository
@@ -25,6 +26,9 @@ object AssistantModule {
     @Provides
     @Singleton
     fun provideAssistantAccountProvider(scope: AssistantAccountScope): AssistantAccountProvider = scope
+    @Provides
+    @Singleton
+    fun provideAutomationAccountProvider(scope: AssistantAccountScope): AutomationAccountProvider = scope
     @Provides
     @Singleton
     fun provideAssistantRetrievalRepository(

@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.keepsake.domain.DocumentRepository
+import com.keepsake.domain.automation.AutomationFactProvider
+import com.keepsake.domain.automation.AutomationStore
 import com.keepsake.domain.graph.GraphEditor
 import com.keepsake.domain.graph.GraphRepository
 import com.keepsake.domain.ProcessingJobRepository
@@ -34,6 +36,18 @@ object DatabaseModule {
             .addCallback(SearchIndexSchema.callback)
             .addMigrations(*KeepsakeMigrations.ALL)
             .build()
+
+    @Provides
+    @Singleton
+    fun provideAutomationDao(db: AppDatabase): AutomationDao = db.automationDao()
+
+    @Provides
+    @Singleton
+    fun provideAutomationStore(dao: AutomationDao): AutomationStore = RoomAutomationStore(dao)
+
+    @Provides
+    @Singleton
+    fun provideAutomationFactProvider(dao: AutomationDao): AutomationFactProvider = RoomAutomationFactProvider(dao)
 
     @Provides
     @Singleton

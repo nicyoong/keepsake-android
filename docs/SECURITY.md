@@ -152,3 +152,16 @@ Residual risks: local hashing embeddings are lexical and versioned, not a traine
 semantic model. A configured remote provider receives selected snippets when the
 user enables it, so transport security and provider retention remain deployment
 responsibilities. No physical device run was done for this milestone.
+
+
+## Automation boundary
+
+- Every automation store and repository call carries the account id. Rules, events,
+  reminders, notifications, suggestions, executions, and audits are filtered by account.
+- Event payloads accept only small reference and code fields. Content keys are rejected
+  and payload size is bounded. Document text never enters events or audit rows.
+- Rule actions are a closed set. Rules cannot call the network, run code, or delete data.
+- Notifications hide details by default and require the notification permission on
+  Android. Notification bodies contain no document text.
+- Assistant suggestions are proposals only. A rule is created only after explicit user
+  approval, and uncertain or unconfirmed facts require review.
