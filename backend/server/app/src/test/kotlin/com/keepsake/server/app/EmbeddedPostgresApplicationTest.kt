@@ -201,6 +201,23 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun aUserCanExportOwnDataWithoutSecretsAndItIsAudited() {
+        val first = register("export-one@example.com")
+        val second = register("export-two@example.com")
+        val token = first["accessToken"].asText()
+        assertEquals(HttpStatus.CREATED, post("/api/v1/documents", """{"title":"Export lease","originalFilename":"lease.pdf","mimeType":"application/pdf","documentType":"PDF"}""", token).statusCode)
+        val response = get("/api/v1/account/export", token)
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("no-store", response.headers.cacheControl)
+        val body = json(response.body!!)
+        assertEquals("keepsake-export-v1", body["format"].asText())
+        assertTrue(body["documents"].any { it["title"].asText() == "Export lease" })
+        assertTrue(!response.body!!.contains("passwordHash") && !response.body!!.contains("refreshToken"))
+        assertEquals(0, json(get("/api/v1/account/export", second["accessToken"].asText()).body!!)["documents"].size())
+        assertTrue(audit.findByAccount(java.util.UUID.fromString(first["user"]["id"].asText())).any { it.action == "DATA_EXPORTED" })
+    }
+
+    @Test
     fun aUserCanListAndRevokeOwnSessions() {
         val first = register("sessions@example.com")
         val second = register("other-sessions@example.com")

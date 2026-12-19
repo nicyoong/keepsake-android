@@ -2,6 +2,7 @@ package com.keepsake.server.api.account
 
 import com.keepsake.server.api.TestMvc
 
+import com.keepsake.server.domain.account.AccountExportService
 import com.keepsake.server.domain.account.AccountService
 import com.keepsake.server.domain.account.AccountStatus
 import com.keepsake.server.domain.account.User
@@ -23,6 +24,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 class AccountControllerTest {
 
     private val accounts = mockk<AccountService>()
+    private val exports = mockk<AccountExportService>(relaxed = true)
     private lateinit var mvc: MockMvc
     private val now = Instant.parse("2026-01-01T10:00:00Z")
     private val user = User(
@@ -38,7 +40,7 @@ class AccountControllerTest {
 
     @BeforeEach
     fun setUp() {
-        mvc = TestMvc.build(AccountController(accounts))
+        mvc = TestMvc.build(AccountController(accounts, exports))
     }
 
     private fun principal() = UsernamePasswordAuthenticationToken(user.id.toString(), null)
