@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret
 import com.keepsake.server.domain.account.AuthSessionRepository
 import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.UserRepository
+import com.keepsake.server.domain.security.AuditTrail
 import java.time.Clock
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
@@ -91,7 +92,8 @@ class SecurityConfig {
         tokenIssuer: TokenIssuer,
         properties: SecurityProperties,
         clock: Clock,
-    ): AuthService = AuthService(users, refreshTokens, sessions, passwordEncoder, tokenIssuer, properties, clock)
+        audit: AuditTrail,
+    ): AuthService = AuthService(users, refreshTokens, sessions, passwordEncoder, tokenIssuer, properties, clock, audit)
 
     @Bean
     fun authRateLimiter(properties: SecurityProperties): AuthRateLimiter =

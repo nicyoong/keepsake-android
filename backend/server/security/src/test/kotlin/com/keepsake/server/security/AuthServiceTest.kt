@@ -102,7 +102,13 @@ class AuthServiceTest {
         }
     }
 
+    private class FakeAudit : com.keepsake.server.domain.security.AuditTrail {
+        val events = mutableListOf<com.keepsake.server.domain.security.SecurityAuditEvent>()
+        override fun record(event: com.keepsake.server.domain.security.SecurityAuditEvent) { events += event }
+    }
+
     private val clock = MutableClock(Instant.parse("2026-01-01T10:00:00Z"))
+    private val audited = FakeAudit()
     private val users = FakeUsers()
     private val refreshTokens = FakeRefreshTokens()
     private val sessions = FakeSessions()
@@ -112,7 +118,7 @@ class AuthServiceTest {
         jwtSecret = "test-secret-that-is-long-enough-for-hs256",
         refreshTokenTtl = Duration.ofDays(30),
     )
-    private val service = AuthService(users, refreshTokens, sessions, encoder, issuer, properties, clock)
+    private val service = AuthService(users, refreshTokens, sessions, encoder, issuer, properties, clock, audited)
 
     @Test
     fun registerStoresANormalizedEmailAndAHashedPassword() {
@@ -177,6 +183,19 @@ class AuthServiceTest {
         val first = service.register("ada@example.com", "correct horse 42", "Ada")
         clock.now = clock.now.plus(Duration.ofDays(31))
         assertThrows(UnauthorizedException::class.java) { service.refresh(first.refreshToken) }
+    }
+
+    @Test
+    fun loginOutcomesAndRefreshRejectionAreAuditedWithoutSecrets() {
+        service.register("ada@example.com", "correct horse 42", "Ada")
+        assertThrows(UnauthorizedException::class.java) { service.login("ada@example.com", "wrong password 1") }
+        service.login("ada@example.com", "correct horse 42")
+        val login = audited.events.filter { it.action.startsWith("AUTH_LOGIN") }.map { it.action }
+        assertEquals(listOf("AUTH_LOGIN_FAILED", "AUTH_LOGIN_SUCCEEDED"), login)
+        assertThrows(UnauthorizedException::class.java) { service.refresh("not-a-token") }
+        val rejected = audited.events.single { it.action == "AUTH_REFRESH_REJECTED" }
+        assertEquals(com.keepsake.server.domain.security.AuditOutcome.DENIED, rejected.outcome)
+        assertTrue(audited.events.none { it.toString().contains("correct horse 42") || it.toString().contains("not-a-token") })
     }
 
     @Test

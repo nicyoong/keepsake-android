@@ -20,3 +20,5 @@ interface SecurityAuditRepository {
 
 /** The write seam used by domain and security services. */
 interface AuditTrail { fun record(event: SecurityAuditEvent) }
+
+object NoopAuditTrail : AuditTrail { override fun record(event: SecurityAuditEvent) = Unit }

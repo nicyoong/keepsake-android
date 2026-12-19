@@ -11,6 +11,10 @@ import com.keepsake.server.domain.account.RefreshToken
 import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.User
 import com.keepsake.server.domain.account.UserRepository
+import com.keepsake.server.domain.security.AuditOutcome
+import com.keepsake.server.domain.security.AuditTrail
+import com.keepsake.server.domain.security.NoopAuditTrail
+import com.keepsake.server.domain.security.SecurityAuditEvent
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Clock
@@ -19,6 +23,7 @@ import java.util.Base64
 import java.util.HexFormat
 import java.util.Locale
 import java.util.UUID
+import org.slf4j.MDC
 import org.springframework.security.crypto.password.PasswordEncoder
 
 /** Optional client context. It labels a session and is never used as a credential. */
@@ -48,6 +53,7 @@ class AuthService(
     private val tokenIssuer: TokenIssuer,
     private val properties: SecurityProperties,
     private val clock: Clock,
+    private val audit: AuditTrail = NoopAuditTrail,
 ) {
 
     private val random = SecureRandom()
@@ -82,6 +88,7 @@ class AuthService(
                 updatedAt = now,
             )
         )
+        recordAudit("AUTH_REGISTERED", user.id, "ACCOUNT", user.id.toString())
         return issue(user, now, device = cleanDevice)
     }
 
@@ -91,51 +98,45 @@ class AuthService(
         val user = users.findByNormalizedEmail(normalized)
         val matches = user != null && passwordEncoder.matches(password, user.passwordHash)
         if (user == null || !matches || !user.isActive) {
+            recordAudit("AUTH_LOGIN_FAILED", user?.id, "ACCOUNT", user?.id?.toString(), AuditOutcome.FAILURE)
             throw UnauthorizedException("AUTH_INVALID_CREDENTIALS", "Email or password is incorrect")
         }
-        return issue(user, Instant.now(clock), device = cleanDevice)
+        val result = issue(user, Instant.now(clock), device = cleanDevice)
+        recordAudit("AUTH_LOGIN_SUCCEEDED", user.id, "ACCOUNT", user.id.toString())
+        return result
     }
 
     fun refresh(rawToken: String): AuthResult {
         val now = Instant.now(clock)
-        val stored = refreshTokens.findByHash(hash(rawToken))
-        if (stored == null) {
-            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
-        }
+        val stored = refreshTokens.findByHash(hash(rawToken)) ?: refreshRejected(null, null)
         if (stored.revokedAt != null) {
             stored.sessionId?.let { sessions.revoke(it, now); refreshTokens.revokeSession(it, now) }
-            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+            refreshRejected(stored.userId, stored.sessionId?.toString())
         }
-        if (!stored.isUsable(now)) {
-            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
-        }
-        val session = stored.sessionId?.let { sessions.findById(it) }
-        if (session == null || !session.isActive(now)) {
-            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
-        }
-        val user = users.findById(stored.userId)
-        if (user == null || !user.isActive) {
-            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
-        }
+        if (!stored.isUsable(now)) refreshRejected(stored.userId, stored.sessionId?.toString())
+        val session = stored.sessionId?.let { sessions.findById(it) }?.takeIf { it.isActive(now) }
+            ?: refreshRejected(stored.userId, stored.sessionId?.toString())
+        val user = users.findById(stored.userId)?.takeIf { it.isActive }
+            ?: refreshRejected(stored.userId, stored.sessionId?.toString())
         val result = issue(user, now, session)
         val replacement = refreshTokens.findByHash(hash(result.refreshToken))
         if (replacement == null || !refreshTokens.consume(stored.id, now, replacement.id)) {
             refreshTokens.revokeSession(session.id, now)
             sessions.revoke(session.id, now)
-            throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+            refreshRejected(session.userId, session.id.toString())
         }
         sessions.touch(session.id, now)
+        recordAudit("AUTH_REFRESHED", user.id, "AUTH_SESSION", session.id.toString())
         return result
     }
-
     fun logout(rawToken: String) {
         val now = Instant.now(clock)
         refreshTokens.findByHash(hash(rawToken))?.let {
             if (it.revokedAt == null) refreshTokens.revoke(it.id, now, null)
             it.sessionId?.let { sessionId -> sessions.revoke(sessionId, now) }
+            recordAudit("AUTH_LOGOUT", it.userId, "AUTH_SESSION", it.sessionId?.toString())
         }
     }
-
     fun listSessions(userId: UUID): List<AuthSession> {
         val now = Instant.now(clock)
         return sessions.findAllByUserId(userId).filter { it.isActive(now) }.sortedByDescending { it.lastUsedAt }
@@ -146,6 +147,7 @@ class AuthService(
             ?: throw NotFoundException("SESSION_NOT_FOUND", "Session not found")
         sessions.revoke(session.id, now)
         refreshTokens.revokeSession(session.id, now)
+        recordAudit("SESSION_REVOKED", userId, "AUTH_SESSION", session.id.toString())
     }
     fun revokeAllSessions(userId: UUID) {
         val now = Instant.now(clock)
@@ -153,6 +155,25 @@ class AuthService(
             sessions.revoke(it.id, now)
             refreshTokens.revokeSession(it.id, now)
         }
+        recordAudit("SESSIONS_REVOKED", userId, "ACCOUNT", userId.toString())
+    }
+    private fun refreshRejected(accountId: UUID?, sessionId: String?): Nothing {
+        recordAudit("AUTH_REFRESH_REJECTED", accountId, "AUTH_SESSION", sessionId, AuditOutcome.DENIED)
+        throw UnauthorizedException("AUTH_INVALID_REFRESH_TOKEN", "The refresh token is not valid")
+    }
+    private fun recordAudit(
+        action: String,
+        accountId: UUID?,
+        resourceType: String,
+        resourceId: String?,
+        outcome: AuditOutcome = AuditOutcome.SUCCESS,
+    ) {
+        audit.record(
+            SecurityAuditEvent(
+                accountId = accountId, actorId = accountId, action = action, resourceType = resourceType,
+                resourceId = resourceId, outcome = outcome, correlationId = MDC.get(CorrelationIdFilter.MDC_KEY),
+            ),
+        )
     }
 
     private fun issue(
