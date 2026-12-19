@@ -49,6 +49,7 @@ dependencies {
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.mockk)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
 
