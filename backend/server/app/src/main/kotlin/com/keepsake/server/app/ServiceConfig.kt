@@ -44,7 +44,10 @@ class ServiceConfig {
         AccountService(users, refreshTokens)
 
     @Bean
-    fun documentService(documents: DocumentRepository): DocumentService = DocumentService(documents)
+    fun documentService(
+        documents: DocumentRepository,
+        audit: com.keepsake.server.domain.security.AuditTrail,
+    ): DocumentService = DocumentService(documents, audit)
 
     @Bean
     fun accountDeletionService(

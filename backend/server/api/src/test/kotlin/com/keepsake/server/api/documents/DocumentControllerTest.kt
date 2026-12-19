@@ -97,7 +97,7 @@ class DocumentControllerTest {
 
     @Test
     fun anotherAccountsDocumentIsNotFound() {
-        every { documents.get(owner, id) } throws NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
+        every { documents.read(owner, id) } throws NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
         mvc.perform(get("/api/v1/documents/$id").principal(principal()))
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FOUND"))

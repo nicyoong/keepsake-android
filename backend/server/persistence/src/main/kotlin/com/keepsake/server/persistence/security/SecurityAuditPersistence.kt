@@ -6,6 +6,7 @@ import com.keepsake.server.domain.security.SecurityAuditEvent
 import com.keepsake.server.domain.security.SecurityAuditRepository
 import java.sql.Timestamp
 import java.util.UUID
+import org.slf4j.MDC
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Component
@@ -17,7 +18,7 @@ class JdbcSecurityAuditRepository(private val jdbc: JdbcTemplate) : SecurityAudi
         jdbc.update(
             "INSERT INTO security_audit_events (id, account_id, actor_id, action, resource_type, resource_id, outcome, correlation_id, occurred_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             event.id, event.accountId, event.actorId, event.action, event.resourceType, event.resourceId,
-            event.outcome.name, event.correlationId, Timestamp.from(event.occurredAt),
+            event.outcome.name, event.correlationId ?: MDC.get("correlationId"), Timestamp.from(event.occurredAt),
         )
     }
     override fun record(event: SecurityAuditEvent) = append(event)

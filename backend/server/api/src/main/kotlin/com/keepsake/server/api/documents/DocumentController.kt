@@ -43,7 +43,7 @@ class DocumentController(private val documents: DocumentService) {
 
     @GetMapping("/{id}")
     fun get(authentication: Authentication, @PathVariable id: UUID): DocumentResponse =
-        DocumentResponse.from(documents.get(authentication.userId(), id))
+        DocumentResponse.from(documents.read(authentication.userId(), id))
 
     @PatchMapping("/{id}")
     fun update(

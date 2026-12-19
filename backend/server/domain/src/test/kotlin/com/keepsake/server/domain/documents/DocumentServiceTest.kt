@@ -117,6 +117,20 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun readsAndDeletesAreAudited() {
+        val seen = mutableListOf<com.keepsake.server.domain.security.SecurityAuditEvent>()
+        val audit = object : com.keepsake.server.domain.security.AuditTrail {
+            override fun record(event: com.keepsake.server.domain.security.SecurityAuditEvent) { seen += event }
+        }
+        val service = DocumentService(FakeDocuments(), audit)
+        val created = service.create(owner, command(), now)
+        service.read(owner, created.id)
+        service.softDelete(owner, created.id, now)
+        assertEquals(listOf("DOCUMENT_ACCESSED", "DOCUMENT_DELETED"), seen.map { it.action })
+        assertEquals(created.id.toString(), seen.first().resourceId)
+    }
+
+    @Test
     fun blankTitleAndOverlongTagAreRejected() {
         val service = DocumentService(FakeDocuments())
         assertThrows(com.keepsake.server.common.BadRequestException::class.java) {

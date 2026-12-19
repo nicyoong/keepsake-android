@@ -2,6 +2,9 @@ package com.keepsake.server.domain.documents
 
 import com.keepsake.server.common.BadRequestException
 import com.keepsake.server.common.NotFoundException
+import com.keepsake.server.domain.security.AuditTrail
+import com.keepsake.server.domain.security.NoopAuditTrail
+import com.keepsake.server.domain.security.SecurityAuditEvent
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -32,7 +35,10 @@ data class UpdateDocumentCommand(
     val tags: List<String>?,
 )
 
-class DocumentService(private val documents: DocumentRepository) {
+class DocumentService(
+    private val documents: DocumentRepository,
+    private val audit: AuditTrail = NoopAuditTrail,
+) {
 
     fun create(ownerId: UUID, command: CreateDocumentCommand, now: Instant = Instant.now()): DocumentMetadata {
         val title = requireText(command.title, "title", 300)
@@ -71,6 +77,13 @@ class DocumentService(private val documents: DocumentRepository) {
         documents.findById(ownerId, id)
             ?: throw NotFoundException("DOCUMENT_NOT_FOUND", "Document not found")
 
+    /** Reads one document for a caller and records the access in the audit trail. */
+    fun read(ownerId: UUID, id: UUID): DocumentMetadata {
+        val document = get(ownerId, id)
+        record(ownerId, "DOCUMENT_ACCESSED", id)
+        return document
+    }
+
     fun list(ownerId: UUID, page: Int, size: Int): com.keepsake.server.common.PageResult<DocumentMetadata> {
         if (page < 0) throw BadRequestException("VALIDATION_FAILED", "Page must not be negative")
         if (size !in 1..100) throw BadRequestException("VALIDATION_FAILED", "Size must be between 1 and 100")
@@ -104,7 +117,13 @@ class DocumentService(private val documents: DocumentRepository) {
     /** Marks the row as deleted. A second delete keeps the original timestamp. */
     fun softDelete(ownerId: UUID, id: UUID, now: Instant = Instant.now()): Boolean {
         get(ownerId, id)
-        return documents.softDelete(ownerId, id, now)
+        val deleted = documents.softDelete(ownerId, id, now)
+        if (deleted) record(ownerId, "DOCUMENT_DELETED", id)
+        return deleted
+    }
+
+    private fun record(ownerId: UUID, action: String, id: UUID) {
+        audit.record(SecurityAuditEvent(accountId = ownerId, actorId = ownerId, action = action, resourceType = "DOCUMENT", resourceId = id.toString()))
     }
 
     private fun requireText(value: String, field: String, max: Int): String {
