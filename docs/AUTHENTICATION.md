@@ -1,0 +1,76 @@
+# Authentication
+
+Keepsake uses Spring Security with a stateless JWT access token and a rotating opaque
+refresh token. Both are bound to a server side auth session.
+
+## 1. Registration and login
+
+- `POST /api/v1/auth/register` creates an account and returns a token pair.
+- `POST /api/v1/auth/login` verifies the password and returns a token pair.
+- Passwords are hashed with Argon2id through the Spring Security encoder. Raw passwords
+  are never stored, logged or audited.
+- Login failures return the same generic error for an unknown email and a wrong password.
+  The error detail no longer includes exception text.
+- A failed login attempt is rate limited by an in-memory limiter and audited. The limiter
+  is per server process. A multi node deployment needs a shared store.
+- Login and registration accept optional `deviceId`, `deviceName` and `clientVersion`
+  fields. They are session context only and are never used as a credential.
+
+## 2. Access token
+
+- Signed with HMAC-SHA256 using `KEEPSAKE_JWT_SECRET`.
+- Claims: `sub` is the account id, `sid` is the auth session id, `aud` is the API audience,
+  `iss` is the token issuer, `iat` and `exp`.
+- Lifetime: 15 minutes by default (`KEEPSAKE_ACCESS_TOKEN_TTL`).
+- Spring Security validates the signature, issuer, audience and expiry on every request.
+- `SessionGuardFilter` checks every authenticated request against the database. It rejects
+  the token when the session is revoked or expired, or when the account is deactivated.
+- Logout revokes the session, so the still unexpired access token stops working at once.
+
+## 3. Refresh token lifecycle
+
+1. Login or registration creates an `auth_sessions` row and a refresh token row.
+2. The refresh token is 32 random bytes from a secure random source, sent to the client
+   once as a base64url string. Only its SHA-256 hash is stored.
+3. Refresh tokens have a 30 day lifetime (`KEEPSAKE_REFRESH_TOKEN_TTL`) and are rotated on
+   every refresh.
+4. Rotation uses one atomic conditional update. Only one concurrent refresh call succeeds.
+   The losing call is treated as reuse.
+5. Presenting a consumed, revoked or unknown refresh token revokes the whole session. All
+   refresh tokens and the access token of that session stop working.
+6. The client receives a new refresh token for the same session id.
+
+Refresh tokens are never written to logs. The token itself appears only in the request
+body and the response body.
+
+## 4. Sessions and devices
+
+- Each login creates a session with device id, device name, client version, creation time,
+  last activity time and expiry.
+- The session guard updates last activity at most once per configurable interval.
+- `GET /api/v1/auth/sessions` lists the caller's active sessions.
+- `DELETE /api/v1/auth/sessions/{id}` revokes one session of the caller.
+- `DELETE /api/v1/auth/sessions` revokes all sessions of the caller.
+- Session ownership is checked by account id. A foreign session id returns 404.
+- On Android the tokens are stored encrypted with an Android Keystore key.
+
+## 5. Logout
+
+`POST /api/v1/auth/logout` with the refresh token revokes its session. The Android app
+clears its local token store.
+
+## 6. Standards evaluation
+
+OAuth 2.0 and OpenID Connect are appropriate when Keepsake becomes an identity provider or
+when social and enterprise login is required. They are not implemented. The current
+system is a first party email and password API using Spring Security.
+
+## 7. Not implemented
+
+- Password reset and account recovery flows.
+- Email verification, multi factor authentication, passkeys and step up auth.
+- OIDC provider or external identity provider login.
+- JWT key id header and multiple signing keys.
+- Shared rate limit store across nodes.
+- Server side refresh token family beyond the session record.
+- An Android screen to view and revoke sessions.
