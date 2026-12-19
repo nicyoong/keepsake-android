@@ -1,5 +1,6 @@
 package com.keepsake.server.app
 
+import com.keepsake.server.domain.account.AccountExportService
 import com.keepsake.server.domain.account.AccountService
 import com.keepsake.server.domain.automation.AutomationRepository
 import com.keepsake.server.domain.automation.AutomationService
@@ -42,6 +43,16 @@ class ServiceConfig {
 
     @Bean
     fun documentService(documents: DocumentRepository): DocumentService = DocumentService(documents)
+
+    @Bean
+    fun accountExportService(
+        accounts: AccountService,
+        documents: DocumentService,
+        entities: EntityService,
+        events: EventService,
+        relationships: RelationshipService,
+        audit: com.keepsake.server.domain.security.AuditTrail,
+    ): AccountExportService = AccountExportService(accounts, documents, entities, events, relationships, audit)
 
     @Bean
     fun entityService(entities: EntityRepository): EntityService = EntityService(entities)
