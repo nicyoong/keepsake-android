@@ -24,7 +24,7 @@
 | Logout | `AUTH_LOGOUT` | SUCCESS |
 | Revoke one session | `SESSION_REVOKED` | SUCCESS |
 | Revoke all sessions | `SESSIONS_REVOKED` | SUCCESS |
-| Document read | `DOCUMENT_READ` (reported in audit tests) | SUCCESS |
+| Document read | `DOCUMENT_ACCESSED` | SUCCESS |
 | Document soft delete | `DOCUMENT_DELETED` | SUCCESS |
 | Data export | `DATA_EXPORTED` | SUCCESS |
 | Account deletion | `ACCOUNT_DELETED` | SUCCESS |
