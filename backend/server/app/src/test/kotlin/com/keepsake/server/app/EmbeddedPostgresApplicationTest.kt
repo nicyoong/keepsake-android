@@ -57,6 +57,9 @@ class EmbeddedPostgresApplicationTest {
     @Autowired
     lateinit var objectMapper: ObjectMapper
 
+    @Autowired
+    lateinit var sessions: com.keepsake.server.domain.account.AuthSessionRepository
+
     @AfterAll
     fun stop() {
         postgres.close()
@@ -91,6 +94,18 @@ class EmbeddedPostgresApplicationTest {
         val response = get("/api/v1/health")
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals("ok", json(response.body!!)["status"].asText())
+    }
+
+    @Test
+    fun authSessionsAreStoredAndRevokedOnlyForTheirAccount() {
+        val now = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val first = java.util.UUID.fromString(register("session-one@example.com")["user"]["id"].asText())
+        val second = java.util.UUID.fromString(register("session-two@example.com")["user"]["id"].asText())
+        val session = sessions.save(com.keepsake.server.domain.account.AuthSession(java.util.UUID.randomUUID(), first, "device-1", "Pixel", "1.0", now, now, now.plusSeconds(3600)))
+        sessions.touch(session.id, now.plusSeconds(10))
+        assertEquals(now.plusSeconds(10), sessions.findById(session.id)?.lastUsedAt)
+        sessions.revokeAllForUser(first, now.plusSeconds(20))
+        assertTrue(!sessions.findById(session.id)!!.isActive(now.plusSeconds(30)) && sessions.findAllByUserId(second).isEmpty())
     }
 
     @Test
