@@ -94,6 +94,17 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun responsesCarryTheSecurityHeaders() {
+        val response = get("/api/v1/health")
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("nosniff", response.headers.getFirst("X-Content-Type-Options"))
+        assertEquals("DENY", response.headers.getFirst("X-Frame-Options"))
+        assertEquals("no-referrer", response.headers.getFirst("Referrer-Policy"))
+        assertTrue(response.headers.getFirst("Content-Security-Policy")!!.contains("default-src 'none'"))
+        assertTrue(response.headers.getFirst("Permissions-Policy")!!.contains("camera=()"))
+    }
+
+    @Test
     fun openApiDocumentListsTheImplementedEndpoints() {
         val response = get("/v3/api-docs")
         assertEquals(HttpStatus.OK, response.statusCode)
