@@ -792,3 +792,56 @@ recorded in the sections above and in the feature guides under `docs/`.
   evidence and wait for approval; the assistant screen does not yet create them
   directly. Backend notification dispatch marks records dispatched without claiming
   delivery.
+
+## Security and privacy architecture (prompt 19)
+
+- Authentication: access tokens carry an audience and session id. A session guard checks
+  session and account state on every authenticated request. Refresh tokens rotate
+  atomically; reuse or an invalid token revokes the whole session.
+- Sessions: device context is stored at login. Users can list sessions, revoke one session
+  or revoke all sessions. Logout revokes the session.
+- Audit: `security_audit_events` is append only with a database trigger. Login, refresh,
+  reuse rejection, logout, session revocation, document read and delete, export and
+  account deletion are audited.
+- Storage: object encryption uses a versioned key ring with a primary key id and previous
+  keys configured from the environment. Unknown key ids fail closed.
+- Export and deletion: account metadata export and physical account deletion endpoints are
+  authenticated and audited. Deletion removes owned object files before database rows.
+- Android: tokens are encrypted with an Android Keystore AES-256-GCM key and stored in
+  private preferences. Backup and device transfer are disabled. The main window sets
+  FLAG_SECURE.
+- API hardening: security headers, request size limits, fixed error messages and the
+  audience check are in place.
+- Documentation: threat model, encryption, key management, authentication, authorization,
+  Android security, API security, privacy, retention, export and deletion, audit, AI
+  privacy, backup and recovery, incident response, dependency security and the security
+  engineering report are in `docs/` and `SECURITY_ENGINEERING_REPORT.md`.
+
+### Security decisions
+
+- Reuse the existing Spring Security JWT and Argon2id stack. No second auth system.
+- Store only refresh token hashes. Bind tokens to a database session.
+- Keep one global storage key ring. Per account keys and key derivation are not built.
+- Export metadata synchronously within a bound. Binaries and conversations are excluded.
+- Encrypt Android tokens with Keystore. Do not add a second token store library.
+
+### Security verification
+
+- Backend `./gradlew build` passed after the final code commit.
+- Android app debug build, app unit tests, core database tests and core network tests
+  passed on this host with the AAR metadata check exclusions described below.
+- `scripts/check_dependency_hygiene.sh` passed.
+- Android Keystore code was compiled and its wrappers unit tested, but not executed on a
+  device or emulator.
+
+### Security limitations
+
+- PostgreSQL row level security and a least privilege runtime database role are not
+  implemented.
+- Android Room data is not encrypted with a separate application key.
+- No malware scanner, parser sandbox or antivirus exists for uploaded documents.
+- No backup job or restore test exists. `docs/BACKUP_AND_RECOVERY.md` is a procedure only.
+- No CVE scanner, dependency lockfile, container scan or secret scanning service is wired.
+- No MFA, password reset, account recovery, OIDC provider or session management UI.
+- Audit coverage does not include every storage and key operation.
+- Rooted or compromised devices are not fully protected.
