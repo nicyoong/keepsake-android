@@ -143,6 +143,8 @@ keepsake:
   storage:
     root: ${KEEPSAKE_STORAGE_ROOT:/var/lib/keepsake/objects}
     encryption-key: ${KEEPSAKE_STORAGE_ENCRYPTION_KEY}
+    encryption-key-id: ${KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID:1}
+    previous-encryption-keys: ${KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS:}
     part-size: ${KEEPSAKE_STORAGE_PART_SIZE:5242880}
     max-file-size: ${KEEPSAKE_STORAGE_MAX_FILE_SIZE:209715200}
     max-quota-bytes: ${KEEPSAKE_STORAGE_MAX_QUOTA_BYTES:2147483648}

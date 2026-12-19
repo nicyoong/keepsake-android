@@ -49,7 +49,9 @@ class StorageConfig {
     @Bean
     fun storageEncryption(
         @Value("\${keepsake.storage.encryption-key}") key: String,
-    ): StorageEncryption = StorageEncryption(key)
+        @Value("\${keepsake.storage.encryption-key-id:1}") keyId: Int,
+        @Value("\${keepsake.storage.previous-encryption-keys:}") previous: String,
+    ): StorageEncryption = StorageKeyRing.parse(keyId, key, previous)
 
     @Bean
     fun storageProvider(
