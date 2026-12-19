@@ -76,7 +76,8 @@ The tests prove the boundary:
   attempts per minute by default. It returns 429 `RATE_LIMITED` with `Retry-After`.
 - The limiter state is in memory, so it is per node. A multi node deployment needs a
   shared store or an edge rate limiter.
-- Request bodies are bounded by the servlet defaults. DTO fields have explicit length
+- A size filter limits declared JSON and form bodies to the configured maximum and
+  returns 413. Upload routes keep their own part limits. DTO fields have explicit length
   limits.
 
 ## 6. Input and data safety
@@ -95,8 +96,10 @@ The tests prove the boundary:
 - Passwords, bearer tokens, refresh tokens and document content are never logged.
 - The request correlation id is safe to log and to return.
 - Secrets come from environment variables: `DATABASE_PASSWORD`,
-  `KEEPSAKE_JWT_SECRET`. The repository contains no real secret. The local profile
-  placeholder is a development value.
+  `KEEPSAKE_JWT_SECRET`, `KEEPSAKE_SYNC_CURSOR_SECRET`,
+  `KEEPSAKE_STORAGE_ENCRYPTION_KEY`, optional `KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID`
+  and `KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS`. The repository contains no real
+  secret. The local profile placeholder is a development value.
 - `.env` and log directories are ignored by Git.
 
 ## 8. Operational endpoints
@@ -114,8 +117,16 @@ The tests prove the boundary:
 2. One HMAC secret signs all access tokens. There is no key rotation or key id yet.
 3. Rate limiting is single node and in memory.
 4. There is no MFA, email verification, password reset or account recovery yet.
-5. A deactivated account keeps its rows. Physical deletion and export are later work.
-6. Refresh token reuse detection revokes only the replayed token, not the whole family.
+5. A deactivated account keeps its rows until account deletion. Account export and
+   physical deletion now exist and are audited.
+6. Refresh token reuse detection revokes the whole auth session.
+7. PostgreSQL row level security and a least privilege runtime database role are not
+   implemented.
+8. Android Room data is not encrypted with a separate database key.
+9. No malware scanner or parser sandbox exists for uploaded documents.
+10. Backup and restore are documented only. No restore test was executed.
+11. Dependency scanning and secret scanning are not enabled in CI.
+12. Security audit events do not cover every operation, such as storage downloads.
 
 ## 10. Synchronization boundaries
 
@@ -165,3 +176,28 @@ responsibilities. No physical device run was done for this milestone.
   Android. Notification bodies contain no document text.
 - Assistant suggestions are proposals only. A rule is created only after explicit user
   approval, and uncertain or unconfirmed facts require review.
+
+## Prompt 19 security architecture
+
+This section lists the controls added and the documents that describe them.
+
+- Access tokens carry an audience and a session id. A session guard checks the session
+  and account state on every authenticated request.
+- Refresh tokens rotate atomically. Reuse or an invalid refresh token revokes the whole
+  session. Sessions store device context and can be listed, revoked singly or revoked
+  all. See `docs/AUTHENTICATION.md`.
+- Security audit events are stored append only with a database trigger, correlation id
+  and outcome. See `docs/SECURITY_AUDIT.md`.
+- Storage encryption uses key ids and a key ring configured from the environment, so key
+  rotation keeps old objects readable. See `docs/ENCRYPTION_ARCHITECTURE.md` and
+  `docs/KEY_MANAGEMENT.md`.
+- Account metadata export and account deletion routes are authenticated and audited.
+  Deletion removes owned object files before database rows. See
+  `docs/DATA_EXPORT_AND_DELETION.md`.
+- Android token storage uses an Android Keystore AES-256-GCM key, app backup and device
+  transfer are disabled, and the main window uses FLAG_SECURE. See
+  `docs/ANDROID_SECURITY.md`.
+- Threat model, privacy, retention, AI privacy, API security and incident response are in
+  `docs/THREAT_MODEL.md`, `docs/DATA_PRIVACY.md`, `docs/DATA_RETENTION.md`,
+  `docs/AI_PRIVACY.md`, `docs/API_SECURITY.md`, `docs/INCIDENT_RESPONSE.md` and
+  `docs/BACKUP_AND_RECOVERY.md`.
