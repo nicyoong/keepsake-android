@@ -37,7 +37,7 @@ class JwtTokenIssuer(
             .claim("scope", "account")
             .apply { if (sessionId != null) claim("sid", sessionId.toString()) }
             .build()
-        val header = JwsHeader.with(MacAlgorithm.HS256).build()
+        val header = JwsHeader.with(MacAlgorithm.HS256).keyId(properties.jwtKeyId).build()
         val token = encoder.encode(JwtEncoderParameters.from(header, claims)).tokenValue
         return AccessToken(token, expiresAt)
     }

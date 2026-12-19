@@ -20,7 +20,7 @@ class JwtTokenIssuerTest {
 
     private val secret = "a-development-secret-that-is-at-least-32-bytes"
     private val key = SecretKeySpec(secret.toByteArray(), "HmacSHA256")
-    private val encoder = NimbusJwtEncoder(com.nimbusds.jose.jwk.source.ImmutableSecret(key))
+    private val encoder = SecurityConfig().jwtEncoder(SecurityProperties(jwtSecret = secret))
     private val decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build()
     private val now: Instant = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
@@ -45,6 +45,29 @@ class JwtTokenIssuerTest {
         assertEquals(now.plus(Duration.ofMinutes(15)), decoded.expiresAt)
         assertEquals("keepsake-server", decoded.getClaimAsString("iss"))
         assertEquals(listOf("keepsake-api"), decoded.audience)
+        assertEquals("1", decoded.headers["kid"])
+    }
+
+    @Test
+    fun aRotatedJwtKeyStillAcceptsTokensFromThePreviousKey() {
+        val oldToken = JwtTokenIssuer(encoder, SecurityProperties(jwtSecret = secret, jwtKeyId = "1"), clock).issue(user, now)
+        val newSecret = "a-new-development-secret-that-is-at-least-32-bytes"
+        val rotated = SecurityProperties(jwtSecret = newSecret, jwtKeyId = "2", previousJwtSecrets = "1:$secret")
+        assertEquals(user.id.toString(), SecurityConfig().jwtDecoder(rotated).decode(oldToken.value).subject)
+        val withoutPrevious = SecurityProperties(jwtSecret = newSecret, jwtKeyId = "2")
+        assertThrows(org.springframework.security.oauth2.jwt.JwtException::class.java) {
+            SecurityConfig().jwtDecoder(withoutPrevious).decode(oldToken.value)
+        }
+    }
+
+    @Test
+    fun malformedPreviousJwtSecretsAreRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            SecurityProperties(jwtSecret = secret, previousJwtSecrets = "bad").jwtKeys()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            SecurityProperties(jwtSecret = secret, previousJwtSecrets = "1:$secret").jwtKeys()
+        }
     }
 
     @Test

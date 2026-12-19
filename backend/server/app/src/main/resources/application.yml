@@ -133,6 +133,8 @@ springdoc:
 keepsake:
   security:
     jwt-secret: ${KEEPSAKE_JWT_SECRET}
+    jwt-key-id: ${KEEPSAKE_JWT_KEY_ID:1}
+    previous-jwt-secrets: ${KEEPSAKE_JWT_PREVIOUS_SECRETS:}
     issuer: keepsake-server
   sync:
     cursor-secret: ${KEEPSAKE_SYNC_CURSOR_SECRET}

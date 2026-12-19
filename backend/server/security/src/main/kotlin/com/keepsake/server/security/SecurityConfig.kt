@@ -1,6 +1,8 @@
 package com.keepsake.server.security
 
-import com.nimbusds.jose.jwk.source.ImmutableSecret
+import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jose.jwk.OctetSequenceKey
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet
 import com.keepsake.server.domain.account.AuthSessionRepository
 import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.UserRepository
@@ -53,15 +55,17 @@ class SecurityConfig {
 
     @Bean
     fun jwtEncoder(properties: SecurityProperties): JwtEncoder {
-        properties.requireValidSecret()
-        val secret = secretKey(properties)
-        return NimbusJwtEncoder(ImmutableSecret(secret))
+        val (keyId, secret) = properties.jwtKeys().first()
+        val jwk = OctetSequenceKey.Builder(secretKey(secret)).keyID(keyId).build()
+        return NimbusJwtEncoder(ImmutableJWKSet(JWKSet(jwk)))
     }
 
     @Bean
-    fun jwtDecoder(properties: SecurityProperties): JwtDecoder {
-        properties.requireValidSecret()
-        val decoder = NimbusJwtDecoder.withSecretKey(secretKey(properties))
+    fun jwtDecoder(properties: SecurityProperties): JwtDecoder =
+        RotatingJwtDecoder(properties.jwtKeys().map { (_, secret) -> decoderFor(secret, properties) })
+
+    private fun decoderFor(secret: String, properties: SecurityProperties): JwtDecoder {
+        val decoder = NimbusJwtDecoder.withSecretKey(secretKey(secret))
             .macAlgorithm(MacAlgorithm.HS256)
             .build()
         val audienceValidator = OAuth2TokenValidator<Jwt> { jwt ->
@@ -178,8 +182,8 @@ class SecurityConfig {
         return http.build()
     }
 
-    private fun secretKey(properties: SecurityProperties): SecretKey =
-        SecretKeySpec(properties.jwtSecret.toByteArray(), "HmacSHA256")
+    private fun secretKey(secret: String): SecretKey =
+        SecretKeySpec(secret.toByteArray(), "HmacSHA256")
 
     private fun corsConfigurationSource(properties: SecurityProperties): CorsConfigurationSource {
         val config = CorsConfiguration()

@@ -22,7 +22,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 class SecuritySupportTest {
     private val secret = "0123456789abcdef0123456789abcdef"
     private val key = SecretKeySpec(secret.toByteArray(), "HmacSHA256")
-    private val encoder = NimbusJwtEncoder(com.nimbusds.jose.jwk.source.ImmutableSecret(key))
+    private val encoder = SecurityConfig().jwtEncoder(SecurityProperties(jwtSecret = secret))
     private val decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build()
     private val now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
