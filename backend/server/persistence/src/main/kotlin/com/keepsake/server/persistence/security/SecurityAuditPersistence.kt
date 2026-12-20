@@ -5,6 +5,7 @@ import com.keepsake.server.domain.security.AuditTrail
 import com.keepsake.server.domain.security.SecurityAuditEvent
 import com.keepsake.server.domain.security.SecurityAuditRepository
 import java.sql.Timestamp
+import java.time.Instant
 import java.util.UUID
 import org.slf4j.MDC
 import org.springframework.jdbc.core.JdbcTemplate
@@ -24,6 +25,8 @@ class JdbcSecurityAuditRepository(private val jdbc: JdbcTemplate) : SecurityAudi
     override fun record(event: SecurityAuditEvent) = append(event)
     override fun findByAccount(accountId: UUID, limit: Int): List<SecurityAuditEvent> =
         jdbc.query("SELECT * FROM security_audit_events WHERE account_id = ? ORDER BY occurred_at DESC, id LIMIT ?", mapper, accountId, limit)
+    fun purgeBefore(cutoff: Instant): Long =
+        jdbc.queryForObject("SELECT purge_security_audit_events(?)", Long::class.java, Timestamp.from(cutoff)) ?: 0L
     private companion object {
         val mapper = RowMapper<SecurityAuditEvent> { rs, _ ->
             SecurityAuditEvent(

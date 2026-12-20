@@ -72,6 +72,9 @@ class EmbeddedPostgresApplicationTest {
     @Autowired
     lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
 
+    @Autowired
+    lateinit var auditRetention: AuditRetentionJob
+
     @AfterAll
     fun stop() {
         postgres.close()
@@ -140,6 +143,28 @@ class EmbeddedPostgresApplicationTest {
         }
         org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataAccessException::class.java) {
             jdbc.update("DELETE FROM security_audit_events WHERE id = ?", event.id)
+        }
+    }
+
+    @Test
+    fun auditRetentionPurgesOnlyExpiredRows() {
+        val account = java.util.UUID.randomUUID()
+        val old = com.keepsake.server.domain.security.SecurityAuditEvent(
+            accountId = account, action = "OLD_EVENT", resourceType = "TEST",
+            occurredAt = java.time.Instant.now().minus(java.time.Duration.ofDays(400)),
+        )
+        val fresh = com.keepsake.server.domain.security.SecurityAuditEvent(accountId = account, action = "FRESH_EVENT", resourceType = "TEST")
+        audit.append(old)
+        audit.append(fresh)
+        auditRetention.purgeExpired()
+        val left = audit.findByAccount(account).map { it.action }
+        assertTrue("OLD_EVENT" !in left && "FRESH_EVENT" in left)
+        audit.append(old)
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataAccessException::class.java) {
+            jdbc.update("DELETE FROM security_audit_events WHERE id = ?", old.id)
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataAccessException::class.java) {
+            jdbc.queryForObject("SELECT purge_security_audit_events(now())", Long::class.java)
         }
     }
 
