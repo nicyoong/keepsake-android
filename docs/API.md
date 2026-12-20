@@ -12,7 +12,7 @@ records. The Android app does not need this API for local features.
 - Dates: ISO 8601. `eventDate` is `YYYY-MM-DD`. Instants are RFC 3339 UTC, for example
   `2026-01-01T10:00:00Z`.
 - Authentication: `Authorization: Bearer <access token>` on every route except the
-  health, register, login, refresh and logout routes.
+  health, register, login, refresh, logout and password reset routes.
 - Pagination: `?page=0&size=20`. `page` starts at 0; `size` is 1 to 100. The response is
   `{items, page, size, total, hasNext}`.
 - Every response carries `X-Request-Id`. A supplied value is kept when it is 1 to 64
@@ -45,6 +45,7 @@ text and stack traces are never returned. Stable codes include:
 | `UNAUTHORIZED` | 401 |
 | `AUTH_INVALID_CREDENTIALS` | 401 |
 | `AUTH_INVALID_REFRESH_TOKEN` | 401 |
+| `AUTH_INVALID_RESET_TOKEN` | 400 |
 | `FORBIDDEN` | 403 |
 | `RELATIONSHIP_ENDPOINT_NOT_OWNED` | 403 |
 | `DOCUMENT_NOT_FOUND`, `ENTITY_NOT_FOUND`, `EVENT_NOT_FOUND`, `RELATIONSHIP_NOT_FOUND` | 404 |
@@ -64,6 +65,8 @@ text and stack traces are never returned. Stable codes include:
 | POST | `/auth/login` | no | 200 | exchange credentials for a token pair |
 | POST | `/auth/refresh` | no | 200 | rotate the refresh token and return a new pair |
 | POST | `/auth/logout` | no | 204 | revoke one refresh token |
+| POST | `/auth/password-reset/request` | no | 202 | request a password reset message |
+| POST | `/auth/password-reset/confirm` | no | 204 | set a new password with a reset token |
 | GET | `/account` | yes | 200 | read the signed in account |
 | PATCH | `/account` | yes | 200 | change the display name |
 | POST | `/account/deactivate` | yes | 200 | deactivate the account and revoke its sessions |

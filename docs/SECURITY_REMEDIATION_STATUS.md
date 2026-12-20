@@ -20,6 +20,8 @@ This file records the follow-up fixes after the prompt 19 security work.
   account API quota returns 429 when exceeded.
 - Secret scanner script scans tracked files and runs in the security workflow.
 - Systemd backup service and daily timer config exist with config checks.
+- Password reset issues one time hashed tokens, revokes all sessions and is audited.
+  Only a local outbox notifier exists; real email delivery is not implemented.
 
 ## Tests run
 
@@ -32,7 +34,7 @@ This file records the follow-up fixes after the prompt 19 security work.
 - No PostgreSQL row level security or least privilege runtime database role.
 - No application level encryption for metadata or audit rows.
 - No per account keys, per document keys, end to end encryption or key recovery.
-- No MFA, email verification, password reset, account recovery or OIDC.
+- No real email delivery, MFA, email verification, account recovery or OIDC.
 - No encrypted Room database, remote wipe, biometric lock or session management screen.
 - No physical device test and no rooted device protection.
 - No installed or live scheduled backup job and no live point in time recovery run.

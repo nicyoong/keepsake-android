@@ -23,6 +23,8 @@
 | Token refresh | `AUTH_REFRESHED` | SUCCESS |
 | Refresh token reuse or invalid token | `AUTH_REFRESH_REJECTED` | DENIED |
 | Logout | `AUTH_LOGOUT` | SUCCESS |
+| Password reset request | `AUTH_PASSWORD_RESET_REQUESTED` | SUCCESS |
+| Password reset | `AUTH_PASSWORD_RESET` | SUCCESS |
 | Revoke one session | `SESSION_REVOKED` | SUCCESS |
 | Revoke all sessions | `SESSIONS_REVOKED` | SUCCESS |
 | Session list | `SESSIONS_LISTED` | SUCCESS |

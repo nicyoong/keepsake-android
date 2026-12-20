@@ -51,6 +51,7 @@ The local profile expects `localhost:5432/keepsake` with user and password
 | `KEEPSAKE_AUTH_ATTEMPTS_PER_MINUTE` | login and registration rate limit per client |
 | `KEEPSAKE_API_REQUESTS_PER_MINUTE` | API request quota per account, default `300` |
 | `KEEPSAKE_SCANNER_HOST`, `KEEPSAKE_SCANNER_PORT` | ClamAV scanner address, required in production |
+| `KEEPSAKE_PASSWORD_RESET_OUTBOX` | local directory for reset messages; production must use a real mail adapter |
 
 Never commit a real secret. The local profile default is a development placeholder.
 

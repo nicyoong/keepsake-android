@@ -100,9 +100,9 @@ The tests prove the boundary:
   `KEEPSAKE_JWT_SECRET`, `KEEPSAKE_JWT_KEY_ID`, `KEEPSAKE_JWT_PREVIOUS_SECRETS`,
   `KEEPSAKE_SYNC_CURSOR_SECRET`, `KEEPSAKE_SYNC_CURSOR_KEY_ID`,
   `KEEPSAKE_SYNC_PREVIOUS_CURSOR_SECRETS`, `KEEPSAKE_STORAGE_ENCRYPTION_KEY`,
-  `KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID`, `KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS`
-  and `KEEPSAKE_SCANNER_HOST`. The repository contains no real secret. The local
-  profile placeholder is a development value.
+  `KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID`, `KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS`,
+  `KEEPSAKE_SCANNER_HOST` and `KEEPSAKE_PASSWORD_RESET_OUTBOX`. The repository contains
+  no real secret. The local profile placeholder is a development value.
 - `.env` and log directories are ignored by Git.
 
 ## 8. Operational endpoints
@@ -121,7 +121,8 @@ The tests prove the boundary:
 2. Access tokens use one active signing key. Key ids and a previous key list support
    rotation, but no third party verifies the HMAC tokens.
 3. Rate limits and API quotas use shared PostgreSQL counters. They are not edge limits.
-4. There is no MFA, email verification, password reset or account recovery yet.
+4. Password reset uses a local outbox notifier only. There is no real email delivery,
+   MFA, email verification or account recovery yet.
 5. A deactivated account keeps its rows until account deletion. Account export and
    physical deletion now exist and are audited.
 6. Refresh token reuse detection revokes the whole auth session.

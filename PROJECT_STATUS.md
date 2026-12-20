@@ -855,7 +855,8 @@ recorded in the sections above and in the feature guides under `docs/`.
   restore was run.
 - Secret scanning runs as a repository script and CI step. No CVE scanner, dependency
   lockfile or container scan exists.
-- No MFA, password reset, account recovery, OIDC provider or session management UI.
+- Password reset exists with a local outbox notifier. No real email delivery, MFA,
+  account recovery, OIDC provider or Android session management UI exists.
 - Audit covers uploads, downloads, session listing and self service export. Key rotation
   and some security setting changes are not audited.
 - Rooted or compromised devices are not fully protected.

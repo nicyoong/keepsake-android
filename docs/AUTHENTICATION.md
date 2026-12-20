@@ -63,16 +63,31 @@ body and the response body.
 `POST /api/v1/auth/logout` with the refresh token revokes its session. The Android app
 clears its local token store.
 
-## 6. Standards evaluation
+## 6. Password reset
+
+- `POST /api/v1/auth/password-reset/request` accepts an email and always returns 202 for
+  a valid address. A known active account gets a random 32 byte token with a 30 minute
+  life. Only its SHA-256 hash is stored in `password_reset_tokens`.
+- `POST /api/v1/auth/password-reset/confirm` consumes the token once, checks the password
+  policy, stores the new hash, revokes every session and refresh token of the account
+  and audits `AUTH_PASSWORD_RESET`.
+- The repository contains only a local outbox notifier. It writes the message to the
+  directory in `KEEPSAKE_PASSWORD_RESET_OUTBOX` for local development and tests. A real
+  email delivery adapter is not implemented. Production fails startup when the outbox
+  path is empty and must not treat the outbox as an email service.
+- Unknown and inactive emails produce no token, no message and no error. Reset requests
+  and confirmations use the shared auth rate limiter.
+
+## 7. Standards evaluation
 
 OAuth 2.0 and OpenID Connect are appropriate when Keepsake becomes an identity provider or
 when social and enterprise login is required. They are not implemented. The current
 system is a first party email and password API using Spring Security.
 
-## 7. Not implemented
+## 8. Not implemented
 
-- Password reset and account recovery flows.
-- Email verification, multi factor authentication, passkeys and step up auth.
+- Real email delivery, email verification, account recovery and MFA flows.
+- Passkeys and step up auth.
 - OIDC provider or external identity provider login.
 - Server side refresh token family beyond the session record.
 - An Android screen to view and revoke sessions.

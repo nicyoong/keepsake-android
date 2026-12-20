@@ -5,7 +5,8 @@ This document describes the hardening of the Spring Boot HTTP API.
 ## 1. Authentication and sessions
 
 - All routes require a valid JWT access token except:
-  - `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`.
+  - `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout` and
+    `/password-reset/request` and `/password-reset/confirm`.
   - `GET /api/v1/health`, `/actuator/health`, `/actuator/info`.
 - OpenAPI and Swagger UI routes also require a valid access token. The production
   profile disables both routes.
