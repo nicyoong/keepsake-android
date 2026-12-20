@@ -5,7 +5,9 @@
 - `scripts/check_dependency_hygiene.sh` fails on snapshot versions, dynamic version
   ranges, plain HTTP Maven repositories and obvious committed secret patterns in tracked
   source and configuration files. It runs without network access.
-- `.github/workflows/security.yml` runs that script, the full backend build and tests,
+- `scripts/check_secrets.sh` scans tracked files for common key formats. A test script
+  checks positive and negative cases with temporary Git repositories.
+- `.github/workflows/security.yml` runs both scripts, the full backend build and tests,
   and the Android debug build and unit tests. The workflow file has not been executed on
   a CI runner in this milestone.
 - Dependencies use explicit versions in `android/gradle/libs.versions.toml` and
@@ -18,11 +20,12 @@
 - No dependency lockfile or Gradle dependency verification metadata is committed.
 - No container image scan runs. The backend image is built from a Dockerfile in
   `infrastructure` for local use.
-- No dedicated secret scanning service or pre commit hook is configured.
+- No hosted secret scanning service or pre commit hook is configured. The secret scan
+  runs as a repository script and as a workflow step.
 
 These are known gaps. A production release process must add at least one vulnerability
-scanner for Gradle and the container image, enable dependency locking or verification,
-and run secret scanning on every pull request.
+scanner for Gradle and the container image and enable dependency locking or
+verification. The workflow that runs the secret scan was not run on a runner here.
 
 ## 3. Review of dependencies and components
 

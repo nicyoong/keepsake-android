@@ -54,13 +54,16 @@ Android share intents and the system file picker.
 
 - Credential theft: login rate limiting, Argon2id, short access tokens bound to a session,
   session guard filter, hashed single use rotating refresh tokens, session revocation.
-  Open risk: one JWT HMAC secret with no key id or rotation, and a per node rate limiter.
+  Access tokens carry a key id and support rotation with previous keys. Rate limit
+  counters are shared in PostgreSQL and each account has an API quota. Open risk: the
+  HMAC tokens have no third party verification.
 - Cross account access: every repository and service uses the token subject as owner id.
   Foreign resources return 404. Sync cursors and idempotency keys are account scoped.
   Open risk: PostgreSQL row level security is not implemented.
 - Malicious documents: size, part count, MIME, file signature, part checksum and final
-  SHA-256 checks. The server never parses uploaded binaries.
-  Open risk: no malware scanner and no parser sandbox.
+  SHA-256 checks. Uploaded documents pass a ClamAV INSTREAM scan before publishing and
+  infected or unscannable files are deleted. The server never parses uploaded binaries.
+  Open risk: no parser sandbox and the scanner is a single configured service.
 - Prompt injection: retrieved text is marked untrusted and separated from instructions.
   The assistant has no tools, no SQL and no write action. Citations are validated.
   Open risk: prompt injection cannot be fully prevented with text rules.
@@ -70,7 +73,9 @@ Android share intents and the system file picker.
   encryption is not implemented.
 - Infrastructure and insiders: production secrets come from the environment, storage parts
   carry a key id and random nonce, old keys stay in the ring for rotation.
-  Open risks: broad database user privileges and no backup automation. A synthetic restore integration test exists, but no deployment restore was run.
+  Open risks: broad database user privileges, no installed backup timer and no live
+  restore run. Backup scripts, checksums, retention and timer config exist and were
+  checked by script tests.
 
 ## 6. Security assumptions
 
@@ -87,10 +92,10 @@ Android share intents and the system file picker.
 | Refresh token replay | Medium | High | Rotation, atomic consume, session revoke |
 | Stolen unexpired access token | Low | High | Short life, session guard, logout revoke |
 | Cross account id manipulation | Medium | High | Owner scoped queries, 404, tests |
-| Malware in uploaded document | Medium | High | Signature and checksum only, no scanner |
+| Malware in uploaded document | Medium | High | Signature, checksum and ClamAV scan before publish |
 | Prompt injection in document text | Medium | Medium | Untrusted blocks, typed output, citations |
 | Rooted device reads local data | Medium | High | Keystore, FLAG_SECURE, no hard guarantee |
-| Server or key compromise | Low | Critical | Key ring, rotation, no end to end encryption |
+| Server or key compromise | Low | Critical | Storage key ring rotation, no end to end encryption |
 | Database credential leak | Low | Critical | Least privilege role not yet implemented |
-| Unpatched dependency | Medium | High | Policy, no automated scanner enabled |
-| Backup loss or corruption | Medium | High | Documented procedure, not yet exercised |
+| Unpatched dependency | Medium | High | Hygiene script and secret scan, no CVE scanner yet |
+| Backup loss or corruption | Medium | High | Backup and restore scripts tested locally, no live run |

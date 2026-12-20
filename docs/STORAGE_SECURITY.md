@@ -24,8 +24,8 @@ a production configuration.
 `StorageEncryption` uses AES-256-GCM from the JDK provider. Cryptography is not written by
 hand.
 
-- One configured 256 bit key, supplied as base64 through
-  `keepsake.storage.encryption-key`.
+- A 256 bit key ring with key ids. New parts use the primary key id and old keys stay
+  available for decryption during rotation.
 - A random 96 bit nonce for every part. The nonce is written in the part header, so it is
   never reused with the same key.
 - A 128 bit authentication tag.
@@ -44,8 +44,10 @@ full disk encryption for its local copies.
 - The key is external configuration, never a source constant in production.
 - The local and test profiles have a development key. The production profile requires
   `KEEPSAKE_STORAGE_ENCRYPTION_KEY`.
-- There is one key and no key id, rotation or re-wrap. Rotating it requires a controlled
-  re-encryption job, which is not implemented.
+- New parts use `KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID`. Old keys listed in
+  `KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS` stay readable during rotation.
+- There is no automatic re-encryption job. Old keys must stay in the ring until objects
+  are re-encrypted by a separate process that is not implemented.
 - No key material is written to a database row, a log line or an API response.
 - A lost key makes existing objects unreadable. This is stated, not recovered by a
   fallback.
@@ -74,15 +76,16 @@ full disk encryption for its local copies.
 ## 7. Quotas and abuse
 
 Account storage is capped by `storage_quota` and a pessimistic reservation. This limits
-disk use. It does not limit request rate. The existing authentication rate limiter is the
-only rate limiter in the backend, so upload and download endpoints do not have their own
-rate limit yet.
+disk use. Each account also has an API request quota of 300 requests per minute by
+default. That quota covers all API routes, including upload and download routes. There
+is no separate upload or download transfer rate limit.
 
 ## 8. Threats not covered
 
 - A compromised server can read every stored document.
-- No malware scan, PDF parser sandbox or content execution exists. The server never opens
-  a document with a parser during this milestone.
-- No antivirus, DLP, legal hold or per document access policy exists.
+- Uploads pass a ClamAV INSTREAM scan before publish. Production requires scanner config
+  and fails closed when the scan cannot complete. There is no PDF parser sandbox or
+  content execution.
+- No DLP, legal hold or per document access policy exists.
 - No signed URL provider exists, because only the streaming provider is implemented.
 - A stolen access token can read the account documents for the token lifetime.

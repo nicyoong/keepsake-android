@@ -55,8 +55,17 @@ These are targets, not measured properties of this repository:
 
 ## 5. Actual status in this milestone
 
-- No automated backup job, snapshot script, checksum manifest or retention cleanup is
-  implemented in this repository.
+- `scripts/backup.sh` dumps PostgreSQL, archives the object root, writes a SHA-256
+  manifest and prunes copies beyond the retention count. `scripts/backup.sh` tests cover
+  checksums, manifest output and retention.
+- `scripts/restore.sh` verifies checksums, restores PostgreSQL and unpacks objects into
+  an empty root. Its test covers a bad checksum and a non-empty storage guard.
+- `deploy/keepsake-backup.service` and `deploy/keepsake-backup.timer` define a daily
+  systemd job. `scripts/test_deploy_config.sh` checks these files by text only. The
+  timer is not installed or run here.
+- `deploy/postgresql.conf` contains WAL archiving and point in time recovery settings.
+  `scripts/test_deploy_config.sh` checks them by text only. No live WAL archive or
+  point in time recovery run was done.
 - `BackupRestoreIntegrationTest` runs a real backup and restore with embedded PostgreSQL
   14.15 and matching `pg_dump` and `pg_restore` 14.15 client tools. It dumps the database,
   copies the object storage files and key ring, restores them into a new embedded
@@ -72,8 +81,8 @@ These are targets, not measured properties of this repository:
 
 ## 6. Recovery limits
 
-- Point in time recovery depends on PostgreSQL write ahead log archiving, which is not
-  configured here.
+- Point in time recovery depends on PostgreSQL write ahead log archiving. A sample
+  config exists in `deploy/postgresql.conf`, but no live archive was tested here.
 - A restore brings back accounts, documents and audit rows as they existed at backup time.
   Data deleted after the backup can reappear.
 - If a storage key is lost, affected objects stay unreadable. There is no key recovery
