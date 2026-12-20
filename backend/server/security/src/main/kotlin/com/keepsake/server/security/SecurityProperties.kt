@@ -20,6 +20,7 @@ data class SecurityProperties(
     val maxAuthAttemptsPerMinute: Int = 10,
     val maxApiRequestsPerMinute: Int = 300,
     val maxJsonRequestBytes: Long = 1048576,
+    val passwordResetOutbox: String = "",
 ) {
     fun requireValidSecret() {
         require(jwtSecret.toByteArray().size >= 32) {

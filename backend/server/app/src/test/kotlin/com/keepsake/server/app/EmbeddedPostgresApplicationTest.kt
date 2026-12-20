@@ -37,6 +37,8 @@ class EmbeddedPostgresApplicationTest {
         private val postgres: EmbeddedPostgres = EmbeddedPostgres.builder().start()
         private val storageRoot: java.nio.file.Path =
             java.nio.file.Files.createTempDirectory("keepsake-storage-test")
+        private val mailRoot: java.nio.file.Path =
+            java.nio.file.Files.createTempDirectory("keepsake-mail-test")
 
         @JvmStatic
         @DynamicPropertySource
@@ -46,6 +48,7 @@ class EmbeddedPostgresApplicationTest {
             registry.add("spring.datasource.password") { "postgres" }
             registry.add("spring.datasource.driver-class-name") { "org.postgresql.Driver" }
             registry.add("keepsake.storage.root") { storageRoot.toString() }
+            registry.add("keepsake.security.password-reset-outbox") { mailRoot.toString() }
             registry.add("keepsake.storage.part-size") { "8" }
             registry.add("keepsake.security.max-auth-attempts-per-minute") { "1000" }
         }
@@ -68,6 +71,9 @@ class EmbeddedPostgresApplicationTest {
 
     @Autowired
     lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
+
+    @Autowired
+    lateinit var passwordResets: com.keepsake.server.security.PasswordResetService
 
     @AfterAll
     fun stop() {
@@ -259,6 +265,23 @@ class EmbeddedPostgresApplicationTest {
         val other = json(get("/api/v1/account/audit", second["accessToken"].asText()).body!!)
         assertTrue(other["events"].none { it["accountId"].asText() == userId.toString() })
         assertTrue(audit.findByAccount(userId).any { it.action == "AUDIT_EXPORTED" })
+    }
+
+    @Test
+    fun passwordResetChangesThePasswordAndRevokesTheOldSession() {
+        val account = register("reset-user@example.com")
+        val oldToken = account["accessToken"].asText()
+        passwordResets.request("reset-user@example.com")
+        val message = java.nio.file.Files.list(mailRoot).use { paths -> java.nio.file.Files.readString(paths.findFirst().orElseThrow()) }
+        val resetToken = message.lines().first { it.startsWith("token=") }.removePrefix("token=")
+        passwordResets.reset(resetToken, "new password 123")
+        assertEquals(HttpStatus.UNAUTHORIZED, get("/api/v1/account", oldToken).statusCode)
+        val old = post("/api/v1/auth/login", """{"email":"reset-user@example.com","password":"correct horse 42"}""")
+        assertEquals(HttpStatus.UNAUTHORIZED, old.statusCode)
+        val fresh = post("/api/v1/auth/login", """{"email":"reset-user@example.com","password":"new password 123"}""")
+        assertEquals(HttpStatus.OK, fresh.statusCode)
+        val reused = post("/api/v1/auth/login", """{"email":"reset-user@example.com","password":"new password 123"}""")
+        assertEquals(HttpStatus.OK, reused.statusCode)
     }
 
     @Test

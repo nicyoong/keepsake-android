@@ -54,6 +54,7 @@ spring:
 keepsake:
   security:
     jwt-secret: ${KEEPSAKE_JWT_SECRET:local-development-secret-change-me-1234567890}
+    password-reset-outbox: ${KEEPSAKE_PASSWORD_RESET_OUTBOX:${java.io.tmpdir}/keepsake-mail-outbox}
     issuer: keepsake-server
   sync:
     cursor-secret: ${KEEPSAKE_SYNC_CURSOR_SECRET:local-sync-cursor-secret-change-me}
@@ -90,6 +91,7 @@ spring:
 keepsake:
   security:
     jwt-secret: ${KEEPSAKE_JWT_SECRET:test-secret-that-is-long-enough-for-hs256}
+    password-reset-outbox: ${KEEPSAKE_PASSWORD_RESET_OUTBOX:${java.io.tmpdir}/keepsake-mail-outbox}
     issuer: keepsake-server
   sync:
     cursor-secret: ${KEEPSAKE_SYNC_CURSOR_SECRET:test-sync-cursor-secret}
@@ -135,6 +137,7 @@ springdoc:
 keepsake:
   security:
     jwt-secret: ${KEEPSAKE_JWT_SECRET}
+    password-reset-outbox: ${KEEPSAKE_PASSWORD_RESET_OUTBOX:}
     jwt-key-id: ${KEEPSAKE_JWT_KEY_ID:1}
     previous-jwt-secrets: ${KEEPSAKE_JWT_PREVIOUS_SECRETS:}
     issuer: keepsake-server

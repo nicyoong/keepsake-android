@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jose.jwk.OctetSequenceKey
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet
 import com.keepsake.server.domain.account.AuthSessionRepository
+import com.keepsake.server.domain.account.PasswordResetTokenRepository
 import com.keepsake.server.domain.account.RefreshTokenRepository
 import com.keepsake.server.domain.account.UserRepository
 import com.keepsake.server.domain.security.AuditTrail
@@ -101,6 +102,22 @@ class SecurityConfig {
         clock: Clock,
         audit: AuditTrail,
     ): AuthService = AuthService(users, refreshTokens, sessions, passwordEncoder, tokenIssuer, properties, clock, audit)
+
+    @Bean
+    fun passwordResetNotifier(properties: SecurityProperties): PasswordResetNotifier =
+        OutboxPasswordResetNotifier(java.nio.file.Path.of(properties.passwordResetOutbox))
+
+    @Bean
+    fun passwordResetService(
+        users: UserRepository,
+        tokens: PasswordResetTokenRepository,
+        sessions: AuthSessionRepository,
+        refreshTokens: RefreshTokenRepository,
+        passwordEncoder: PasswordEncoder,
+        clock: Clock,
+        notifier: PasswordResetNotifier,
+        audit: AuditTrail,
+    ): PasswordResetService = PasswordResetService(users, tokens, sessions, refreshTokens, passwordEncoder, clock, notifier, audit)
 
     @Bean
     fun authRateLimiter(properties: SecurityProperties, jdbc: JdbcTemplate, clock: Clock): RateLimiter =
