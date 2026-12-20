@@ -8,8 +8,9 @@
   timestamp.
 - A PostgreSQL trigger raises an error on every UPDATE and DELETE. Audit rows are append
   only through the application database role.
-- The repository exposes only append and query operations for owned or operator reads.
-  There is no public API to list or edit audit events.
+- The repository exposes only append and query operations for owned reads.
+  `GET /api/v1/account/audit` exports the caller's events with `Cache-Control: no-store`.
+  There is no API to edit audit events.
 - Table indexes support account and time queries.
 
 ## 2. Recorded events
@@ -24,9 +25,15 @@
 | Logout | `AUTH_LOGOUT` | SUCCESS |
 | Revoke one session | `SESSION_REVOKED` | SUCCESS |
 | Revoke all sessions | `SESSIONS_REVOKED` | SUCCESS |
+| Session list | `SESSIONS_LISTED` | SUCCESS |
 | Document read | `DOCUMENT_ACCESSED` | SUCCESS |
 | Document soft delete | `DOCUMENT_DELETED` | SUCCESS |
+| Upload start | `UPLOAD_STARTED` | SUCCESS |
+| Upload complete | `UPLOAD_COMPLETED` | SUCCESS |
+| Download creation | `DOWNLOAD_CREATED` | SUCCESS |
+| Document download | `DOCUMENT_DOWNLOADED` | SUCCESS |
 | Data export | `DATA_EXPORTED` | SUCCESS |
+| Audit export | `AUDIT_EXPORTED` | SUCCESS |
 | Account deletion | `ACCOUNT_DELETED` | SUCCESS |
 
 - Failed authentication records the supplied account reference when it is known and
@@ -57,9 +64,9 @@ document text and no full request bodies.
 
 ## 6. Gaps
 
-- There is no audit export, alerting, log shipping or retention purge job.
-- Key rotation, storage upload and download, permission changes and security setting
-  changes are not all audited yet. Session listing is not audited.
+- There is no alerting, log shipping or retention purge job.
+- Storage upload and download, session listing and audit export are audited. Key
+  rotation, permission changes and some security setting changes are still not audited.
 - Audit rows stay after account deletion by design. A legal retention policy is a
   deployment decision.
 - The append only trigger stops UPDATE and DELETE, but a table owner or superuser can

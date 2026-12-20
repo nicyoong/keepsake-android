@@ -73,9 +73,10 @@ The tests prove the boundary:
 ## 5. Abuse protection
 
 - `AuthRateLimitFilter` limits register, login and refresh per client address to 10
-  attempts per minute by default. It returns 429 `RATE_LIMITED` with `Retry-After`.
-- The limiter state is in memory, so it is per node. A multi node deployment needs a
-  shared store or an edge rate limiter.
+  attempts per minute by default. Counters are stored in PostgreSQL, so all nodes share
+  the same limit. It returns 429 `RATE_LIMITED` with `Retry-After`.
+- `ApiQuotaFilter` limits each account to 300 API requests per minute by default with
+  the same database counters. It returns 429 when the account exceeds its quota.
 - A size filter limits declared JSON and form bodies to the configured maximum and
   returns 413. Upload routes keep their own part limits. DTO fields have explicit length
   limits.
@@ -96,17 +97,20 @@ The tests prove the boundary:
 - Passwords, bearer tokens, refresh tokens and document content are never logged.
 - The request correlation id is safe to log and to return.
 - Secrets come from environment variables: `DATABASE_PASSWORD`,
-  `KEEPSAKE_JWT_SECRET`, `KEEPSAKE_SYNC_CURSOR_SECRET`,
-  `KEEPSAKE_STORAGE_ENCRYPTION_KEY`, optional `KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID`
-  and `KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS`. The repository contains no real
-  secret. The local profile placeholder is a development value.
+  `KEEPSAKE_JWT_SECRET`, `KEEPSAKE_JWT_KEY_ID`, `KEEPSAKE_JWT_PREVIOUS_SECRETS`,
+  `KEEPSAKE_SYNC_CURSOR_SECRET`, `KEEPSAKE_SYNC_CURSOR_KEY_ID`,
+  `KEEPSAKE_SYNC_PREVIOUS_CURSOR_SECRETS`, `KEEPSAKE_STORAGE_ENCRYPTION_KEY`,
+  `KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID`, `KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS`
+  and `KEEPSAKE_SCANNER_HOST`. The repository contains no real secret. The local
+  profile placeholder is a development value.
 - `.env` and log directories are ignored by Git.
 
 ## 8. Operational endpoints
 
-- Public: `/api/v1/health`, `/actuator/health`, `/actuator/info` and the OpenAPI route.
+- Public: `/api/v1/health`, `/actuator/health` and `/actuator/info`.
 - Exposed: health, info and metrics only.
-- Swagger UI is disabled in the production profile.
+- OpenAPI and Swagger UI routes need a valid access token. The production profile
+  disables both routes.
 - A deployment should keep actuator and documentation routes behind the network
   perimeter.
 
@@ -114,8 +118,9 @@ The tests prove the boundary:
 
 1. The server stores metadata in plaintext. End to end encryption of synced objects is
    still a later milestone, as designed in `docs/08-sync.md`.
-2. One HMAC secret signs all access tokens. There is no key rotation or key id yet.
-3. Rate limiting is single node and in memory.
+2. Access tokens use one active signing key. Key ids and a previous key list support
+   rotation, but no third party verifies the HMAC tokens.
+3. Rate limits and API quotas use shared PostgreSQL counters. They are not edge limits.
 4. There is no MFA, email verification, password reset or account recovery yet.
 5. A deactivated account keeps its rows until account deletion. Account export and
    physical deletion now exist and are audited.
@@ -123,10 +128,14 @@ The tests prove the boundary:
 7. PostgreSQL row level security and a least privilege runtime database role are not
    implemented.
 8. Android Room data is not encrypted with a separate database key.
-9. No malware scanner or parser sandbox exists for uploaded documents.
-10. A synthetic backup and restore test exists with embedded PostgreSQL, but no automated backup job or deployment restore exists.
-11. Dependency scanning and secret scanning are not enabled in CI.
-12. Security audit events do not cover every operation, such as storage downloads.
+9. Uploaded documents pass a ClamAV INSTREAM scan before publishing. There is no
+   parser sandbox.
+10. Backup and restore scripts, checksums, retention and systemd timer config exist. No
+    live scheduled backup or deployment restore was run.
+11. A secret scanner runs in CI. Dependency CVE scanning and a dependency lockfile are
+    not enabled.
+12. Security audit events cover uploads, downloads, session listing and self service
+    export. Some security setting changes are still not audited.
 
 ## 10. Synchronization boundaries
 

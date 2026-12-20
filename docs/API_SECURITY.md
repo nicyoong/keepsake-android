@@ -7,7 +7,8 @@ This document describes the hardening of the Spring Boot HTTP API.
 - All routes require a valid JWT access token except:
   - `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`.
   - `GET /api/v1/health`, `/actuator/health`, `/actuator/info`.
-  - OpenAPI and Swagger UI routes.
+- OpenAPI and Swagger UI routes also require a valid access token. The production
+  profile disables both routes.
 - Stateless sessions. No cookies and no server HTTP session are used.
 - CSRF protection is disabled because the API takes a bearer token from the Authorization
   header and does not use ambient cookie credentials.
@@ -50,10 +51,14 @@ profile lists only local development origins.
 
 ## 6. Rate limiting and abuse
 
-- Login failures are rate limited in memory.
+- Login and registration attempts are limited per client address with shared PostgreSQL
+  counters. A failed login is also audited.
+- Each account has an API request quota. The default is 300 requests per minute
+  (`KEEPSAKE_API_REQUESTS_PER_MINUTE`). Exceeding it returns 429.
 - Upload size, part count and export bounds limit resource use.
-- No general API rate limit, quota or WAF is in place. A public deployment needs an edge
-  rate limiter and request logging with bounded body capture.
+- `deploy/nginx.conf` and `deploy/waf/keepsake.conf` define TLS, WAF rules and edge
+  limits. Text tests check them only. A public deployment still needs a running edge
+  proxy and request logging with bounded body capture.
 
 ## 7. Response filtering and caching
 
@@ -66,8 +71,8 @@ profile lists only local development origins.
 
 - There is no administrator API.
 - Actuator exposes only health and info. Other actuator endpoints are not exposed.
-- Swagger UI and OpenAPI are public in the current configuration. Disable or restrict them
-  in production with a profile.
+- OpenAPI and Swagger UI require authentication. Production disables API docs and
+  Swagger UI.
 
 ## 9. Transport and Android client
 
@@ -77,7 +82,6 @@ profile lists only local development origins.
 
 ## 10. Not implemented
 
-- Per account quota for API calls and storage beyond upload and export limits.
-- Shared rate limit store, IP allow lists and bot protection.
+- IP allow lists and bot protection.
 - Certificate pinning.
-- Restricting Swagger routes by profile.
+- A live run of the edge proxy and WAF rules.

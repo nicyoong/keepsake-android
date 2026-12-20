@@ -11,14 +11,18 @@ refresh token. Both are bound to a server side auth session.
   are never stored, logged or audited.
 - Login failures return the same generic error for an unknown email and a wrong password.
   The error detail no longer includes exception text.
-- A failed login attempt is rate limited by an in-memory limiter and audited. The limiter
-  is per server process. A multi node deployment needs a shared store.
+- Login and registration attempts are rate limited per client address and audited. The
+  counters are stored in PostgreSQL, so all nodes share the same limit. Each account
+  also has an API request quota.
 - Login and registration accept optional `deviceId`, `deviceName` and `clientVersion`
   fields. They are session context only and are never used as a credential.
 
 ## 2. Access token
 
 - Signed with HMAC-SHA256 using `KEEPSAKE_JWT_SECRET`.
+- The `kid` header names the signing key. `KEEPSAKE_JWT_KEY_ID` sets the new key id and
+  `KEEPSAKE_JWT_PREVIOUS_SECRETS` holds old `id:secret` pairs for verification during
+  rotation.
 - Claims: `sub` is the account id, `sid` is the auth session id, `aud` is the API audience,
   `iss` is the token issuer, `iat` and `exp`.
 - Lifetime: 15 minutes by default (`KEEPSAKE_ACCESS_TOKEN_TTL`).
@@ -70,7 +74,5 @@ system is a first party email and password API using Spring Security.
 - Password reset and account recovery flows.
 - Email verification, multi factor authentication, passkeys and step up auth.
 - OIDC provider or external identity provider login.
-- JWT key id header and multiple signing keys.
-- Shared rate limit store across nodes.
 - Server side refresh token family beyond the session record.
 - An Android screen to view and revoke sessions.
