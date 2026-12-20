@@ -59,7 +59,8 @@ Android share intents and the system file picker.
   HMAC tokens have no third party verification.
 - Cross account access: every repository and service uses the token subject as owner id.
   Foreign resources return 404. Sync cursors and idempotency keys are account scoped.
-  Open risk: PostgreSQL row level security is not implemented.
+  Open risk: row level security policies exist but the server role bypasses them and
+  does not set the session account.
 - Malicious documents: size, part count, MIME, file signature, part checksum and final
   SHA-256 checks. Uploaded documents pass a ClamAV INSTREAM scan before publishing and
   infected or unscannable files are deleted. The server never parses uploaded binaries.
@@ -75,7 +76,8 @@ Android share intents and the system file picker.
   carry a key id and random nonce, old keys stay in the ring for rotation.
   Open risks: broad database user privileges in the running server, no installed backup
   timer and no live restore run. A least privilege role script, backup scripts,
-  checksums, retention and timer config exist and were checked by script tests.
+  checksums, retention and timer config exist and were checked by script tests. The
+  container now runs as a non root user.
 
 ## 6. Security assumptions
 
@@ -96,6 +98,6 @@ Android share intents and the system file picker.
 | Prompt injection in document text | Medium | Medium | Untrusted blocks, typed output, citations |
 | Rooted device reads local data | Medium | High | Keystore, FLAG_SECURE, no hard guarantee |
 | Server or key compromise | Low | Critical | Storage key ring rotation, no end to end encryption |
-| Database credential leak | Low | Critical | Least privilege role not yet implemented |
-| Unpatched dependency | Medium | High | Hygiene script and secret scan, no CVE scanner yet |
+| Database credential leak | Low | Critical | Least privilege role prepared, not switched on |
+| Unpatched dependency | Medium | High | Hygiene script, CVE scanner script, CI step added, no runner run |
 | Backup loss or corruption | Medium | High | Backup and restore scripts tested locally, no live run |

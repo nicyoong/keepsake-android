@@ -59,18 +59,19 @@ penetration test.
 ## 7. Database isolation
 
 - All SQL uses bound parameters. No user input is concatenated into SQL text.
-- PostgreSQL row level security is not implemented. If an application query misses an
-  owner filter, the database does not stop it. Isolation depends on code review and the
-  owner scoped repository API.
+- Flyway migration V14 enables row level security on `documents`, `entities`, `events`
+  and `relationships`. A policy limits each row to `owner_id` equal to the
+  `keepsake.account_id` session setting. A test proves this for a non owner role. The
+  running server still connects as the table owner and does not set the setting, so the
+  policies are not enforced there yet. Isolation still depends on the owner scoped code.
 - `deploy/postgres/least_privilege.sql` defines a `keepsake_app` role without DDL
   rights and without update or delete rights on audit rows. The deploy config test checks
-  its text only. The running server was not switched to this role here, so least
-  privilege is prepared but not enforced in a deployment yet.
+  its text only. The running server was not switched to this role here.
 
 ## 8. Not implemented
 
 - Roles, administrators and delegated access. All authenticated accounts are equal owners
   of their own data.
 - Sharing of documents between accounts.
-- PostgreSQL row level security policies.
+- Setting the session account for row level security in the running server.
 - Database constraints that cross check owner ids on join tables.

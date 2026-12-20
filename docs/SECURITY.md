@@ -126,15 +126,18 @@ The tests prove the boundary:
 5. A deactivated account keeps its rows until account deletion. Account export and
    physical deletion now exist and are audited.
 6. Refresh token reuse detection revokes the whole auth session.
-7. PostgreSQL row level security and a least privilege runtime database role are not
-   implemented.
+7. PostgreSQL row level security policies now exist for the four owned tables. They are
+   not enforced yet because the server still connects as the table owner and does not
+   set the `keepsake.account_id` setting. The least privilege runtime role is prepared
+   but not switched on.
 8. Android Room data is not encrypted with a separate database key.
 9. Uploaded documents pass a ClamAV INSTREAM scan before publishing. There is no
    parser sandbox.
 10. Backup and restore scripts, checksums, retention and systemd timer config exist. No
     live scheduled backup or deployment restore was run.
-11. A secret scanner runs in CI. Dependency CVE scanning and a dependency lockfile are
-    not enabled.
+11. Secret, dependency CVE and container CVE scanner scripts exist with fake tests.
+    CI runs the dependency CVE scan after installing osv-scanner. No lockfile exists and
+    the workflow was not run on a runner yet.
 12. Security audit events cover uploads, downloads, session listing and self service
     export. Some security setting changes are still not audited.
 

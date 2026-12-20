@@ -7,19 +7,26 @@
   source and configuration files. It runs without network access.
 - `scripts/check_secrets.sh` scans tracked files for common key formats. A test script
   checks positive and negative cases with temporary Git repositories.
-- `.github/workflows/security.yml` runs both scripts, the full backend build and tests,
-  and the Android debug build and unit tests. The workflow file has not been executed on
-  a CI runner in this milestone.
+- `scripts/scan_dependencies.sh` runs `osv-scanner` (or `KEEPSAKE_CVE_SCANNER`) over
+  the backend and Android projects and fails on findings. A fake scanner test checks
+  success, failure and the missing tool case.
+- `scripts/check_container_hardening.sh` rejects a `latest` tag, `ADD` and a root user
+  in `backend/Dockerfile`. The runtime image now creates and uses user `keepsake`.
+- `scripts/scan_container.sh` runs `trivy` (or `KEEPSAKE_CONTAINER_SCANNER`) for HIGH
+  and CRITICAL image findings. It has a fake scanner test.
+- `.github/workflows/security.yml` runs the setup, dependency CVE scan, container
+  hardening check, secret scan, full backend build and tests, and the Android debug
+  build and unit tests. The workflow file has not been executed on a CI runner.
 - Dependencies use explicit versions in `android/gradle/libs.versions.toml` and
   `backend/gradle/libs.versions.toml`. No dynamic version or snapshot is declared.
 
 ## 2. Not enabled
 
-- No CVE vulnerability scanner (for example OWASP dependency check or Gradle version
-  catalog update reports) runs automatically.
 - No dependency lockfile or Gradle dependency verification metadata is committed.
-- No container image scan runs. The backend image is built from a Dockerfile in
-  `infrastructure` for local use.
+  Generated lockfiles are large and do not fit the small commit limit used here.
+- The container CVE scan is not in the CI workflow. It needs a built image and a scanner
+  such as trivy on the runner. The script was tested with a fake scanner only.
+- The dependency CVE scan needs network access and was tested with a fake scanner only.
 - No hosted secret scanning service or pre commit hook is configured. The secret scan
   runs as a repository script and as a workflow step.
 

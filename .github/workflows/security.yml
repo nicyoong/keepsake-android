@@ -26,6 +26,14 @@ jobs:
       - name: Secret scan
         run: bash scripts/check_secrets.sh
         working-directory: .
+      - name: Install CVE scanner
+        run: go install github.com/google/osv-scanner/cmd/osv-scanner/v2@v2.0.0
+      - name: Dependency CVE scan
+        run: PATH="$(go env GOPATH)/bin:$PATH" bash scripts/scan_dependencies.sh
+        working-directory: .
+      - name: Container hardening check
+        run: bash scripts/check_container_hardening.sh
+        working-directory: .
       - name: Build and test
         run: ./gradlew build --console=plain
 

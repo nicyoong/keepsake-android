@@ -25,15 +25,27 @@ This file records the follow-up fixes after the prompt 19 security work.
 - An audit retention job purges rows older than 365 days by default. The database
   function rejects cutoffs younger than 30 days and normal delete stays blocked.
 
+- Dependency CVE scanner script with a fake scanner test and a CI step.
+- Container hardening checks and a non root user in the backend Dockerfile.
+- Container CVE scanner script with a fake scanner test.
+- Row level security policies on four owned tables with an embedded PostgreSQL test
+  for a non owner role. The running server does not use them yet.
+
 ## Tests run
 
-- `cd backend && ./gradlew build --console=plain`: BUILD SUCCESSFUL.
+- `bash scripts/test_scan_dependencies.sh`, `bash scripts/test_container_hardening.sh`
+  and `bash scripts/test_scan_container.sh`: passed.
+- `cd backend && ./gradlew :server:app:test --tests
+  "*EmbeddedPostgresApplicationTest.rowLevelSecurityLimitsRowsToTheSessionAccount"`:
+  passed.
+- Earlier full build: `cd backend && ./gradlew build --console=plain`: BUILD SUCCESSFUL.
 - `bash scripts/test_backup.sh`, `bash scripts/test_restore.sh`,
   `bash scripts/test_deploy_config.sh` and `bash scripts/test_check_secrets.sh`: passed.
 
 ## Still open
 
-- No PostgreSQL row level security. A least privilege role SQL script exists and is
+- Row level security policies exist, but the server connects as the table owner and
+  does not set the session account. A least privilege role SQL script exists and is
   text checked, but the server was not switched to that role.
 - No application level encryption for metadata or audit rows.
 - No per account keys, per document keys, end to end encryption or key recovery.
@@ -43,8 +55,8 @@ This file records the follow-up fixes after the prompt 19 security work.
 - No installed or live scheduled backup job and no live point in time recovery run.
 - No live deployment restore.
 - A database admin can still disable the audit trigger.
-- No CVE scanner, dependency lockfile or container scan exists.
-- The CI workflow was not run on a runner.
-- Documentation outside this file still needs an update for the fixed items.
+- No dependency lockfile or Gradle verification metadata exists.
+- CVE scanners ran only with fake scanners in tests; no real scan or container build ran
+  here. The CI workflow was not run on a runner.
 - The deploy configs were checked by text assertions only; nginx, ModSecurity and
   PostgreSQL were not run with them here.
