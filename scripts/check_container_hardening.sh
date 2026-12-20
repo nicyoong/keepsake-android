@@ -17,6 +17,14 @@ if ! grep -qE '^USER[[:space:]]+(keepsake|10001)(:|$)' "$file"; then
     echo "FAIL: image does not run as the non root keepsake user"
     failed=1
 fi
+if ! grep -q '^HEALTHCHECK' "$file"; then
+    echo "FAIL: image has no HEALTHCHECK"
+    failed=1
+fi
+if grep -q 'apt-get install' "$file" && ! grep -q 'rm -rf /var/lib/apt/lists' "$file"; then
+    echo "FAIL: apt package lists were not removed"
+    failed=1
+fi
 if [ "$failed" -ne 0 ]; then
     exit 1
 fi
