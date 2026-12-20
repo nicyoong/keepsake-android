@@ -4,15 +4,20 @@
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{correlationId:-none}] %logger{24} - %msg%n</pattern>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] service=keepsake-server correlationId=%X{correlationId:-none} traceId=%X{traceId:-none} operation=%X{operation:-none} outcome=%X{outcome:-none} logger=%logger{24} - %msg%n</pattern>
         </encoder>
     </appender>
 
-    <appender name="JSON" class="ch.qos.logback.core.FileAppender">
+    <appender name="JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_DIR}/keepsake-server.jsonl</file>
-        <append>true</append>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/keepsake-server.%d{yyyy-MM-dd}.%i.jsonl</fileNamePattern>
+            <maxFileSize>50MB</maxFileSize>
+            <maxHistory>14</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
         <encoder>
-            <pattern>{"ts":"%d{ISO8601}","level":"%level","logger":"%logger{24}","correlationId":"%X{correlationId:-none}","msg":"%msg"}%n</pattern>
+            <pattern>{"ts":"%d{ISO8601}","level":"%level","service":"keepsake-server","logger":"%logger{24}","correlationId":"%X{correlationId:-none}","traceId":"%X{traceId:-none}","operation":"%X{operation:-none}","outcome":"%X{outcome:-none}","msg":"%msg"}%n</pattern>
         </encoder>
     </appender>
 
