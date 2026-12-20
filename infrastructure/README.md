@@ -38,7 +38,8 @@ The response is `{"status":"ok","service":"keepsake-server","version":"0.1.0"}`.
 - The Postgres data volume is persisted to the Docker named volume `pgvector_data`.
 - The compose defaults are development values and are not secrets for production.
 - Production must set `SPRING_PROFILES_ACTIVE=prod`, `DATABASE_URL`, `DATABASE_USER`,
-  `DATABASE_PASSWORD`, `KEEPSAKE_JWT_SECRET` and `KEEPSAKE_ALLOWED_ORIGINS` in the
-  environment or a secret store. Never commit them.
-- Swagger UI is disabled in the production profile.
+  `DATABASE_PASSWORD`, `KEEPSAKE_JWT_SECRET`, `KEEPSAKE_SYNC_CURSOR_SECRET`,
+  `KEEPSAKE_STORAGE_ENCRYPTION_KEY`, `KEEPSAKE_SCANNER_HOST` and
+  `KEEPSAKE_ALLOWED_ORIGINS` in the environment or a secret store. Never commit them.
+- OpenAPI and Swagger UI need an access token and are disabled in the production profile.
 - The backend image is built from `backend/Dockerfile`.

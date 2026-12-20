@@ -178,6 +178,7 @@ inconsistent. Orphan object scanning and version retention deletion are not impl
 3. Range reads of an encrypted multipart object skip whole parts but still decrypt the
    overlapping part sequentially.
 4. Orphan object reconciliation and retention based deletion of old versions are absent.
-5. There is no upload rate limit or per device transfer limit.
+5. Each account has a general API request quota, but there is no separate upload or
+   download transfer rate limit and no per device limit.
 6. The Android app has no transfer UI yet, so progress and version history are visible
    only in the database and logs.

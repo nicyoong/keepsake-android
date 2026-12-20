@@ -111,9 +111,10 @@ must not be reused in production.
 
 1. The server does not sync documents yet. The API is a contract foundation.
 2. Binary content is not uploaded. Only metadata is stored.
-3. Refresh token rate limiting and the limiter state are single node only.
-4. Access tokens use HS256 with one shared secret. A later deployment can move to
-   RS256 or an OpenID Connect provider without changing the resource server wiring.
+3. Auth rate limits and per account API quotas use shared PostgreSQL counters.
+4. Access tokens use HS256 with a key id and a previous key list for rotation. A later
+   deployment can move to RS256 or an OpenID Connect provider without changing the
+   resource server wiring.
 5. Entity and event client ids are not mapped yet.
 6. The API supports page and size pagination, not a keyset cursor.
 

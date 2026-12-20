@@ -90,9 +90,11 @@
   run transfers on a connected network.
 - **Not implemented.** No S3 or MinIO provider, no MinIO integration test, no Android
   transfer screen with progress, retry, cancel, storage display or version history,
-  no Android Keystore document key and no end to end encryption, no key rotation or
-  recovery for a lost key, no orphan object scanner, no version retention deletion,
-  no upload or download rate limit and no automatic download from the change feed.
+  no Android Keystore document key and no end to end encryption, storage key ring
+  rotation but no key recovery for a lost key, no orphan object scanner, no version
+  retention deletion, no separate upload or download transfer limit and no automatic
+  download from the change feed. Each account has a general API request quota and
+  uploads pass a ClamAV scan before publish.
   No server restart test during upload and no large file throughput measurement were
   run. Downloads use the current version only. Historical versions are available
   only through the API.
@@ -192,12 +194,13 @@
    only and the Android client is not called by any feature.
 2. Entity and event client ids are not mapped to server ids yet; only documents keep a
    `client_id`.
-3. Access tokens use one HS256 secret with no key rotation, key id or MFA.
-4. Rate limiting is in memory and single node.
+3. Access tokens use HS256 with a key id and a previous key list for rotation. There is
+   no MFA, MFA is tracked in the security remediation status.
+4. Auth rate limits and per account API quotas use shared PostgreSQL counters.
 5. Pagination is page and size, not a keyset cursor.
 6. Docker Compose and the container image were not run on this host because Docker is
    not installed. The database path is proven with embedded PostgreSQL instead.
-7. Swagger UI is permitted by the security chain and only disabled by the production
+7. Swagger UI and OpenAPI require an access token and are disabled by the production
    profile.
 
 ## Knowledge graph decisions
@@ -845,10 +848,14 @@ recorded in the sections above and in the feature guides under `docs/`.
 - PostgreSQL row level security and a least privilege runtime database role are not
   implemented.
 - Android Room data is not encrypted with a separate application key.
-- No malware scanner, parser sandbox or antivirus exists for uploaded documents.
-- No automated backup job, retention or point in time recovery exists. One synthetic
-  backup and restore integration test exists, but no deployment restore was run.
-- No CVE scanner, dependency lockfile, container scan or secret scanning service is wired.
+- Uploaded documents pass a ClamAV INSTREAM scan before publish. Production requires
+  scanner config and fails closed. No parser sandbox exists.
+- Backup and restore scripts, checksums, retention and a systemd timer config exist. The
+  timer is not installed or run here. No live point in time recovery or deployment
+  restore was run.
+- Secret scanning runs as a repository script and CI step. No CVE scanner, dependency
+  lockfile or container scan exists.
 - No MFA, password reset, account recovery, OIDC provider or session management UI.
-- Audit coverage does not include every storage and key operation.
+- Audit covers uploads, downloads, session listing and self service export. Key rotation
+  and some security setting changes are not audited.
 - Rooted or compromised devices are not fully protected.

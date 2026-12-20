@@ -66,7 +66,8 @@ The backend runs on port 8080. Health endpoint:
 
     curl http://localhost:8080/api/v1/health
 
-Swagger UI is at http://localhost:8080/swagger-ui.html in the local profile.
+Swagger UI is at http://localhost:8080/swagger-ui.html in the local profile and needs an
+access token. The production profile disables API docs and Swagger UI.
 The API contract, security model and module boundaries are in `docs/API.md`,
 `docs/SECURITY.md` and `docs/BACKEND_ARCHITECTURE.md`. See `backend/README.md` for the
 environment variables and the test commands.

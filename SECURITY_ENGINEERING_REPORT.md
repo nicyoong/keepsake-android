@@ -2,7 +2,8 @@
 
 This report covers the security and privacy work on `main` starting after `a420d18c`.
 Only implemented and tested controls are listed as such. Gaps and unverified items are
-stated in the final sections and in the `docs/` documents.
+stated in the final sections and in the `docs/` documents. Later follow-up controls are
+recorded in `docs/SECURITY_REMEDIATION_STATUS.md` and the updated security docs.
 
 ## 1. Threat model
 
