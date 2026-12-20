@@ -28,12 +28,13 @@ android {
     }
 
     signingConfigs {
-        if (releaseStoreFile.isPresent) {
+        val storePath = releaseStoreFile.orNull
+        if (!storePath.isNullOrBlank()) {
             create("release") {
-                storeFile = file(releaseStoreFile.get())
-                storePassword = releaseStorePassword.get()
-                keyAlias = releaseKeyAlias.get()
-                keyPassword = releaseKeyPassword.get()
+                storeFile = file(storePath)
+                storePassword = releaseStorePassword.orNull.orEmpty()
+                keyAlias = releaseKeyAlias.orNull.orEmpty()
+                keyPassword = releaseKeyPassword.orNull.orEmpty()
             }
         }
     }

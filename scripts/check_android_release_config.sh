@@ -12,6 +12,10 @@ for key in KEEPSAKE_RELEASE_STORE_FILE KEEPSAKE_RELEASE_STORE_PASSWORD \
         failed=1
     fi
 done
+if ! grep -q 'isNullOrBlank' "$file"; then
+    echo "FAIL: missing blank signing guard"
+    failed=1
+fi
 if ! grep -q 'isMinifyEnabled = true' "$file"; then
     echo "FAIL: release minification is disabled"
     failed=1
