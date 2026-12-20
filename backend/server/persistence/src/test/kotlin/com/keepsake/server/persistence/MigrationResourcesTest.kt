@@ -33,4 +33,11 @@ class MigrationResourcesTest {
         assertTrue(sql.contains("ck_events_shape"))
         assertTrue(sql.contains("all_day AND event_date IS NOT NULL AND start_at IS NULL"))
     }
+
+    @Test
+    fun passwordResetMigrationStoresHashedTokens() {
+        val reset = checkNotNull(javaClass.getResource("/db/migration/V12__password_reset_tokens.sql")).readText()
+        assertTrue(reset.contains("CREATE TABLE password_reset_tokens"))
+        assertTrue(reset.contains("token_hash VARCHAR(64) NOT NULL UNIQUE"))
+    }
 }
