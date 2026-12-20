@@ -33,7 +33,8 @@ This file records the follow-up fixes after the prompt 19 security work.
 
 ## Still open
 
-- No PostgreSQL row level security or least privilege runtime database role.
+- No PostgreSQL row level security. A least privilege role SQL script exists and is
+  text checked, but the server was not switched to that role.
 - No application level encryption for metadata or audit rows.
 - No per account keys, per document keys, end to end encryption or key recovery.
 - No real email delivery, MFA, email verification, account recovery or OIDC.

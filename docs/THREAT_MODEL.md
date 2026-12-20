@@ -73,9 +73,9 @@ Android share intents and the system file picker.
   encryption is not implemented.
 - Infrastructure and insiders: production secrets come from the environment, storage parts
   carry a key id and random nonce, old keys stay in the ring for rotation.
-  Open risks: broad database user privileges, no installed backup timer and no live
-  restore run. Backup scripts, checksums, retention and timer config exist and were
-  checked by script tests.
+  Open risks: broad database user privileges in the running server, no installed backup
+  timer and no live restore run. A least privilege role script, backup scripts,
+  checksums, retention and timer config exist and were checked by script tests.
 
 ## 6. Security assumptions
 

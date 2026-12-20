@@ -62,8 +62,10 @@ penetration test.
 - PostgreSQL row level security is not implemented. If an application query misses an
   owner filter, the database does not stop it. Isolation depends on code review and the
   owner scoped repository API.
-- The runtime database role is not yet restricted to least privilege. A separate role
-  without DDL rights and an RLS policy are recommended next steps.
+- `deploy/postgres/least_privilege.sql` defines a `keepsake_app` role without DDL
+  rights and without update or delete rights on audit rows. The deploy config test checks
+  its text only. The running server was not switched to this role here, so least
+  privilege is prepared but not enforced in a deployment yet.
 
 ## 8. Not implemented
 

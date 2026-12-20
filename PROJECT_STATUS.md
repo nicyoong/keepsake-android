@@ -845,8 +845,8 @@ recorded in the sections above and in the feature guides under `docs/`.
 
 ### Security limitations
 
-- PostgreSQL row level security and a least privilege runtime database role are not
-  implemented.
+- PostgreSQL row level security is not implemented. `deploy/postgres/least_privilege.sql`
+  prepares a least privilege `keepsake_app` role but the server is not switched to it.
 - Android Room data is not encrypted with a separate application key.
 - Uploaded documents pass a ClamAV INSTREAM scan before publish. Production requires
   scanner config and fails closed. No parser sandbox exists.
