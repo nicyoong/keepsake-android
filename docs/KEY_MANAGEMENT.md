@@ -6,8 +6,13 @@ This document lists every secret, how it is held and what happens when it is los
 
 | Name | Purpose | Source | Rotation |
 |---|---|---|---|
-| `KEEPSAKE_JWT_SECRET` | Signs and verifies HS256 access tokens | Environment, required in production | Not implemented. Changing it invalidates every access token at once. |
-| `KEEPSAKE_SYNC_CURSOR_SECRET` | Signs account scoped sync cursors | Environment, required in production | Not implemented. Changing it invalidates old cursors. |
+| `KEEPSAKE_JWT_SECRET` | Active key that signs HS256 access tokens | Environment, required in production | Supported with `KEEPSAKE_JWT_KEY_ID` and `KEEPSAKE_JWT_PREVIOUS_SECRETS`. |
+| `KEEPSAKE_JWT_KEY_ID` | Key id written in the token `kid` header | Environment, default 1 | Set a new id with a new secret during rotation. |
+| `KEEPSAKE_JWT_PREVIOUS_SECRETS` | Old keys as comma separated `id:secret` pairs | Environment, default empty | Remove an old key after the 15 minute access token lifetime. Leave empty to revoke all tokens at once. |
+| `KEEPSAKE_SYNC_CURSOR_SECRET` | Active key that signs account scoped sync cursors | Environment, required in production | Supported with `KEEPSAKE_SYNC_CURSOR_KEY_ID` and `KEEPSAKE_SYNC_PREVIOUS_CURSOR_SECRETS`. |
+| `KEEPSAKE_SYNC_CURSOR_KEY_ID` | Key id written in signed cursors | Environment, default 1 | Set a new id with a new secret during rotation. |
+| `KEEPSAKE_SYNC_PREVIOUS_CURSOR_SECRETS` | Old cursor keys as comma separated `id:secret` pairs | Environment, default empty | Remove an old key to reject cursors signed with it. |
+| `KEEPSAKE_SCANNER_HOST`, `KEEPSAKE_SCANNER_PORT` | ClamAV scanner address | Environment, required in production | Change and restart. The scanner is not a signing secret. |
 | `KEEPSAKE_STORAGE_ENCRYPTION_KEY` | Primary object encryption key, base64 32 bytes | Environment, required in production | Supported with a key id and previous key list. |
 | `KEEPSAKE_STORAGE_ENCRYPTION_KEY_ID` | Key id for new encrypted parts | Environment, default 1 | Increment with a new key. |
 | `KEEPSAKE_STORAGE_PREVIOUS_ENCRYPTION_KEYS` | Old keys as comma separated `id:base64` pairs | Environment, default empty | Remove a key only after all objects are re encrypted. |
@@ -65,7 +70,7 @@ real deployment. The repository has no production secret.
 ## 6. Not implemented
 
 - Cloud KMS, HSM backed wrapping and envelope keys per account or per document.
-- Key rotation for the JWT or sync cursor secret with key ids.
 - Automated re encryption after storage key rotation.
+- Automatic removal of retired signing keys.
 - Key recovery phrases or escrow.
 - Hardware backed key attestation checks.

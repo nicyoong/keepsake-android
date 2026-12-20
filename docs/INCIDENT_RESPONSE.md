@@ -16,7 +16,8 @@ Assign named people before production use. No on call rota exists in the reposit
 ## 2. Detection sources
 
 - Security audit events in `security_audit_events`: failed logins, rejected refresh
-  tokens, revoked sessions, exports, deletions and document reads.
+  tokens, session lists and revocations, exports, deletions, document reads, uploads and
+  downloads. Accounts can export their own events through `GET /api/v1/account/audit`.
 - Application logs with correlation ids and no secrets or document content.
 - Database audit trigger failures that indicate an attempted update or delete of audit
   rows.
@@ -31,8 +32,12 @@ Assign named people before production use. No on call rota exists in the reposit
 2. Contain:
    - Revoke all sessions for an affected account or for all accounts through the session
      service or database, and invalidate refresh tokens.
-   - Rotate `KEEPSAKE_JWT_SECRET` to invalidate every access token at once.
-   - Rotate the sync cursor secret if cursors may be forged.
+   - Set a new `KEEPSAKE_JWT_KEY_ID` and `KEEPSAKE_JWT_SECRET`. Leave
+     `KEEPSAKE_JWT_PREVIOUS_SECRETS` empty to invalidate every access token at once. For
+     a planned rotation, move the old `id:secret` pair to the previous list until the
+     tokens expire.
+   - Rotate the sync cursor secret with a new key id if cursors may be forged. Leave the
+     previous cursor list empty to reject old cursors.
    - Rotate the storage key: set a new primary key id and key, keep old keys in the
      previous list until objects are re encrypted, then remove compromised keys if safe.
    - Rotate database credentials and restrict network access.
@@ -57,7 +62,8 @@ Assign named people before production use. No on call rota exists in the reposit
 
 ### Leaked JWT secret
 
-- Rotate the JWT secret and restart. Every access token becomes invalid.
+- Set a new key id and JWT secret, leave the previous secret list empty, and restart.
+  Every access token becomes invalid. Do not keep the leaked secret in the previous list.
 - Sessions and refresh tokens are still in the database; inspect sessions and revoke
   suspicious ones.
 

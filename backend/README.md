@@ -42,8 +42,15 @@ The local profile expects `localhost:5432/keepsake` with user and password
 | `DATABASE_USER` | database user |
 | `DATABASE_PASSWORD` | database password |
 | `KEEPSAKE_JWT_SECRET` | HMAC secret, at least 32 bytes, required in production |
+| `KEEPSAKE_JWT_KEY_ID` | key id for new access tokens, default `1` |
+| `KEEPSAKE_JWT_PREVIOUS_SECRETS` | old JWT secrets as `id:secret` pairs for rotation |
+| `KEEPSAKE_SYNC_CURSOR_SECRET` | HMAC secret for sync cursors, required in production |
+| `KEEPSAKE_SYNC_CURSOR_KEY_ID` | key id for new sync cursors, default `1` |
+| `KEEPSAKE_SYNC_PREVIOUS_CURSOR_SECRETS` | old cursor secrets as `id:secret` pairs |
 | `KEEPSAKE_ALLOWED_ORIGINS` | comma separated CORS origins, empty means none |
 | `KEEPSAKE_AUTH_ATTEMPTS_PER_MINUTE` | login and registration rate limit per client |
+| `KEEPSAKE_API_REQUESTS_PER_MINUTE` | API request quota per account, default `300` |
+| `KEEPSAKE_SCANNER_HOST`, `KEEPSAKE_SCANNER_PORT` | ClamAV scanner address, required in production |
 
 Never commit a real secret. The local profile default is a development placeholder.
 

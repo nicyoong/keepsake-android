@@ -71,5 +71,7 @@ transaction where relationships exist.
 
 ## 5. Backup expiry
 
-No automated backup job or backup retention rule is implemented in the repository. The
-procedure and its limits are in `docs/BACKUP_AND_RECOVERY.md`.
+`scripts/backup.sh` keeps the newest copies and prunes older backups by a retention count.
+A daily systemd service and timer config exist in `deploy/`. The timer is not installed or
+run here, so no live backup schedule exists. The procedure and its limits are in
+`docs/BACKUP_AND_RECOVERY.md`.

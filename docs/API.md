@@ -180,12 +180,13 @@ the caller; a self link is rejected.
 |---|---|---|---|
 | GET | `/api/v1/health` | no | application health |
 | GET | `/actuator/health` | no | Spring Boot health |
-| GET | `/v3/api-docs` | no | OpenAPI 3 document |
-| GET | `/swagger-ui.html` | no | Swagger UI, local and test profiles |
+| GET | `/v3/api-docs` | yes | OpenAPI 3 document |
+| GET | `/swagger-ui.html` | yes | Swagger UI, local and test profiles |
 
-Swagger UI is disabled by `springdoc.swagger-ui.enabled=false` in the production
-profile. The OpenAPI document declares the bearer scheme. A production deployment
-should keep the docs route behind the network perimeter.
+OpenAPI and Swagger UI routes require a valid access token. The production profile sets
+`springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false`. The OpenAPI
+document declares the bearer scheme. A production deployment should keep the docs route
+behind the network perimeter.
 
 ## 9. Examples
 

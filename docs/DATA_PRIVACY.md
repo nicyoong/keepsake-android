@@ -33,6 +33,8 @@ It is an engineering description, not legal advice or a compliance claim.
 
 - Data export: `GET /api/v1/account/export` returns a bounded JSON metadata export for the
   authenticated account. The endpoint is audited and sets `Cache-Control: no-store`.
+- Audit log export: `GET /api/v1/account/audit` returns the caller's audit events with
+  `Cache-Control: no-store`.
 - Account deletion: `DELETE /api/v1/account` deletes owned object files and account data.
 - Session management: list sessions, revoke one session or revoke all sessions.
 - AI preference: remote processing toggle and provider disclosure. Local assistant works
