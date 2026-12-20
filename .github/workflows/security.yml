@@ -34,6 +34,13 @@ jobs:
       - name: Container hardening check
         run: bash scripts/check_container_hardening.sh
         working-directory: .
+      - name: Production config checks
+        run: |
+          bash scripts/test_production_config.sh
+          bash scripts/test_logging_config.sh
+          bash scripts/test_production_compose.sh
+          bash scripts/test_production_env_example.sh
+        working-directory: .
       - name: Build and test
         run: ./gradlew build --console=plain
 
@@ -48,5 +55,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Unit tests and debug build
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain
+      - name: Release config checks
+        run: bash scripts/test_android_release_config.sh
+        working-directory: .
+      - name: Unit tests, lint and debug build
+        run: |
+          ./gradlew testDebugUnitTest :app:lintDebug :app:assembleDebug \
+            -x checkDebugUnitTestAarMetadata -x checkReleaseUnitTestAarMetadata \
+            -x checkDebugAarMetadata -x checkReleaseAarMetadata --console=plain
+      - name: Release build check
+        run: |
+          ./gradlew :app:assembleRelease \
+            -x checkDebugAarMetadata -x checkReleaseAarMetadata --console=plain
