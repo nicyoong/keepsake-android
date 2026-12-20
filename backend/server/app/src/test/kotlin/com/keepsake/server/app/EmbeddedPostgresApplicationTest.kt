@@ -169,6 +169,49 @@ class EmbeddedPostgresApplicationTest {
     }
 
     @Test
+    fun rowLevelSecurityLimitsRowsToTheSessionAccount() {
+        val owner = java.util.UUID.fromString(register("rls-owner@example.com")["user"]["id"].asText())
+        val other = java.util.UUID.fromString(register("rls-other@example.com")["user"]["id"].asText())
+        val first = java.util.UUID.randomUUID()
+        val second = java.util.UUID.randomUUID()
+        val now = java.sql.Timestamp.from(java.time.Instant.now())
+        val insert = "INSERT INTO documents (id, owner_id, title, original_filename, mime_type, document_type, processing_status, created_at, updated_at) VALUES (?, ?, 'Test', 'test.pdf', 'application/pdf', 'PDF', 'READY', ?, ?)"
+        jdbc.update(insert, first, owner, now, now)
+        jdbc.update(insert, second, other, now, now)
+        jdbc.execute("DROP ROLE IF EXISTS rls_probe")
+        jdbc.execute("CREATE ROLE rls_probe NOLOGIN NOSUPERUSER")
+        jdbc.execute("GRANT SELECT, INSERT ON documents TO rls_probe")
+        val dataSource = jdbc.dataSource!!
+        dataSource.connection.use { connection ->
+            try {
+                connection.createStatement().use { statement ->
+                    statement.execute("SET ROLE rls_probe")
+                    statement.execute("SELECT set_config('keepsake.account_id', '$owner', false)")
+                    statement.executeQuery("SELECT id FROM documents WHERE id IN ('$first', '$second')").use { rows ->
+                        val visible = mutableListOf<java.util.UUID>()
+                        while (rows.next()) visible.add(rows.getObject(1, java.util.UUID::class.java))
+                        assertEquals(listOf(first), visible)
+                    }
+                }
+                org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException::class.java) {
+                    connection.prepareStatement(insert).use { statement ->
+                        statement.setObject(1, java.util.UUID.randomUUID())
+                        statement.setObject(2, other)
+                        statement.setTimestamp(3, now)
+                        statement.setTimestamp(4, now)
+                        statement.executeUpdate()
+                    }
+                }
+            } finally {
+                connection.createStatement().use { statement ->
+                    statement.execute("RESET ROLE")
+                    statement.execute("RESET keepsake.account_id")
+                }
+            }
+        }
+    }
+
+    @Test
     fun responsesCarryTheSecurityHeaders() {
         val response = get("/api/v1/health")
         assertEquals(HttpStatus.OK, response.statusCode)
