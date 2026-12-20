@@ -33,6 +33,14 @@ if ! grep -q 'tools:ignore="Instantiatable"' "$root/android/app/src/main/Android
     echo "FAIL: missing documented lint suppression"
     failed=1
 fi
+if ! grep -q 'android:icon=' "$root/android/app/src/main/AndroidManifest.xml"; then
+    echo "FAIL: missing launcher icon"
+    failed=1
+fi
+if ! grep -q 'cleartextTrafficPermitted="false"' "$root/android/app/src/main/res/xml/network_security_config.xml"; then
+    echo "FAIL: release network config allows cleartext"
+    failed=1
+fi
 if [ "$failed" -ne 0 ]; then
     exit 1
 fi
