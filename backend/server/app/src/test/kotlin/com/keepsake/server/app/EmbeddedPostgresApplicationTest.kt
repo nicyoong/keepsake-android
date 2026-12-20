@@ -72,9 +72,6 @@ class EmbeddedPostgresApplicationTest {
     @Autowired
     lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
 
-    @Autowired
-    lateinit var passwordResets: com.keepsake.server.security.PasswordResetService
-
     @AfterAll
     fun stop() {
         postgres.close()
@@ -271,10 +268,12 @@ class EmbeddedPostgresApplicationTest {
     fun passwordResetChangesThePasswordAndRevokesTheOldSession() {
         val account = register("reset-user@example.com")
         val oldToken = account["accessToken"].asText()
-        passwordResets.request("reset-user@example.com")
+        val requested = post("/api/v1/auth/password-reset/request", """{"email":"reset-user@example.com"}""")
+        assertEquals(HttpStatus.ACCEPTED, requested.statusCode)
         val message = java.nio.file.Files.list(mailRoot).use { paths -> java.nio.file.Files.readString(paths.findFirst().orElseThrow()) }
         val resetToken = message.lines().first { it.startsWith("token=") }.removePrefix("token=")
-        passwordResets.reset(resetToken, "new password 123")
+        val confirmed = post("/api/v1/auth/password-reset/confirm", """{"token":"$resetToken","newPassword":"new password 123"}""")
+        assertEquals(HttpStatus.NO_CONTENT, confirmed.statusCode)
         assertEquals(HttpStatus.UNAUTHORIZED, get("/api/v1/account", oldToken).statusCode)
         val old = post("/api/v1/auth/login", """{"email":"reset-user@example.com","password":"correct horse 42"}""")
         assertEquals(HttpStatus.UNAUTHORIZED, old.statusCode)

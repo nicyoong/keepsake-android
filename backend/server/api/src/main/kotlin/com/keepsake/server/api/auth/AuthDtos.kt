@@ -30,6 +30,15 @@ data class RefreshRequest(@field:NotBlank val refreshToken: String)
 
 data class LogoutRequest(@field:NotBlank val refreshToken: String)
 
+data class PasswordResetRequest(
+    @field:NotBlank @field:Email @field:Size(max = 320) val email: String,
+)
+
+data class PasswordResetConfirmRequest(
+    @field:NotBlank @field:Size(min = 32, max = 200) val token: String,
+    @field:NotBlank @field:Size(min = 12, max = 128) val newPassword: String,
+)
+
 /** The public account view. The password hash is never part of a response. */
 data class AccountResponse(
     val id: UUID,
