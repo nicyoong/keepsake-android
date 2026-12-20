@@ -40,4 +40,13 @@ grep -q 'test_production_compose.sh' "$workflow"
 grep -q 'test_android_release_config.sh' "$workflow"
 grep -q ':app:lintDebug' "$workflow"
 grep -q ':app:assembleRelease' "$workflow"
+release="$root/.github/workflows/release.yml"
+grep -q 'workflow_dispatch:' "$release"
+grep -q 'KEEPSAKE_RELEASE_KEYSTORE_BASE64' "$release"
+grep -q 'upload-artifact@v4' "$release"
+grep -q 'sha256sum' "$release"
+if grep -qE 'git push|kubectl apply|helm upgrade|ssh ' "$release"; then
+    echo "FAIL: release workflow deploys without a gate"
+    exit 1
+fi
 echo "Deploy config tests passed"
