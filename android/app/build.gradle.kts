@@ -7,6 +7,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val keepsakeVersionCode = providers.gradleProperty("KEEPSAKE_VERSION_CODE").orElse("1").get().toInt()
+val keepsakeVersionName = providers.gradleProperty("KEEPSAKE_VERSION_NAME").orElse("0.1.0").get()
+val releaseStoreFile = providers.environmentVariable("KEEPSAKE_RELEASE_STORE_FILE")
+val releaseStorePassword = providers.environmentVariable("KEEPSAKE_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = providers.environmentVariable("KEEPSAKE_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = providers.environmentVariable("KEEPSAKE_RELEASE_KEY_PASSWORD")
+
 android {
     namespace = "com.keepsake.app"
     compileSdk = 37
@@ -15,9 +22,20 @@ android {
         applicationId = "com.keepsake.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = keepsakeVersionCode
+        versionName = keepsakeVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseStoreFile.isPresent) {
+            create("release") {
+                storeFile = file(releaseStoreFile.get())
+                storePassword = releaseStorePassword.get()
+                keyAlias = releaseKeyAlias.get()
+                keyPassword = releaseKeyPassword.get()
+            }
+        }
     }
 
     buildTypes {
@@ -27,7 +45,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = null
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
