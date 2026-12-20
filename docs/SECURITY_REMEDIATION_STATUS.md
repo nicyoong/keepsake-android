@@ -22,6 +22,8 @@ This file records the follow-up fixes after the prompt 19 security work.
 - Systemd backup service and daily timer config exist with config checks.
 - Password reset issues one time hashed tokens, revokes all sessions and is audited.
   Only a local outbox notifier exists; real email delivery is not implemented.
+- An audit retention job purges rows older than 365 days by default. The database
+  function rejects cutoffs younger than 30 days and normal delete stays blocked.
 
 ## Tests run
 
@@ -39,7 +41,7 @@ This file records the follow-up fixes after the prompt 19 security work.
 - No physical device test and no rooted device protection.
 - No installed or live scheduled backup job and no live point in time recovery run.
 - No live deployment restore.
-- Audit rows have no retention job. A database admin can still disable the audit trigger.
+- A database admin can still disable the audit trigger.
 - No CVE scanner, dependency lockfile or container scan exists.
 - The CI workflow was not run on a runner.
 - Documentation outside this file still needs an update for the fixed items.

@@ -8,6 +8,9 @@
   timestamp.
 - A PostgreSQL trigger raises an error on every UPDATE and DELETE. Audit rows are append
   only through the application database role.
+- `AuditRetentionJob` runs daily at 03:15 and calls `purge_security_audit_events` for rows
+  older than `KEEPSAKE_AUDIT_RETENTION_DAYS` (default 365 days). The function keeps rows
+  younger than 30 days and rejects recent cutoffs. Normal DELETE still fails.
 - The repository exposes only append and query operations for owned reads.
   `GET /api/v1/account/audit` exports the caller's events with `Cache-Control: no-store`.
   There is no API to edit audit events.
@@ -66,10 +69,11 @@ document text and no full request bodies.
 
 ## 6. Gaps
 
-- There is no alerting, log shipping or retention purge job.
+- There is no alerting or log shipping. Audit rows older than the retention period are
+  purged by the scheduled job.
 - Storage upload and download, session listing and audit export are audited. Key
   rotation, permission changes and some security setting changes are still not audited.
-- Audit rows stay after account deletion by design. A legal retention policy is a
-  deployment decision.
+- Audit rows stay after account deletion until the retention job removes them. A legal
+  retention policy is a deployment decision.
 - The append only trigger stops UPDATE and DELETE, but a table owner or superuser can
   disable triggers. Use a least privilege application role in production.

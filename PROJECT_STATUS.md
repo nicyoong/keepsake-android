@@ -857,6 +857,7 @@ recorded in the sections above and in the feature guides under `docs/`.
   lockfile or container scan exists.
 - Password reset exists with a local outbox notifier. No real email delivery, MFA,
   account recovery, OIDC provider or Android session management UI exists.
-- Audit covers uploads, downloads, session listing and self service export. Key rotation
-  and some security setting changes are not audited.
+- Audit covers uploads, downloads, session listing and self service export. A daily
+  retention job purges rows older than 365 days by default with a 30 day minimum.
+  Key rotation and some security setting changes are not audited.
 - Rooted or compromised devices are not fully protected.

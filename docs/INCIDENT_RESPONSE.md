@@ -20,7 +20,7 @@ Assign named people before production use. No on call rota exists in the reposit
   downloads. Accounts can export their own events through `GET /api/v1/account/audit`.
 - Application logs with correlation ids and no secrets or document content.
 - Database audit trigger failures that indicate an attempted update or delete of audit
-  rows.
+  rows. The scheduled retention job deletes only rows older than the retention window.
 - Monitoring alerts on error rate, login failures, storage errors and disk or database
   capacity. No alert rules are defined in this repository yet.
 - User reports of unexpected sessions, documents or unauthorized changes.

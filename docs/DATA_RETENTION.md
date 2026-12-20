@@ -13,7 +13,7 @@ This document states how long classes of data live and what deletion means.
 | Sync records and idempotency keys | Until account deletion |
 | Auth sessions | Until revoked, expired or account deletion |
 | Refresh tokens | 30 days or until revoked or account deletion |
-| Security audit events | Kept after account deletion for security traceability |
+| Security audit events | Kept after account deletion, then purged after 365 days by default |
 | Encrypted object files | Until document or account deletion |
 
 Server data uses explicit deletion. There is no scheduled purge job for inactive accounts
