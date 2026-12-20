@@ -185,7 +185,13 @@ class SecurityConfig {
                         "/api/v1/auth/password-reset/request",
                         "/api/v1/auth/password-reset/confirm",
                     ).permitAll()
-                    .requestMatchers("/api/v1/health", "/actuator/health", "/actuator/info")
+                    .requestMatchers(
+                        "/api/v1/health",
+                        "/api/v1/health/live",
+                        "/api/v1/health/ready",
+                        "/actuator/health",
+                        "/actuator/info",
+                    )
                     .permitAll()
                     .anyRequest()
                     .authenticated()
