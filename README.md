@@ -100,29 +100,58 @@ without a backend. Debug builds may use HTTP to `10.0.2.2:8080`; release builds 
 cleartext traffic. The app has no login screen yet, so backend account flows need a
 client such as curl or another test client.
 
-## Backend
+## Backend and database startup
 
-    cd backend
-    ./gradlew build
-
-Start PostgreSQL and the backend with one command:
+Start the local PostgreSQL and backend stack:
 
     cd infrastructure
-    cp .env.example .env
     docker compose up -d
 
-The backend runs on port 8080. Health endpoint:
+The local compose file uses development defaults only. Flyway creates the schema on
+first start. PostgreSQL 16 with pgvector stores data in the named volume
+`pgvector_data`. Check health:
 
-    curl http://localhost:8080/api/v1/health
+    curl http://localhost:8080/api/v1/health/live
+    curl http://localhost:8080/api/v1/health/ready
 
-Swagger UI is at http://localhost:8080/swagger-ui.html in the local profile and needs an
-access token. The production profile disables API docs and Swagger UI.
-The API contract, security model and module boundaries are in `docs/API.md`,
-`docs/SECURITY.md` and `docs/BACKEND_ARCHITECTURE.md`. See `backend/README.md` for the
-environment variables and the test commands.
+`ready` runs a database check and returns 503 when the database is unavailable. Build
+the backend jar with `cd backend && ./gradlew build`. The jar is
+`backend/server/app/build/libs/keepsake-server.jar`. Swagger UI is at
+`http://localhost:8080/swagger-ui.html` in the local profile and needs an access token.
+The production profile disables it. For a production-like stack use
+`deploy/docker-compose.prod.yml` and `docs/PRODUCTION_DEPLOYMENT.md`.
 
-The Android app does not need the backend. It stays usable offline and no feature
-calls the network client in this milestone.
+## Database setup
+
+- Flyway owns PostgreSQL migrations V1 to V14 under
+  `backend/server/persistence/src/main/resources/db/migration`.
+- Embedded PostgreSQL tests run the real migrations. Android Room tests cover upgrades
+  from supported earlier versions. Room schema JSON export is currently git ignored.
+- Never edit an applied Flyway migration. Add a new migration with a compatibility plan.
+- Local compose exposes PostgreSQL on port 5432 for development. The production compose
+  file does not publish a database port.
+
+## Running tests
+
+Backend build and all backend tests:
+
+    cd backend
+    ./gradlew build --console=plain
+
+Android all module unit tests, lint and debug build:
+
+    cd android
+    ./gradlew testDebugUnitTest :app:lintDebug :app:assembleDebug \
+      -x checkDebugUnitTestAarMetadata -x checkReleaseUnitTestAarMetadata \
+      -x checkDebugAarMetadata -x checkReleaseAarMetadata --console=plain
+
+The metadata exclusions are required because AGP 8.7.3 does not understand compile SDK
+37 metadata. Script tests use fake tools or temporary files and do not need Docker:
+
+    for test in scripts/test_*.sh; do bash "$test" || exit 1; done
+
+Some checks, such as real CVE scans, need external tools or network access. Review
+`docs/CI_CD.md` and `docs/DEPENDENCY_SECURITY.md` for the exact CI steps and limits.
 
 ## Project status
 
