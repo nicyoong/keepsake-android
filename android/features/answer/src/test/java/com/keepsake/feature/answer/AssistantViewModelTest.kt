@@ -7,6 +7,8 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.*
 import org.junit.After
@@ -139,6 +141,70 @@ class AssistantViewModelTest {
         advanceUntilIdle()
         coVerify { repo.deleteConversation("acct-a", "c2") }
         assertEquals(null, vm.uiState.value.activeConversationId)
+    }
+
+    @Test
+    fun `citation opens a document event and feedback is saved`() = runTest(dispatcher) {
+        val repo = mockk<AssistantRepository>(relaxed = true)
+        every { repo.observeConversations("acct-a") } returns flowOf(emptyList())
+        val documents = mockk<DocumentRepository>()
+        every { documents.observeActive() } returns flowOf(emptyList())
+        val account = object : AssistantAccountProvider { override suspend fun activeAccountId() = "acct-a" }
+        val policy = object : AssistantPolicyRepository {
+            override suspend fun get(accountId: String) = AiProcessingPolicy()
+            override suspend fun save(accountId: String, policy: AiProcessingPolicy) = Unit
+        }
+        val vm = AssistantViewModel(
+            mockk<AssistantRunner>(relaxed = true), ConversationManager(repo), repo,
+            policy, documents, account,
+        )
+        advanceUntilIdle()
+        val citation = CitationRef(
+            "c1", "d1", 1, "Policy snippet", EvidenceSourceType.USER_CONFIRMED, true, pageNumber = 2,
+        )
+
+        vm.openCitation(citation)
+        assertEquals(citation, vm.uiState.value.selectedCitation)
+        val event = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { vm.events.first() }
+        vm.openCitedDocument()
+        advanceUntilIdle()
+
+        assertEquals(null, vm.uiState.value.selectedCitation)
+        assertEquals(AssistantUiEvent.OpenDocument("d1", 2, "Policy snippet"), event.await())
+        vm.submitFeedback("m1", FeedbackRating.HELPFUL)
+        advanceUntilIdle()
+        coVerify { repo.saveFeedback("acct-a", "m1", FeedbackRating.HELPFUL, any()) }
+    }
+
+    @Test
+    fun `an unexpected runner error is reported with retry`() = runTest(dispatcher) {
+        val repo = mockk<AssistantRepository>(relaxed = true)
+        every { repo.observeConversations("acct-a") } returns flowOf(emptyList())
+        val documents = mockk<DocumentRepository>()
+        every { documents.observeActive() } returns flowOf(emptyList())
+        val account = object : AssistantAccountProvider { override suspend fun activeAccountId() = "acct-a" }
+        val policy = object : AssistantPolicyRepository {
+            override suspend fun get(accountId: String) = AiProcessingPolicy()
+            override suspend fun save(accountId: String, policy: AiProcessingPolicy) = Unit
+        }
+        val runner = object : AssistantRunner {
+            override fun ask(
+                accountId: String,
+                conversationId: String?,
+                question: String,
+                clientMessageId: String,
+            ): kotlinx.coroutines.flow.Flow<AssistantStreamEvent> = error("offline")
+            override fun cancel(assistantMessageId: String) = Unit
+        }
+        val vm = AssistantViewModel(runner, ConversationManager(repo), repo, policy, documents, account)
+        advanceUntilIdle()
+
+        vm.send("When does it expire?")
+        advanceUntilIdle()
+
+        assertEquals("The assistant could not finish. Try again.", vm.uiState.value.errorMessage)
+        assertTrue(vm.uiState.value.canRetry)
+        assertTrue(!vm.uiState.value.isStreaming)
     }
 
     private fun message(id: String, conversationId: String, role: MessageRole = MessageRole.USER, status: MessageStatus = MessageStatus.COMPLETE, answerStatus: AnswerStatus? = null): AssistantMessage {
