@@ -26,8 +26,46 @@ Key decisions (see `docs/12-adrs/`):
 - Evidence only answers: every claim cites a source span (`docs/07-ingestion.md`,
   `docs/09-security-threats.md`).
 
-This milestone establishes the project foundation only. No business features are
-implemented yet.
+## What Keepsake does
+
+Keepsake is an offline first personal information manager. It imports PDF, PNG and
+JPEG documents, extracts text on the device, finds dates, amounts, entities and
+relationships, builds a timeline, searches the local library and answers questions
+with citations from stored evidence. An optional Spring Boot backend provides
+accounts, document storage, sync, automation and account export and deletion.
+
+## Current status
+
+The app and backend build and their local tests pass. The Android UI has no login,
+onboarding or privacy preference screen yet, so backend account, sync and automation
+flows cannot be completed from the app. Android sync handles documents only. The
+backend connects as the table owner, so row level security is not enforced.
+See `docs/SECURITY_REMEDIATION_STATUS.md` and `docs/FINAL_ENGINEERING_REPORT.md`.
+
+## System architecture
+
+- Android is a local first Compose app with Room storage. Import, OCR, extraction,
+  search, graph, timeline, reminders and assistant run on the device.
+- The backend is a Spring Boot modular monolith with Flyway owned PostgreSQL and
+  encrypted filesystem object storage under `/api/v1`.
+- Document objects are AES-256-GCM encrypted per upload part. Release network traffic
+  must use HTTPS; only debug builds allow cleartext to the emulator host.
+- WorkManager runs import, processing, reminders, transfers, sync and automation with
+  durable state. Retry policies are bounded.
+- Backend drift is handled with optimistic concurrency, account scoped tokens and a
+  signed sync cursor. Android currently applies document sync records only.
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Android UI | Kotlin 2.0.20, Jetpack Compose, Material 3, Navigation Compose |
+| Android data | Room 2.7.1, bundled SQLite 3.46.0 with FTS5, WorkManager, Hilt |
+| Android network | Retrofit, OkHttp, kotlinx serialization, Android Keystore token store |
+| Backend | Kotlin 2.0.21, Spring Boot 3.4.1, Spring Security, Spring JDBC and JPA |
+| Database | PostgreSQL 16 with pgvector image, Flyway 10.20.1 |
+| Build | Gradle 8.14 for Android, Gradle 9.0.0 for backend, JDK 17 |
+| Delivery | Docker multi stage image, Compose, GitHub Actions |
 
 ## Prerequisites
 
