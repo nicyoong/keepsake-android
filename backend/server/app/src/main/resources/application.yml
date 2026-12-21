@@ -1,6 +1,8 @@
 spring:
   application:
     name: keepsake-server
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   profiles:
     default: local
   jackson:
@@ -14,10 +16,6 @@ server:
   error:
     include-message: never
     include-stacktrace: never
-
-spring:
-  lifecycle:
-    timeout-per-shutdown-phase: 20s
 
 management:
   endpoints:
