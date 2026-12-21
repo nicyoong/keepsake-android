@@ -38,7 +38,8 @@ key was deleted and is not a release key.
 
 Outputs:
 
-- `android/app/build/outputs/apk/release/app-release.apk`
+- `android/app/build/outputs/apk/release/app-release-unsigned.apk` when unsigned, or
+  `app-release.apk` when signing values are set
 - `android/app/build/outputs/bundle/release/app-release.aab`
 
 The metadata exclusions are a local workaround because AGP 8.7.3 does not understand
