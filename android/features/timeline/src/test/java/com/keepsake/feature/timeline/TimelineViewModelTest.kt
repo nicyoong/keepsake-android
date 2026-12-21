@@ -15,6 +15,7 @@ import com.keepsake.domain.timeline.ReminderPolicy
 import com.keepsake.domain.timeline.ReminderPolicyRepository
 import com.keepsake.domain.timeline.ReminderRepository
 import com.keepsake.domain.timeline.ReminderState
+import com.keepsake.domain.timeline.ReminderType
 import com.keepsake.domain.timeline.ReminderScheduler
 import com.keepsake.domain.timeline.ScheduleOutcome
 import com.keepsake.domain.timeline.SyncEventReminders
@@ -31,6 +32,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -225,9 +228,83 @@ class TimelineViewModelTest {
             listOf(TimelineDocument("d1", "Policy", "PDF"))
     }
 
+    @Test
+    fun `selected event actions call the editor and report the result`() = runTest {
+        repository.selected = event
+        val model = viewModel()
+        backgroundScope.launch { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        suspend fun act(action: () -> Unit, expected: String) {
+            model.select(event)
+            advanceUntilIdle()
+            action()
+            advanceUntilIdle()
+            assertEquals(expected, model.uiState.value.message)
+            assertNull(model.uiState.value.selected)
+        }
+        act({ model.completeSelected() }, "Event completed")
+        act({ model.reopenSelected() }, "Event reopened")
+        act({ model.dismissSelected() }, "Event dismissed")
+        act({ model.rejectSelected() }, "Event rejected")
+        assertEquals(
+            listOf("complete:e1", "reopen:e1", "dismiss:e1", "reject:e1"),
+            editor.changes,
+        )
+    }
+
+    @Test
+    fun `a failed event action keeps the selection and reports the error`() = runTest {
+        editor.failComplete = true
+        repository.selected = event
+        val model = viewModel()
+        backgroundScope.launch { model.uiState.collect { } }
+        advanceUntilIdle()
+        model.select(event)
+        advanceUntilIdle()
+
+        model.completeSelected()
+        advanceUntilIdle()
+
+        assertEquals("The event could not be changed", model.uiState.value.message)
+        assertEquals("e1", model.uiState.value.selected?.id)
+    }
+
+    @Test
+    fun `opening an event navigates to its month and selects it`() = runTest {
+        repository.selected = event
+        val model = viewModel()
+        backgroundScope.launch { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        model.openEvent("missing")
+        model.openEvent(null)
+        model.openEvent("e1")
+        advanceUntilIdle()
+
+        assertEquals(YearMonth.of(2026, 4), model.uiState.value.month)
+        assertEquals("e1", model.uiState.value.selected?.id)
+        assertEquals(LocalDate.of(2026, 4, 1), repository.lastQuery?.from)
+    }
+
+    @Test
+    fun `opening a document emits one navigation event`() = runTest {
+        val model = viewModel()
+        val event = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            model.events.first()
+        }
+
+        model.openDocument("d1")
+        advanceUntilIdle()
+
+        assertEquals(TimelineUiEvent.OpenDocument("d1"), event.await())
+    }
+
     private class FakeEditor : TimelineEventEditor {
         var created: EventDraft? = null
         val confirmed = mutableListOf<String>()
+        val changes = mutableListOf<String>()
+        var failComplete = false
         override suspend fun create(draft: EventDraft, at: Long): String? {
             created = draft
             return "event:user:1"
@@ -236,14 +313,26 @@ class TimelineViewModelTest {
             created = draft
             return true
         }
-        override suspend fun complete(id: String, at: Long): Boolean = true
-        override suspend fun reopen(id: String, at: Long): Boolean = true
-        override suspend fun dismiss(id: String, at: Long): Boolean = true
+        override suspend fun complete(id: String, at: Long): Boolean {
+            changes += "complete:$id"
+            return !failComplete
+        }
+        override suspend fun reopen(id: String, at: Long): Boolean {
+            changes += "reopen:$id"
+            return true
+        }
+        override suspend fun dismiss(id: String, at: Long): Boolean {
+            changes += "dismiss:$id"
+            return true
+        }
         override suspend fun confirm(id: String, at: Long): Boolean {
             confirmed += id
             return true
         }
-        override suspend fun reject(id: String, at: Long): Boolean = true
+        override suspend fun reject(id: String, at: Long): Boolean {
+            changes += "reject:$id"
+            return true
+        }
     }
 
     private class FakeReminders : ReminderRepository {
