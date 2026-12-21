@@ -29,3 +29,7 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.coroutines.test)
 }
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}

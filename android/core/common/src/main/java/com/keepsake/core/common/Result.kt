@@ -5,9 +5,9 @@ package com.keepsake.core.common
  *
  * [Success] wraps a non-null value; [Failure] wraps a [Throwable].
  */
-sealed interface Result<T> {
-    data class Success<T>(val value: T) : Result<T>
-    data class Failure(val error: Throwable) : Result<Nothing>
+sealed class Result<out T> {
+    data class Success<T>(val value: T) : Result<T>()
+    data class Failure(val error: Throwable) : Result<Nothing>()
 
     val isSuccess: Boolean
         get() = this is Success
@@ -15,18 +15,23 @@ sealed interface Result<T> {
     fun <R> map(transform: (T) -> R): Result<R> =
         when (this) {
             is Success -> Success(transform(value))
-            is Failure -> this as Result<R>
+            is Failure -> this
         }
 
     fun getOrNull(): T? = (this as? Success)?.value
-    fun getOrDefault(default: T): T = (this as? Success)?.value ?: default
+
+    fun getOrDefault(default: @UnsafeVariance T): T =
+        when (this) {
+            is Success -> value
+            is Failure -> default
+        }
 
     companion object {
         fun <T> of(block: () -> T): Result<T> {
             return try {
-                Success(block()) as Result<T>
+                Success(block())
             } catch (t: Throwable) {
-                Failure(t) as Result<T>
+                Failure(t)
             }
         }
     }
