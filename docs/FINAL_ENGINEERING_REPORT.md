@@ -186,3 +186,49 @@ to the UI, and no full device acceptance run or live deployment was done.
   production server exists.
 - **Play Store readiness:** not ready. No listing, screenshots, privacy policy URL,
   Data safety form, Play Console setup or real API URL exists.
+
+## Testing
+
+- **Android:** all module `testDebugUnitTest` passed with 545 result files, 1,571 tests,
+  0 failures. `:app:lintDebug` passed. Debug APK, unsigned release APK and AAB built.
+  The earlier instrumentation tests cover token encryption and disabled backup only
+  and were not rerun in this pass.
+- **Backend:** `./gradlew build` passed with 145 result files, 509 tests, 0 failures,
+  3 skipped. Embedded PostgreSQL tests cover real migrations, auth, storage, sync,
+  automation, RLS isolation and backup restore. Testcontainers skips without Docker.
+- **Integration:** backend controllers, DTOs, services and embedded database flows have
+  tests. Android network client tests cover DTO mapping and error paths. Full Android
+  to backend login, onboarding and multi-entity sync are not implemented or tested.
+- **End to end:** no full product acceptance run was done in this pass. No device or
+  emulator was connected. Earlier emulator checks are recorded in `PROJECT_STATUS.md`
+  and do not cover the missing login, full sync or acceptance journey.
+- **Security:** RLS isolation test, secret scan, secret scan test, secret hygiene and
+  static config checks passed. CVE and container scanners use fake scanners in tests.
+  No real CVE scan, dependency lockfile check or container build ran.
+- **Load:** no backend load test exists. Only host build timings and earlier synthetic
+  Android benchmarks exist. See `docs/PERFORMANCE_BASELINE.md`.
+
+## Git
+
+Branch `prompt-20-production-readiness`, base `05b83d56`, nothing pushed.
+
+- Every implementation commit includes its test, check script test or build check.
+- Two commits exceed 99 changed lines and history was not rewritten: `64cc76a1` has
+  105 lines and `37a259a3` has 108 lines. All other commits are below 100.
+- Docs only commits were validated with `git diff --check`.
+- No em dash or en dash appears in added source, comments or commit metadata.
+- The commits below are through `1eb9098f`. The final report edits follow as docs only.
+
+| Commit | Lines | Title and description |
+|---|---|---|
+| `b8d57fb4` | 63 | Record the Prompt 20 integration gap report. List verified gaps and the limits of what can be checked. |
+| `64cc76a1` | 105 | Add liveness and database readiness health endpoints. Check the database and hide failure detail. |
+| `b3e17767` | 51 | Add graceful shutdown and bounded database pool settings. Configure drain, probe flags and timeouts. |
+| `230fc49c` | 48 | Add service and trace fields with log rotation. Extend logs and add a rolling policy. |
+| `a446f702` | 15 | Add a container health check for readiness. Install curl and add a readiness check. |
+| `37a259a3` | 108 | Add a production compose file with checks. Keep PostgreSQL private and persist data. |
+| `77b4e59e` | 55 | Add a production environment template and check. List required values with empty secrets. |
+| `5ef0bff1` | 76 | Read release signing from the environment and fix R8 and lint. Support external values and optional classes. |
+| `89cb298c` | 28 | Extend CI with release, lint and production config checks. Run all tests and checks. |
+| `77c732f1` | 15 | Treat empty release signing values as unsigned. Keep builds working without CI secrets. |
+| `eb92cc44` | 74 | Add a manual release workflow with artifacts and checksums. Build, test and store versioned artifacts. |
