@@ -300,6 +300,80 @@ class TimelineViewModelTest {
         assertEquals(TimelineUiEvent.OpenDocument("d1"), event.await())
     }
 
+    @Test
+    fun `a reminder in the past is refused and a disabled one is cancelled`() = runTest {
+        val model = viewModel()
+        backgroundScope.launch { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        model.setReminderEnabled(reminder(clock.now().minusSeconds(60)), true)
+        advanceUntilIdle()
+        assertEquals("This reminder time has passed", model.uiState.value.message)
+
+        model.consumeMessage()
+        advanceUntilIdle()
+        model.setReminderEnabled(reminder(clock.now().plusSeconds(3600)), false)
+        advanceUntilIdle()
+        assertEquals(listOf("r1"), scheduler.cancelled)
+        assertEquals(listOf("r1" to false), reminders.toggled)
+    }
+
+    @Test
+    fun `enabling a future reminder schedules it and records the mark`() = runTest {
+        val model = viewModel()
+        backgroundScope.launch { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        model.setReminderEnabled(reminder(clock.now().plusSeconds(3600)), true)
+        advanceUntilIdle()
+
+        assertEquals("r1", scheduler.scheduled.last())
+        assertEquals(listOf("r1"), reminders.scheduledMarks.last())
+        assertEquals(listOf("r1" to true), reminders.toggled)
+    }
+
+    @Test
+    fun `scheduling failures report their status`() = runTest {
+        val model = viewModel()
+        backgroundScope.launch { model.uiState.collect { } }
+        advanceUntilIdle()
+        val future = reminder(clock.now().plusSeconds(3600))
+
+        scheduler.outcome = ScheduleOutcome.NOTIFICATIONS_DISABLED
+        model.setReminderEnabled(future, true)
+        advanceUntilIdle()
+        assertFalse(model.uiState.value.notificationsAllowed)
+        assertEquals("Turn on notifications to receive reminders", model.uiState.value.message)
+
+        model.consumeMessage()
+        scheduler.outcome = ScheduleOutcome.FAILED
+        model.setReminderEnabled(future, true)
+        advanceUntilIdle()
+        assertEquals("The reminder could not be scheduled", model.uiState.value.message)
+    }
+
+    @Test
+    fun `notification details preference is stored and shown`() = runTest {
+        val model = viewModel()
+        backgroundScope.launch { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        model.setShowNotificationDetails(true)
+        advanceUntilIdle()
+
+        assertTrue(visibility.showEventDetails())
+        assertTrue(model.uiState.value.showNotificationDetails)
+    }
+
+    private fun reminder(triggerAt: Instant) = Reminder(
+        id = "r1",
+        eventId = "e1",
+        triggerAt = triggerAt,
+        type = ReminderType.LEAD_1_DAY,
+        notificationId = 1,
+        createdAt = 1L,
+    )
+
     private class FakeEditor : TimelineEventEditor {
         var created: EventDraft? = null
         val confirmed = mutableListOf<String>()
@@ -337,6 +411,8 @@ class TimelineViewModelTest {
 
     private class FakeReminders : ReminderRepository {
         val stored = mutableListOf<Reminder>()
+        val toggled = mutableListOf<Pair<String, Boolean>>()
+        val scheduledMarks = mutableListOf<List<String>>()
         override fun observeForEvent(eventId: String): Flow<List<Reminder>> =
             flowOf(stored.filter { it.eventId == eventId })
         override suspend fun byId(id: String): Reminder? = stored.firstOrNull { it.id == id }
@@ -350,8 +426,14 @@ class TimelineViewModelTest {
             stored += plans.map { it.toReminder(at) }
             return stored
         }
-        override suspend fun setEnabled(id: String, enabled: Boolean, at: Long): Boolean = true
-        override suspend fun markScheduled(ids: List<String>, at: Long): Int = ids.size
+        override suspend fun setEnabled(id: String, enabled: Boolean, at: Long): Boolean {
+            toggled += id to enabled
+            return true
+        }
+        override suspend fun markScheduled(ids: List<String>, at: Long): Int {
+            scheduledMarks += ids
+            return ids.size
+        }
         override suspend fun markDelivered(id: String, at: Long): Boolean = true
         override suspend fun markFailed(id: String, reason: String, at: Long): Boolean = true
         override suspend fun cancel(id: String, at: Long): Boolean = true
@@ -370,12 +452,16 @@ class TimelineViewModelTest {
 
     private class FakeScheduler : ReminderScheduler {
         val scheduled = mutableListOf<String>()
+        val cancelled = mutableListOf<String>()
         var allowed = true
+        var outcome = ScheduleOutcome.SCHEDULED
         override suspend fun schedule(reminder: Reminder): ScheduleOutcome {
             scheduled += reminder.id
-            return ScheduleOutcome.SCHEDULED
+            return outcome
         }
-        override suspend fun cancel(reminderId: String) = Unit
+        override suspend fun cancel(reminderId: String) {
+            cancelled += reminderId
+        }
         override suspend fun cancelEvent(eventId: String) = Unit
         override suspend fun isScheduled(reminderId: String): Boolean = false
         override suspend fun notificationsAllowed(): Boolean = allowed
