@@ -60,3 +60,31 @@ This file records the follow-up fixes after the prompt 19 security work.
   here. The CI workflow was not run on a runner.
 - The deploy configs were checked by text assertions only; nginx, ModSecurity and
   PostgreSQL were not run with them here.
+
+## Prompt 20 additions
+
+- Liveness and readiness routes exist. Readiness checks the database and hides error
+  details. Tests cover live, ready and failed database readiness.
+- Production config enforces graceful shutdown, bounded Hikari timeouts, hidden health
+  details and a readiness health check in the container.
+- Console and JSON logs carry service, correlation, trace, operation and outcome
+  fields and roll JSON files with a size and age cap. Trace fields are placeholders;
+  no tracing exporter exists.
+- Production compose keeps PostgreSQL private, persists data and objects, sets resource
+  limits and reads secrets from a host file. An example template lists empty secrets.
+- Android release signing reads external environment values. R8 ignores the optional
+  PDFBox class, release lint passes, adaptive icons exist and release blocks cleartext.
+- CI runs all Android unit tests, lint, release build and the new config checks. The
+  release workflow is manual and has no deploy job.
+- A temporary test key signed the release APK and `apksigner verify` passed. No real
+  signing key exists in the repo.
+- Still open: no login UI, document only Android sync, inactive row level security,
+  unswitched database role, placeholder API URL, no real email, MFA, OIDC or device run.
+
+### Prompt 20 test results
+
+- Backend `./gradlew build`: BUILD SUCCESSFUL, 509 tests, 0 failures, 3 skipped.
+- Android all module `testDebugUnitTest` plus lint, debug, release and bundle: passed,
+  1,571 tests, 0 failures, with AAR metadata exclusions.
+- All `scripts/test_*.sh`, dependency hygiene, secret scan and container hardening
+  text checks passed. Real scanners and Docker were not run.
