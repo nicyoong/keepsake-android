@@ -115,3 +115,74 @@ to the UI, and no full device acceptance run or live deployment was done.
   crash or partial upload fault injection suite exists.
 - Graceful shutdown drains requests for up to 20 seconds. Readiness fails on database
   loss. Retry policies and recovery limits are documented in architecture guides.
+
+## Security
+
+- **Authentication:** Argon2id password hashes, short lived HS256 access tokens with
+  key id rotation, hashed rotating refresh tokens, server side session records and
+  logout and session revocation. Shared PostgreSQL rate limits cover auth abuse.
+- **Authorization:** Service layer ownership checks scope every account read. A foreign
+  id returns not found or forbidden without confirming existence. Upload and download
+  tickets are account scoped and audited.
+- **Encryption:** TLS is a deployment control. Uploaded object parts use AES-256-GCM
+  with session and part bound associated data and a rotating key ring. Android tokens
+  use an Android Keystore key. Room metadata, audit rows and exports are not encrypted
+  by the application.
+- **Key management:** JWT, sync cursor and storage keys support key ids and previous
+  key lists. No automated key rotation timer, key recovery or hardware key store exists
+  on the server.
+- **Privacy:** Local first processing, privacy preferences in the assistant, hidden
+  notification details by default, account export and deletion, bounded audit
+  retention and no analytics SDK. No end to end encryption exists.
+- **Known limits:** Login UI, MFA, email verification and OIDC are missing. RLS is not
+  active at runtime. No database administrator protection for audit triggers, no root
+  or compromised device protection, no biometric lock and no remote wipe. CVE scanners
+  were tested with fake tools only. No formal security audit exists.
+
+## Performance
+
+- **Environment:** Windows development host, Temurin 17, no Docker, no device or
+  emulator, no production-like server. Not a production capacity test.
+- **Throughput:** Not measured. No backend load test exists.
+- **Latency:** No API p50, p95 or p99 was measured. Existing host-only figures are about
+  6 ms average search query and about 17 ms average assistant pipeline on synthetic
+  data. They are not server guarantees.
+- **Resource consumption:** Not measured for backend CPU, memory, database or disk.
+  Compose limits are configured at 2 CPU and 2 GB for PostgreSQL, and 2 CPU and 1 GB
+  for the backend, without evidence that these values are sufficient.
+- **Bottlenecks:** Large PDF local analysis, related document graph reads and FTS index
+  maintenance are known local costs. No server bottleneck was measured. Do not tune
+  without a load test.
+
+## Deployment
+
+- **Docker:** Multi stage backend image, Java 21 JRE runtime, non root user uid 10001,
+  curl based readiness health check. The image was not built because Docker is absent.
+- **CI/CD:** `security.yml` runs backend build and scanners, Android all module tests,
+  lint, debug and release builds. `release.yml` is manual, uses protected signing
+  secrets and stores APK, AAB, jar and SHA-256 checksums. No deploy job exists.
+- **Environment:** Production compose binds the backend to localhost, keeps PostgreSQL
+  private, persists database and object volumes, sets resource limits and loads secrets
+  from a host file example with empty secret values. Runtime not executed.
+- **Monitoring:** Public liveness and database readiness checks, Actuator meters behind
+  auth, rolling console and JSON logs with correlation id. No exporter, dashboard or
+  tracing backend exists.
+- **Alerting:** Severity levels and alert conditions are documented in
+  `docs/ALERTING.md`; no live alert rules or on call rota exist.
+- **Runbooks:** Deployment, operations, incident response, backup, restore and disaster
+  recovery guides exist. Restore drills and timer installation are still required.
+
+## Release
+
+- **Android version:** default `0.1.0`, version code `1`. Inputs are overridable by
+  Gradle properties and the release workflow.
+- **Build status:** debug, unsigned release APK and AAB build. All Android unit tests
+  and lint pass with AAR metadata exclusions.
+- **Artifacts:** `android/app/build/outputs/apk/release/app-release-unsigned.apk` and
+  `android/app/build/outputs/bundle/release/app-release.aab`.
+- **Signing status:** external keystore support works. A temporary test key produced a
+  valid V2 signed APK and was removed. No real release key exists here.
+- **Backend status:** jar builds and tests pass. No image was built or deployed and no
+  production server exists.
+- **Play Store readiness:** not ready. No listing, screenshots, privacy policy URL,
+  Data safety form, Play Console setup or real API URL exists.
