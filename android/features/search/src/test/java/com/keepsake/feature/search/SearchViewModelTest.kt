@@ -16,6 +16,8 @@ import com.keepsake.domain.search.SearchResult
 import com.keepsake.domain.search.SearchSnippet
 import com.keepsake.domain.search.SnippetSegment
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -172,6 +174,66 @@ class SearchViewModelTest {
         assertEquals(SearchFilter(), viewModel.uiState.value.filter)
     }
 
+    @Test
+    fun `deleting and clearing history calls the store`() = runTest(dispatcher) {
+        val history = FakeHistoryRepository()
+        val viewModel = viewModel(FakeSearchRepository(), history)
+        collect(viewModel)
+        advanceUntilIdle()
+
+        viewModel.deleteHistory("h1")
+        viewModel.clearHistory()
+        advanceUntilIdle()
+
+        assertEquals(listOf("h1"), history.deleted)
+        assertTrue(history.cleared)
+    }
+
+    @Test
+    fun `opening a result records history and emits a document event`() = runTest(dispatcher) {
+        val repository = FakeSearchRepository()
+        val history = FakeHistoryRepository()
+        val viewModel = viewModel(repository, history)
+        collect(viewModel)
+        advanceUntilIdle()
+        viewModel.setQuery("acme")
+        advanceTimeBy(SearchViewModel.DEBOUNCE_MS + 1)
+        advanceUntilIdle()
+
+        val event = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            viewModel.events.first()
+        }
+        viewModel.open(viewModel.uiState.value.results.single())
+        advanceUntilIdle()
+
+        val opened = event.await() as SearchUiEvent.OpenDocument
+        assertEquals("d-acme", opened.documentId)
+        assertEquals(2, opened.page)
+        assertEquals("acme", opened.highlight)
+        assertEquals(listOf("acme"), history.recorded)
+    }
+
+    @Test
+    fun `retry repeats a failed search`() = runTest(dispatcher) {
+        val repository = FakeSearchRepository()
+        repository.failNext = true
+        val viewModel = viewModel(repository)
+        collect(viewModel)
+        advanceUntilIdle()
+
+        viewModel.setQuery("acme")
+        advanceTimeBy(SearchViewModel.DEBOUNCE_MS + 1)
+        advanceUntilIdle()
+        assertEquals("Search is unavailable right now", viewModel.uiState.value.errorMessage)
+
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.value.errorMessage)
+        assertEquals(2, repository.requests.size)
+        assertTrue(viewModel.uiState.value.results.isNotEmpty())
+    }
+
     private fun TestScope.collect(viewModel: SearchViewModel) {
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect() }
     }
@@ -190,9 +252,14 @@ private class FakeSearchRepository(
     private val pages: Int = 1,
 ) : SearchRepository {
     val requests = mutableListOf<SearchRequest>()
+    var failNext = false
 
     override suspend fun search(request: SearchRequest): SearchPage {
         requests += request
+        if (failNext) {
+            failNext = false
+            error("db down")
+        }
 
         val base = request.query.terms.firstOrNull() ?: "result"
         val pageIndex = requests.size
@@ -228,6 +295,8 @@ private class FakeSearchRepository(
 
 private class FakeHistoryRepository : SearchHistoryRepository {
     val recorded = mutableListOf<String>()
+    val deleted = mutableListOf<String>()
+    var cleared = false
     private val entries = MutableStateFlow<List<SearchHistoryEntry>>(emptyList())
 
     override fun observeRecent() = entries
@@ -238,11 +307,13 @@ private class FakeHistoryRepository : SearchHistoryRepository {
     }
 
     override suspend fun delete(id: String): Boolean {
+        deleted += id
         entries.value = entries.value.filterNot { it.id == id }
         return true
     }
 
     override suspend fun clear() {
+        cleared = true
         entries.value = emptyList()
     }
 }
