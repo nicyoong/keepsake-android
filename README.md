@@ -153,19 +153,47 @@ The metadata exclusions are required because AGP 8.7.3 does not understand compi
 Some checks, such as real CVE scans, need external tools or network access. Review
 `docs/CI_CD.md` and `docs/DEPENDENCY_SECURITY.md` for the exact CI steps and limits.
 
-## Project status
+## Building releases
 
-See `PROJECT_STATUS.md` for completed milestones, current structure, technology
-versions, build verification results, known issues, and the next milestone.
+Backend image and Android release commands are in `docs/ANDROID_RELEASE.md` and
+`docs/PRODUCTION_DEPLOYMENT.md`. In short:
 
-## Code quality
+    docker build -t keepsake-server:1.0.0 backend
+    cd android
+    ./gradlew :app:assembleRelease :app:bundleRelease \
+      -x checkDebugAarMetadata -x checkReleaseAarMetadata --console=plain
 
-- Kotlin formatting follows `android/.editorconfig` and `backend/.editorconfig`.
-- The backend uses ktlint and detekt.
-- Dependency management uses Gradle version catalogs in both `android` and `backend`.
+The release APK and AAB are written under `android/app/build/outputs/`. Without signing
+environment values the APK is unsigned. The signed path was verified with a temporary
+key, not a production key. The manual `release` GitHub workflow builds checks, stores
+artifacts and writes SHA-256 checksums. See `docs/RELEASE_PROCESS.md`.
 
-## Security
+## Deployment
 
-Do not commit real secrets or passwords. The backend reads credentials from the
-environment; the default `local` profile uses placeholder values that the
-infrastructure compose file overrides.
+- Local development: `docker compose -f infrastructure/docker-compose.yml up -d`.
+- Production template: `docker compose -f deploy/docker-compose.prod.yml up -d` after
+  setting values from `deploy/keepsake.env.example`. Production exposes the backend on
+  localhost only and keeps PostgreSQL private.
+- No Docker daemon was available for this pass, so container and compose runtime were
+  not executed. Use `docs/OPERATIONS_RUNBOOK.md` during deployment.
+- Runbooks, monitoring, alerting and disaster recovery are under `docs/`.
+
+## Documentation
+
+Start with `docs/INTEGRATION_GAP_REPORT.md`, `docs/FINAL_ENGINEERING_REPORT.md` and
+`docs/PRODUCTION_DEPLOYMENT.md`. Release and operations guides:
+`RELEASE_PROCESS.md`, `CI_CD.md`, `ANDROID_RELEASE.md`, `PLAY_STORE_CHECKLIST.md`,
+`MONITORING.md`, `ALERTING.md`, `OPERATIONS_RUNBOOK.md`, `PERFORMANCE_BASELINE.md`,
+`API_COMPATIBILITY.md`, `DISASTER_RECOVERY.md` and existing security and architecture
+documents. `PROJECT_STATUS.md` keeps the milestone history and test records.
+
+## Code quality and security
+
+- Kotlin formatting follows `android/.editorconfig` and `backend/.editorconfig`. No
+  detekt or ktlint Gradle task is configured yet; CI runs lint and tests.
+- Dependency management uses Gradle version catalogs in both projects.
+- Do not commit real secrets, keystores, passwords or personal documents. The backend
+  reads secrets from the environment. The secret scan runs in CI.
+- Report security limits are documented in `docs/SECURITY.md`,
+  `docs/SECURITY_REMEDIATION_STATUS.md` and `docs/THREAT_MODEL.md`. Do not claim
+  production readiness beyond the evidence in the final report.
