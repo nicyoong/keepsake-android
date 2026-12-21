@@ -1,6 +1,8 @@
 package com.keepsake.feature.answer
 import com.keepsake.domain.DocumentRepository
 import com.keepsake.domain.assistant.*
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -105,6 +107,40 @@ class AssistantViewModelTest {
         assertTrue(!vm.uiState.value.isStreaming)
         assertEquals("", vm.uiState.value.streamingText)
     }
+    @Test
+    fun `conversation actions create, rename, clear and delete`() = runTest(dispatcher) {
+        val repo = mockk<AssistantRepository>(relaxed = true)
+        every { repo.observeConversations("acct-a") } returns flowOf(emptyList())
+        every { repo.observeMessages("acct-a", any()) } returns flowOf(emptyList())
+        coEvery { repo.createConversation("acct-a", any(), any()) } returns
+            AssistantConversation("c2", "acct-a", "New conversation", 1L, 1L)
+        val documents = mockk<DocumentRepository>()
+        every { documents.observeActive() } returns flowOf(emptyList())
+        val account = object : AssistantAccountProvider { override suspend fun activeAccountId() = "acct-a" }
+        val policy = object : AssistantPolicyRepository {
+            override suspend fun get(accountId: String) = AiProcessingPolicy()
+            override suspend fun save(accountId: String, policy: AiProcessingPolicy) = Unit
+        }
+        val vm = AssistantViewModel(
+            mockk<AssistantRunner>(relaxed = true), ConversationManager(repo), repo,
+            policy, documents, account,
+        )
+        advanceUntilIdle()
+
+        vm.newConversation()
+        advanceUntilIdle()
+        assertEquals("c2", vm.uiState.value.activeConversationId)
+        vm.renameConversation("c2", "Policy")
+        vm.clearContext()
+        advanceUntilIdle()
+        coVerify { repo.renameConversation("acct-a", "c2", "Policy", any()) }
+        coVerify { repo.clearContext("acct-a", "c2", any()) }
+        vm.deleteConversation("c2")
+        advanceUntilIdle()
+        coVerify { repo.deleteConversation("acct-a", "c2") }
+        assertEquals(null, vm.uiState.value.activeConversationId)
+    }
+
     private fun message(id: String, conversationId: String, role: MessageRole = MessageRole.USER, status: MessageStatus = MessageStatus.COMPLETE, answerStatus: AnswerStatus? = null): AssistantMessage {
         val answer = answerStatus?.let { AssistantAnswer("Answer [1]", it, AnswerConfidence.HIGH) }
         return AssistantMessage(id, conversationId, role, "When does it expire?", status, 1L, answer = answer)
