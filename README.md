@@ -69,25 +69,36 @@ See `docs/SECURITY_REMEDIATION_STATUS.md` and `docs/FINAL_ENGINEERING_REPORT.md`
 
 ## Prerequisites
 
-- JDK 17 or 21 for the Android build toolchain. This machine has Java 25 only, so the
-  Android Gradle wrapper will use the installed JDK. See `PROJECT_STATUS.md` for the
-  build verification results on this host.
-- Android SDK with a recent platform and build tools. Set the SDK location in
-  `android/local.properties`:
+- JDK 17 for the Android and backend builds. Newer JDKs can fail with AGP 8.7.3 and
+  Kotlin 2.0.
+- Android SDK with platform 37 and build tools. Set the SDK path in
+  `android/local.properties`. Do not commit that file.
 
       sdk.dir=C:/path/to/Android/Sdk
 
-  Do not commit `local.properties`.
-- Docker for the backend PostgreSQL stack (see `infrastructure/README.md`).
-- A network connection so Gradle can download the wrapper and dependencies.
+- Docker Engine and Compose v2 for the local PostgreSQL and backend stack.
+- A network connection for the first Gradle wrapper and dependency download.
 
-## Android app
+## Environment configuration
+
+- Backend local and test profiles supply development defaults in
+  `backend/server/app/src/main/resources/application.yml`. Never use them in production.
+- The `prod` profile requires external values for the database, JWT secret, sync cursor
+  secret, storage encryption key, allowed origins and scanner host. Copy
+  `deploy/keepsake.env.example` and see `docs/PRODUCTION_DEPLOYMENT.md`.
+- Android release signing and version values come from environment variables and Gradle
+  properties. See `docs/ANDROID_RELEASE.md`. Never commit a keystore or password.
+
+## Android startup
 
     cd android
-    ./gradlew assembleDebug
-    ./gradlew test
+    ./gradlew :app:assembleDebug
 
-The app builds to `android/app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. Install it on a
+connected device or emulator with `adb install -r` and start Keepsake. The app works
+without a backend. Debug builds may use HTTP to `10.0.2.2:8080`; release builds block
+cleartext traffic. The app has no login screen yet, so backend account flows need a
+client such as curl or another test client.
 
 ## Backend
 
