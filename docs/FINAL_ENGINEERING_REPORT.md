@@ -72,3 +72,46 @@ to the UI, and no full device acceptance run or live deployment was done.
 - Android upgrades from schemas before version 13 still fail validation.
 - Room exported schema JSON is git ignored.
 - No audit protection exists against a database administrator disabling the trigger.
+
+## Architecture
+
+- **Android:** Kotlin, Jetpack Compose with Material 3, Navigation Compose, Hilt, Room
+  with bundled SQLite FTS5, WorkManager, Retrofit and OkHttp. Local first feature
+  modules keep domain logic independent of Android. Recovery work runs at startup and
+  through WorkManager.
+- **Spring Boot:** Kotlin modular monolith with common, domain, security, persistence,
+  api and app modules. Spring Boot 3.4.1 on Java 17 bytecode. Controllers validate
+  transport data, domain services own authorization and transactions, and persistence
+  uses JPA and JDBC.
+- **Database:** PostgreSQL 16 with Flyway migrations V1 to V14, UUID keys, check
+  constraints, indexes, partial unique indexes, soft delete tombstones, change feed,
+  audit tables, automation tables and prepared row level security policies.
+- **Storage:** Filesystem provider with account scoped keys, resumable multipart
+  upload, per part checksums, size and SHA-256 verification, immutable versions, quota
+  reservations, AES-256-GCM part encryption, key ring rotation and expiring download
+  tickets with one byte range.
+- **Events and automation:** Database backed automation events, rules, executions,
+  reminders, notifications, suggestions and audit. Scheduled jobs process work with
+  retry and deduplication. Android local reminders use WorkManager.
+- **Synchronization:** Transactional Room outbox with coalescing, ordered change feed,
+  HMAC signed account scoped cursors, idempotent push, optimistic concurrency,
+  tombstones and dependency retries. Apply handlers on Android cover documents only.
+- **AI:** Deterministic local retrieval and grounded answers with evidence and citation
+  validation. Hashing embeddings are local. Remote provider tests use fake providers
+  only. No provider is connected in production.
+
+## Reliability
+
+- Offline local features work without a backend. Pending Room operations survive
+  process death and retry through WorkManager with bounded retries.
+- Server state and local cache stay distinct. Conflicts are detected by version and
+  can be resolved by keeping local or server state; merged resolution UI is missing.
+- Reminder delivery is recorded only after WorkManager accepts unique work. Exact
+  timing is not guaranteed.
+- Backend upload sessions resume, finalization retries, and duplicate sync operations
+  are idempotent. Event processing suppresses duplicates by dedupe keys.
+- Backup and restore scripts verify checksums. An embedded PostgreSQL test restored a
+  dump, objects and rotated key ring. No live database restart, storage outage, worker
+  crash or partial upload fault injection suite exists.
+- Graceful shutdown drains requests for up to 20 seconds. Readiness fails on database
+  loss. Retry policies and recovery limits are documented in architecture guides.
