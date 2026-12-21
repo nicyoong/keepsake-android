@@ -232,3 +232,47 @@ Branch `prompt-20-production-readiness`, base `05b83d56`, nothing pushed.
 | `89cb298c` | 28 | Extend CI with release, lint and production config checks. Run all tests and checks. |
 | `77c732f1` | 15 | Treat empty release signing values as unsigned. Keep builds working without CI secrets. |
 | `eb92cc44` | 74 | Add a manual release workflow with artifacts and checksums. Build, test and store versioned artifacts. |
+| `b4ddc873` | 47 | Add a launcher icon and a strict release network config. Add icons and block release cleartext. |
+| `07dc2f50` | 83 | Document the single host production deployment. Describe build, secrets, health and rollback. |
+| `af1c0267` | 62 | Document CI and release workflow behavior. List real checks, signing secrets and missing gates. |
+| `a04a8cfe` | 65 | Document versioning, release approval and rollback. Define versions, checks and rollback limits. |
+| `43b1c06a` | 58 | Document monitoring signals and privacy limits. Describe health, logs, metrics and missing tracing. |
+| `3e169ba8` | 47 | Document alert severity and required alerts. Define thresholds without claiming rules exist. |
+| `6d4e7cf1` | 85 | Add operations runbooks for common failures. Cover health, database, storage, backup and abuse. |
+| `b4c033a3` | 64 | Record measured performance baselines and missing load tests. Separate build timings from API measurements. |
+| `deeab2f9` | 48 | Document API compatibility and version rules. State additive rules, breaking options and base URL limits. |
+| `b24a94ca` | 53 | Document disaster recovery steps and limits. Cover backup scope, key loss and restore drills. |
+| `4d2601b9` | 66 | Document Android release build, signing and hardening. List inputs, commands, permissions and limits. |
+| `152d3c1f` | 73 | Add the Google Play release preparation checklist. List assets, data safety inputs and blockers. |
+| `575d8359` | 42 | Update README product, status and stack sections. Replace stale notes with real capabilities and limits. |
+| `06e7a719` | 35 | Update README prerequisites, environment and Android startup. Document real setup values and offline use. |
+| `13a6826e` | 59 | Update README backend, database and test instructions. Document startup, health, migrations and checks. |
+| `b50aefa8` | 54 | Update README release, deployment and documentation sections. Document artifacts, deployment and docs. |
+| `a7368510` | 6 | Merge the shutdown timeout into the Spring config block. Fix the duplicate YAML key found by the build. |
+| `a604f5ce` | 3 | Correct the unsigned release APK file name. Document actual signed and unsigned outputs. |
+| `68f443d4` | 38 | Record the Prompt 20 production readiness pass. Add observed checks, artifacts and blockers. |
+| `494c33be` | 28 | Update security status after the production readiness pass. Record new controls and open limits. |
+| `9da869c6` | 74 | Add the final report product status section. State capabilities, gaps, defects and initial verdict. |
+| `610d2b66` | 43 | Add final report architecture and reliability sections. Describe final architecture and recovery limits. |
+| `1eb9098f` | 71 | Add final report security, performance, deployment and release sections. Separate measured results from gaps. |
+
+## Final verdict justification
+
+Choose **READY FOR INTERNAL TESTING** for these verified reasons:
+
+- Local Android features build, pass all unit tests and pass lint.
+- Backend builds and passes all tests, including embedded PostgreSQL integration tests.
+- Unsigned release APK and AAB build. A temporary key proved the signing path.
+- Static deployment, environment, logging and hardening checks pass.
+
+The project is not ready for closed testing because these risks are still open:
+
+- No Android login, registration or onboarding flow, so account creation, sync setup
+  and privacy preferences cannot be completed in the app.
+- Android sync covers documents only and backend automation is not connected to the app.
+- RLS and the least privilege database role are not active at runtime.
+- No real email, MFA, OIDC or account recovery exists.
+- No device acceptance run, live deployment, real scanner run or load test was done.
+- Release API URL is a placeholder and Play Store assets and policies are missing.
+
+Do not claim production readiness from compilation or tests alone.
