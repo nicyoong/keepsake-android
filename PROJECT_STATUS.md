@@ -861,3 +861,41 @@ recorded in the sections above and in the feature guides under `docs/`.
   retention job purges rows older than 365 days by default with a 30 day minimum.
   Key rotation and some security setting changes are not audited.
 - Rooted or compromised devices are not fully protected.
+
+## Prompt 20 production readiness pass
+
+Date: 2026-12-21. Branch: `prompt-20-production-readiness`. Nothing was pushed.
+
+- Added public liveness and database readiness endpoints with no failure detail.
+  Readiness returns 503 when the database check fails.
+- Added graceful shutdown, pool timeouts, health probe settings and a static config
+  check. Fixed a duplicate YAML key found by the full backend build.
+- Extended logs with service, trace, operation and outcome fields and added a rolling
+  JSON log policy.
+- Added a production compose template, an environment example with empty secrets,
+  static checks and a readiness container health check.
+- Added external Android release signing and version inputs, fixed R8 optional PDFBox
+  handling and a lint false positive, added adaptive launcher icons and a strict
+  release network security config.
+- Extended CI with all Android module tests, lint, release build and config checks.
+  Added a manual release workflow with optional protected signing and SHA-256 files.
+- Added operations, release, monitoring, alerting, performance, API compatibility,
+  disaster recovery, Android release and Play Store guides and updated README.
+- Integration gap report: `docs/INTEGRATION_GAP_REPORT.md`.
+- Final report and verdict: `docs/FINAL_ENGINEERING_REPORT.md`.
+
+### Observed checks
+
+- `cd backend && ./gradlew build --console=plain`: BUILD SUCCESSFUL.
+- Backend test result files: 145 files, 509 tests, 0 failures, 3 skipped.
+- Android `testDebugUnitTest` plus lint, debug, release and bundle tasks: BUILD
+  SUCCESSFUL with AAR metadata exclusions. 545 result files, 1,571 tests, 0 failures.
+- All `scripts/test_*.sh`, dependency hygiene, secret scan and container hardening
+  checks passed on this host.
+- Release APK and AAB built locally. Unsigned APK is about 62 MB; AAB is about 34 MB.
+- A temporary test keystore produced a V2 signed APK and `apksigner verify` passed.
+  The test key was removed. The final artifact is unsigned because no real key exists.
+- No Docker daemon, device, emulator, live backend, Play Console or scanner was used.
+- Known blockers: no Android login or onboarding UI, document only Android sync,
+  inactive row level security and least privilege database role, placeholder release
+  API URL, no real email, MFA or OIDC, and no full acceptance run on a device.
